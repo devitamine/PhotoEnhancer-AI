@@ -1,0 +1,6 @@
+{
+  "name": "PhotoEnhancer AI",
+  "description": "Offline Android photo editor with white balance tint & eyedropper, HSL mixer, 3-way color grading, masks, halation, EXIF cards, Polaroid/collage frame studio, seasonal backdrops, and 8 caption fonts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

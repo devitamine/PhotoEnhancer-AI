@@ -1,0 +1,1396 @@
+package com.example.ui
+
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FilterFrames
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.CreativeFrameConfig
+import com.example.data.CreativeFrameRenderer
+import com.example.data.CreativeFrameTemplate
+import com.example.data.FrameBackdrop
+import com.example.data.FrameCanvasAspect
+import com.example.data.FrameCaptionFont
+import com.example.data.FrameCornerAccent
+import com.example.data.FrameCreativeEffect
+import com.example.data.FrameToneFilter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+private enum class FrameEditorTab(val label: String, val icon: ImageVector) {
+    TEMPLATE("Frame", Icons.Rounded.FilterFrames),
+    BACKDROP_ASPECT("Backdrop", Icons.Rounded.Style),
+    CAPTION("Caption", Icons.Rounded.TextFields),
+    TONE("Effects", Icons.Rounded.Palette),
+}
+
+@Composable
+fun CreativeFrameEditorScreen(
+    sourcePhoto: Bitmap,
+    config: CreativeFrameConfig,
+    isSaving: Boolean,
+    saveProgress: Int,
+    onConfigChange: (CreativeFrameConfig) -> Unit,
+    onOpenCatalog: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    sourcePhotos: List<Bitmap> = emptyList(),
+    onPickMultiplePhotos: () -> Unit = onPickPhoto,
+    onReplaceSlotPhoto: (Int) -> Unit = { onPickPhoto() },
+) {
+    val activePhotos = remember(sourcePhotos, sourcePhoto) {
+        if (sourcePhotos.isNotEmpty()) sourcePhotos else listOf(sourcePhoto)
+    }
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+
+    var activeTab by rememberSaveable { mutableStateOf(FrameEditorTab.TEMPLATE) }
+    var stageSize by remember { mutableStateOf(IntSize.Zero) }
+    var isPhotoGesturing by remember { mutableStateOf(false) }
+    var isScrubbingCardParam by remember { mutableStateOf(false) }
+    var showCaptionDialog by remember { mutableStateOf(false) }
+    var draftCaption by remember { mutableStateOf("") }
+
+    var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    val currentConfig by rememberUpdatedState(config)
+    val currentOnConfigChange by rememberUpdatedState(onConfigChange)
+
+    val dockAlpha by animateFloatAsState(
+        targetValue = if (isScrubbingCardParam) 0.56f else 0.92f,
+        label = "frame_editor_dock_alpha",
+    )
+
+    // Progressive fast-scrub -> crisp preview renderer
+    LaunchedEffect(activePhotos, config) {
+        val fastMode = isPhotoGesturing || isScrubbingCardParam
+        val fastDim = if (fastMode) 640 else 1180
+        val renderedFast = withContext(Dispatchers.Default) {
+            CreativeFrameRenderer.renderFramedBitmap(
+                context = context,
+                photos = activePhotos,
+                config = config,
+                targetMaxDimension = fastDim,
+            )
+        }
+        previewBitmap = renderedFast
+        if (fastMode) {
+            delay(90L)
+            val crisp = withContext(Dispatchers.Default) {
+                CreativeFrameRenderer.renderFramedBitmap(
+                    context = context,
+                    photos = activePhotos,
+                    config = config,
+                    targetMaxDimension = 1260,
+                )
+            }
+            previewBitmap = crisp
+        }
+    }
+
+    // Mini photo for bottom template switcher chips
+    val chipThumbSource by remember(sourcePhoto) {
+        mutableStateOf(
+            run {
+                val maxDim = 220
+                val scale = maxDim.toFloat() / max(sourcePhoto.width, sourcePhoto.height).toFloat()
+                if (scale >= 1f) {
+                    sourcePhoto
+                } else {
+                    Bitmap.createScaledBitmap(
+                        sourcePhoto,
+                        (sourcePhoto.width * scale).roundToInt().coerceAtLeast(32),
+                        (sourcePhoto.height * scale).roundToInt().coerceAtLeast(32),
+                        true,
+                    )
+                }
+            }
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF070709))
+            .testTag("creative_frame_editor_screen"),
+    ) {
+        // 1. Center Interactive Frame Stage (pan + pinch zoom inner photo + double-tap reset)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { stageSize = it }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = {
+                            val c = currentConfig
+                            if (abs(c.photoScale - 1f) > 0.02f ||
+                                abs(c.photoOffsetX) > 0.01f ||
+                                abs(c.photoOffsetY) > 0.01f
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                currentOnConfigChange(
+                                    c.copy(photoScale = 1f, photoOffsetX = 0f, photoOffsetY = 0f)
+                                )
+                            }
+                        }
+                    )
+                }
+                .pointerInput(stageSize) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        var moved = false
+                        var twoFinger = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+
+                                val c = currentConfig
+                                val wF = stageSize.width.toFloat().coerceAtLeast(240f)
+                                val hF = stageSize.height.toFloat().coerceAtLeast(240f)
+
+                                if (pressed.size >= 2) {
+                                    if (!twoFinger) twoFinger = true
+                                    val zoomDelta = event.calculateZoom()
+                                    val panDelta = event.calculatePan()
+                                    if (abs(zoomDelta - 1f) > 0.002f || panDelta != Offset.Zero) {
+                                        moved = true
+                                        isPhotoGesturing = true
+                                        pressed.forEach { if (it.positionChanged()) it.consume() }
+                                        val nextScale = (c.photoScale * zoomDelta).coerceIn(0.65f, 4.0f)
+                                        val nextOffX = (c.photoOffsetX + panDelta.x / (wF * 0.45f)).coerceIn(-1.15f, 1.15f)
+                                        val nextOffY = (c.photoOffsetY + panDelta.y / (hF * 0.45f)).coerceIn(-1.15f, 1.15f)
+                                        currentOnConfigChange(
+                                            c.copy(
+                                                photoScale = nextScale,
+                                                photoOffsetX = nextOffX,
+                                                photoOffsetY = nextOffY,
+                                            )
+                                        )
+                                    }
+                                } else if (!twoFinger) {
+                                    val change = pressed.first()
+                                    val pan = change.position - change.previousPosition
+                                    if (pan.getDistance() > 1.5f) {
+                                        moved = true
+                                        isPhotoGesturing = true
+                                        change.consume()
+                                        val nextOffX = (c.photoOffsetX + pan.x / (wF * 0.42f)).coerceIn(-1.15f, 1.15f)
+                                        val nextOffY = (c.photoOffsetY + pan.y / (hF * 0.42f)).coerceIn(-1.15f, 1.15f)
+                                        currentOnConfigChange(
+                                            c.copy(photoOffsetX = nextOffX, photoOffsetY = nextOffY)
+                                        )
+                                    }
+                                } else {
+                                    pressed.forEach { it.consume() }
+                                }
+                            }
+                        } finally {
+                            if (moved) {
+                                isPhotoGesturing = false
+                            }
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            val bmp = previewBitmap
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = "Framed photo preview",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            top = if (isPhotoGesturing) 16.dp else 72.dp,
+                            bottom = if (isPhotoGesturing) 16.dp else 198.dp,
+                            start = 10.dp,
+                            end = 10.dp,
+                        )
+                        .testTag("creative_frame_preview_image"),
+                )
+            } else {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.tertiary)
+            }
+
+            AnimatedVisibility(
+                visible = isPhotoGesturing,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 14.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFF141418).copy(alpha = 0.88f),
+                    modifier = Modifier.border(
+                        1.dp,
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.48f),
+                        RoundedCornerShape(50),
+                    ),
+                ) {
+                    Text(
+                        text = String.format(Locale.US, "Crop in frame • %.1f×", config.photoScale),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+
+        // 2. Top Bar (auto-hides while moving inner photo)
+        AnimatedVisibility(
+            visible = !isPhotoGesturing,
+            enter = fadeIn() + slideInVertically { -it / 2 },
+            exit = fadeOut() + slideOutVertically { -it / 2 },
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Black.copy(alpha = 0.68f), Color.Transparent)
+                        )
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 840.dp)
+                        .align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IconButton(
+                            onClick = onBack,
+                            enabled = !isSaving,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = Color(0xFF141418).copy(alpha = 0.84f),
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                .testTag("frame_editor_back_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFF141418).copy(alpha = 0.86f),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50))
+                                .clickable(enabled = !isSaving, role = Role.Button, onClick = onOpenCatalog)
+                                .testTag("frame_editor_catalog_button"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.GridView,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "Templates",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        IconButton(
+                            onClick = onPickPhoto,
+                            enabled = !isSaving,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = Color(0xFF141418).copy(alpha = 0.84f),
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                .testTag("frame_editor_pick_photo_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AddPhotoAlternate,
+                                contentDescription = "Change photo",
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable(enabled = !isSaving, role = Role.Button, onClick = onSave)
+                                .testTag("frame_editor_save_button"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (isSaving) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(15.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color(0xFF101012),
+                                    )
+                                    Text(
+                                        text = "$saveProgress%",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF101012),
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        tint = Color(0xFF101012),
+                                        modifier = Modifier.size(17.dp),
+                                    )
+                                    Text(
+                                        text = "Save",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF101012),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Compact Bottom Dock (auto-hides while moving inner photo)
+        AnimatedVisibility(
+            visible = !isPhotoGesturing,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.60f),
+                                Color.Black.copy(alpha = 0.88f),
+                            )
+                        )
+                    )
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFF121215).copy(alpha = dockAlpha),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 680.dp)
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                        .testTag("frame_editor_bottom_bar"),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // Row 1: Category tabs
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            FrameEditorTab.entries.forEach { tab ->
+                                val isSelected = activeTab == tab
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .height(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFF1A1A20)
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.10f),
+                                            RoundedCornerShape(10.dp),
+                                        )
+                                        .clickable(
+                                            enabled = !isSaving,
+                                            role = Role.Tab,
+                                            onClick = { activeTab = tab },
+                                        )
+                                        .padding(horizontal = 6.dp)
+                                        .testTag("frame_tab_${tab.name.lowercase()}"),
+                                ) {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = null,
+                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.78f),
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.88f),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Row 2: Selected Tab Content
+                        when (activeTab) {
+                            FrameEditorTab.TEMPLATE -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        CreativeFrameTemplate.entries.forEach { tpl ->
+                                            FrameMiniPill(
+                                                template = tpl,
+                                                sourcePhoto = chipThumbSource,
+                                                selected = config.template == tpl,
+                                                onClick = {
+                                                    onConfigChange(
+                                                        config.copy(
+                                                            template = tpl,
+                                                            cardTiltDegrees = tpl.defaultTiltDegrees,
+                                                        )
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    }
+
+                                    if (config.template.requiredPhotoCount > 1) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(34.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f))
+                                                    .border(
+                                                        1.dp,
+                                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
+                                                        RoundedCornerShape(50),
+                                                    )
+                                                    .clickable(role = Role.Button, onClick = onPickMultiplePhotos)
+                                                    .padding(horizontal = 12.dp)
+                                                    .testTag("collage_pick_multiple_button"),
+                                            ) {
+                                                Text(
+                                                    text = "Pick ${config.template.requiredPhotoCount}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.tertiary,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                            for (slotIdx in 0 until config.template.requiredPhotoCount) {
+                                                val filled = slotIdx < activePhotos.size
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .height(34.dp)
+                                                        .clip(RoundedCornerShape(50))
+                                                        .background(
+                                                            if (filled) Color.White.copy(alpha = 0.14f)
+                                                            else Color(0xFF1A1A20)
+                                                        )
+                                                        .border(
+                                                            1.dp,
+                                                            if (filled) Color.White.copy(alpha = 0.28f)
+                                                            else Color.White.copy(alpha = 0.12f),
+                                                            RoundedCornerShape(50),
+                                                        )
+                                                        .clickable(role = Role.Button) {
+                                                            onReplaceSlotPhoto(slotIdx)
+                                                        }
+                                                        .padding(horizontal = 11.dp)
+                                                        .testTag("collage_slot_button_$slotIdx"),
+                                                ) {
+                                                    Text(
+                                                        text = "Slot ${slotIdx + 1}",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = if (filled) Color.White else Color.White.copy(alpha = 0.62f),
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = "Print tilt",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.74f),
+                                        )
+                                        Box(
+                                            modifier = Modifier.weight(1f),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(2.dp)
+                                                    .height(10.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(Color.White.copy(alpha = 0.36f)),
+                                            )
+                                            Slider(
+                                                value = config.cardTiltDegrees,
+                                                onValueChange = { raw ->
+                                                    isScrubbingCardParam = true
+                                                    val snapped = if (abs(raw) < 0.45f) 0f else raw
+                                                    if (snapped == 0f && config.cardTiltDegrees != 0f) {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    }
+                                                    onConfigChange(config.copy(cardTiltDegrees = snapped))
+                                                },
+                                                onValueChangeFinished = { isScrubbingCardParam = false },
+                                                valueRange = -10f..10f,
+                                                colors = SliderDefaults.colors(
+                                                    thumbColor = MaterialTheme.colorScheme.tertiary,
+                                                    activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                                                    inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                                                ),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                        Text(
+                                            text = String.format(Locale.US, "%+.1f°", config.cardTiltDegrees),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                            modifier = Modifier
+                                                .pointerInput(Unit) {
+                                                    detectTapGestures(
+                                                        onDoubleTap = {
+                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            onConfigChange(config.copy(cardTiltDegrees = 0f))
+                                                        }
+                                                    )
+                                                }
+                                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            FrameEditorTab.BACKDROP_ASPECT -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    // Format / Aspect Ratio
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        FrameCanvasAspect.entries.forEach { aspect ->
+                                            val isSel = config.canvasAspect == aspect
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(32.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(
+                                                        if (isSel) MaterialTheme.colorScheme.tertiary else Color(0xFF1A1A20)
+                                                    )
+                                                    .border(
+                                                        1.dp,
+                                                        if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.10f),
+                                                        RoundedCornerShape(50),
+                                                    )
+                                                    .clickable(
+                                                        role = Role.Tab,
+                                                        onClick = { onConfigChange(config.copy(canvasAspect = aspect)) },
+                                                    )
+                                                    .padding(horizontal = 6.dp)
+                                                    .testTag("frame_aspect_${aspect.name.lowercase()}"),
+                                            ) {
+                                                Text(
+                                                    text = aspect.label,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSel) Color(0xFF101012) else Color.White.copy(alpha = 0.86f),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // Visual Surface & Scenic Thematic Backdrop swatches
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        FrameBackdrop.entries.forEach { bg ->
+                                            val isSel = config.backdrop == bg
+                                            BackdropSwatchPill(
+                                                backdrop = bg,
+                                                selected = isSel,
+                                                onClick = { onConfigChange(config.copy(backdrop = bg)) },
+                                            )
+                                        }
+                                    }
+
+                                    // Frame Card Scale slider (shrinks card to showcase waves/wildflowers/clouds)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = "Card scale",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.74f),
+                                        )
+                                        Slider(
+                                            value = config.cardScale,
+                                            onValueChange = { raw ->
+                                                isScrubbingCardParam = true
+                                                val snapped = if (abs(raw - 1f) < 0.025f) 1f else raw
+                                                onConfigChange(config.copy(cardScale = snapped))
+                                            },
+                                            onValueChangeFinished = { isScrubbingCardParam = false },
+                                            valueRange = 0.72f..1.08f,
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = MaterialTheme.colorScheme.tertiary,
+                                                activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                                                inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = "${(config.cardScale * 100f).roundToInt()}%",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                            modifier = Modifier
+                                                .pointerInput(Unit) {
+                                                    detectTapGestures(
+                                                        onDoubleTap = {
+                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            onConfigChange(config.copy(cardScale = 1f))
+                                                        }
+                                                    )
+                                                }
+                                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            FrameEditorTab.CAPTION -> {
+                                if (!config.template.supportsCaption) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = "This frame showcases the pure photo with no caption.",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.72f),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .height(34.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f))
+                                                .border(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                                .clickable(role = Role.Button) {
+                                                    onConfigChange(
+                                                        config.copy(
+                                                            template = CreativeFrameTemplate.POLAROID_CLASSIC,
+                                                            cardTiltDegrees = CreativeFrameTemplate.POLAROID_CLASSIC.defaultTiltDegrees,
+                                                        )
+                                                    )
+                                                }
+                                                .padding(horizontal = 10.dp),
+                                        ) {
+                                            Text(
+                                                text = "Use Polaroid",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.tertiary,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        if (config.template == CreativeFrameTemplate.EXIF_GALLERY_CARD) {
+                                            val exifSummary = config.exifInfo?.let { info ->
+                                                if (info.hasAnyTag) {
+                                                    "${info.formattedCameraLine()} • ${info.formattedSettingsLine()}"
+                                                } else {
+                                                    "No EXIF tags in this file — you can add a custom caption below."
+                                                }
+                                            } ?: "No EXIF tags in this file — you can add a custom caption below."
+                                            Text(
+                                                text = exifSummary,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.tertiary,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f))
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    .testTag("exif_card_summary"),
+                                            )
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(38.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(Color(0xFF1A1A20))
+                                                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+                                                    .clickable(role = Role.Button) {
+                                                        draftCaption = config.caption
+                                                        showCaptionDialog = true
+                                                    }
+                                                    .padding(horizontal = 11.dp)
+                                                    .testTag("frame_caption_edit_button"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Edit,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(15.dp),
+                                                )
+                                                Text(
+                                                    text = config.caption.ifBlank { "Add a frame caption..." },
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = if (config.caption.isBlank()) {
+                                                        Color.White.copy(alpha = 0.52f)
+                                                    } else {
+                                                        Color.White
+                                                    },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(38.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(Color(0xFF1A1A20))
+                                                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(50))
+                                                    .clickable(role = Role.Button) {
+                                                        val today = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date())
+                                                        onConfigChange(config.copy(caption = today))
+                                                    }
+                                                    .padding(horizontal = 10.dp)
+                                                    .testTag("frame_caption_today_button"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.CalendarToday,
+                                                    contentDescription = "Insert today's date",
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(14.dp),
+                                                )
+                                                Text(
+                                                    text = "Date",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color.White.copy(alpha = 0.88f),
+                                                )
+                                            }
+
+                                            if (config.caption.isNotBlank()) {
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .size(48.dp)
+                                                        .clip(CircleShape)
+                                                        .clickable(role = Role.Button) {
+                                                            onConfigChange(config.copy(caption = ""))
+                                                        },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Close,
+                                                        contentDescription = "Clear caption",
+                                                        tint = Color.White.copy(alpha = 0.72f),
+                                                        modifier = Modifier.size(17.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                        ) {
+                                            FrameCaptionFont.entries.forEach { fnt ->
+                                                val isSel = config.captionFont == fnt
+                                                val previewFamily = remember(fnt.fontResId) {
+                                                    FontFamily(Font(fnt.fontResId))
+                                                }
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center,
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .height(48.dp)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(
+                                                            if (isSel) MaterialTheme.colorScheme.tertiary else Color(0xFF1A1A20)
+                                                        )
+                                                        .border(
+                                                            1.dp,
+                                                            if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.12f),
+                                                            RoundedCornerShape(12.dp),
+                                                        )
+                                                        .clickable(role = Role.Tab) {
+                                                            onConfigChange(config.copy(captionFont = fnt))
+                                                        }
+                                                        .padding(horizontal = 13.dp)
+                                                        .testTag("frame_font_${fnt.name.lowercase()}"),
+                                                ) {
+                                                    Text(
+                                                        text = fnt.label,
+                                                        fontFamily = previewFamily,
+                                                        fontSize = 15.sp,
+                                                        color = if (isSel) Color(0xFF101012) else Color.White,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                    )
+                                                    Text(
+                                                        text = fnt.group,
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                        color = if (isSel) Color(0xFF101012).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.52f),
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            FrameEditorTab.TONE -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    // Row 1: Creative Light & Analog Scene Overlays
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "Light:",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.56f),
+                                        )
+                                        FrameCreativeEffect.entries.forEach { effect ->
+                                            val isSel = config.creativeEffect == effect
+                                            CompactEffectChip(
+                                                label = effect.label,
+                                                selected = isSel,
+                                                accentIsWarm = true,
+                                                testTagName = "frame_effect_${effect.name.lowercase()}",
+                                                onClick = { onConfigChange(config.copy(creativeEffect = effect)) },
+                                            )
+                                        }
+                                    }
+
+                                    // Row 2: Corner Scrapbooking Accents
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "Accent:",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.56f),
+                                        )
+                                        FrameCornerAccent.entries.forEach { accent ->
+                                            val isSel = config.cornerAccent == accent
+                                            CompactEffectChip(
+                                                label = accent.label,
+                                                selected = isSel,
+                                                accentIsWarm = false,
+                                                testTagName = "frame_accent_${accent.name.lowercase()}",
+                                                onClick = { onConfigChange(config.copy(cornerAccent = accent)) },
+                                            )
+                                        }
+                                    }
+
+                                    // Row 3: Print Film Stock Grades + Frame Framing Reset
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "Print:",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.56f),
+                                        )
+                                        FrameToneFilter.entries.forEach { tone ->
+                                            val isSel = config.toneFilter == tone
+                                            CompactEffectChip(
+                                                label = tone.label,
+                                                selected = isSel,
+                                                accentIsWarm = true,
+                                                testTagName = "frame_tone_${tone.name.lowercase()}",
+                                                onClick = { onConfigChange(config.copy(toneFilter = tone)) },
+                                            )
+                                        }
+
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .height(32.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(Color(0xFF1C1C23))
+                                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+                                                .clickable(role = Role.Button) {
+                                                    onConfigChange(
+                                                        config.copy(
+                                                            photoScale = 1f,
+                                                            photoOffsetX = 0f,
+                                                            photoOffsetY = 0f,
+                                                            creativeEffect = FrameCreativeEffect.NONE,
+                                                            cornerAccent = FrameCornerAccent.NONE,
+                                                            toneFilter = FrameToneFilter.NONE,
+                                                        )
+                                                    )
+                                                }
+                                                .padding(horizontal = 10.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.RestartAlt,
+                                                contentDescription = "Reset effects and framing",
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                            Text(
+                                                text = "Reset",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White.copy(alpha = 0.88f),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCaptionDialog) {
+        AlertDialog(
+            onDismissRequest = { showCaptionDialog = false },
+            containerColor = Color(0xFF16161B),
+            title = {
+                Text(
+                    text = "Frame caption",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = draftCaption,
+                    onValueChange = { if (it.length <= 42) draftCaption = it },
+                    placeholder = { Text("e.g. Venice • August '26") },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = MaterialTheme.colorScheme.tertiary,
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.24f),
+                        cursorColor = MaterialTheme.colorScheme.tertiary,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("frame_caption_input"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onConfigChange(config.copy(caption = draftCaption))
+                        showCaptionDialog = false
+                    },
+                    modifier = Modifier.testTag("frame_caption_confirm_button"),
+                ) {
+                    Text("Done", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCaptionDialog = false }) {
+                    Text("Cancel", color = Color.White.copy(alpha = 0.72f))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun FrameMiniPill(
+    template: CreativeFrameTemplate,
+    sourcePhoto: Bitmap,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val miniBmp by produceState<Bitmap?>(initialValue = null, template, sourcePhoto) {
+        value = withContext(Dispatchers.Default) {
+            CreativeFrameRenderer.renderFramedBitmap(
+                context = context,
+                photo = sourcePhoto,
+                config = CreativeFrameConfig(
+                    template = template,
+                    backdrop = FrameBackdrop.AUTO_MATCH,
+                    caption = "",
+                    cardTiltDegrees = template.defaultTiltDegrees,
+                ),
+                targetMaxDimension = 180,
+            )
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .width(74.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 2.dp)
+            .testTag("frame_strip_${template.name.lowercase()}"),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(66.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF1A1A20))
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(10.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val bmp = miniBmp
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = template.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Text(
+            text = template.title,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.80f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun BackdropSwatchPill(
+    backdrop: FrameBackdrop,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .width(64.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 2.dp)
+            .testTag("frame_backdrop_${backdrop.name.lowercase()}"),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(backdrop.swatchColorArgb))
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(10.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            val resId = backdrop.previewDrawableRes
+            if (resId != null) {
+                Image(
+                    painter = painterResource(id = resId),
+                    contentDescription = backdrop.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (backdrop == FrameBackdrop.BLURRED_PHOTO) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF4F6B88), Color(0xFF9C7B68), Color(0xFF2B313E))
+                            )
+                        )
+                )
+            }
+        }
+        Text(
+            text = backdrop.label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.80f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun CompactEffectChip(
+    label: String,
+    selected: Boolean,
+    accentIsWarm: Boolean,
+    testTagName: String,
+    onClick: () -> Unit,
+) {
+    val activeBg = if (accentIsWarm) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val activeFg = if (accentIsWarm) Color(0xFF101012) else MaterialTheme.colorScheme.onPrimary
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .height(32.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) activeBg else Color(0xFF1A1A20))
+            .border(
+                1.dp,
+                if (selected) activeBg else Color.White.copy(alpha = 0.10f),
+                RoundedCornerShape(50),
+            )
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 11.dp)
+            .testTag(testTagName),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) activeFg else Color.White.copy(alpha = 0.86f),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}

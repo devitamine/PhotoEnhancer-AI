@@ -1,0 +1,1512 @@
+package com.example.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.Camera
+import androidx.compose.material.icons.rounded.Colorize
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Details
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.FilterBAndW
+import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.Grain
+import androidx.compose.material.icons.rounded.HdrOn
+import androidx.compose.material.icons.rounded.Landscape
+import androidx.compose.material.icons.rounded.LensBlur
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Portrait
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Thermostat
+import androidx.compose.material.icons.rounded.Tonality
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.EnhancerUiState
+import com.example.data.ColorGradingZone
+import com.example.data.ColorWheelShift
+import com.example.data.HslChannel
+import com.example.data.HslChannelAdjust
+import com.example.data.HslComponent
+import com.example.data.PortraitStyle
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private enum class FineTuneGroup(
+    val label: String,
+    val icon: ImageVector,
+) {
+    PORTRAIT("Portrait", Icons.Rounded.Portrait),
+    LIGHT("Light", Icons.Rounded.Brightness6),
+    COLOR("Color", Icons.Rounded.Palette),
+    DETAIL("Detail", Icons.Rounded.Details),
+}
+
+private enum class FineTuneTool(
+    val group: FineTuneGroup,
+    val shortLabel: String,
+    val fullLabel: String,
+    val icon: ImageVector,
+) {
+    PORTRAIT_STYLE(FineTuneGroup.PORTRAIT, "Style", "Portrait Style", Icons.Rounded.Portrait),
+    SKIN(FineTuneGroup.PORTRAIT, "Skin", "Skin Smoothing", Icons.Rounded.Face),
+    DODGE_BURN(FineTuneGroup.PORTRAIT, "3D Sculpt", "3D Dodge & Burn", Icons.Rounded.Contrast),
+    DESHINE(FineTuneGroup.PORTRAIT, "Matte", "De-Shine Matte", Icons.Rounded.AutoFixHigh),
+    PORTRAIT_EYE(FineTuneGroup.PORTRAIT, "Eyes", "Eye Brighten", Icons.Rounded.Visibility),
+    LIPS_TEETH(FineTuneGroup.PORTRAIT, "Lips/Teeth", "Lips & Teeth", Icons.Rounded.AutoAwesome),
+    PORTRAIT_BOKEH(FineTuneGroup.PORTRAIT, "Bokeh", "Background Bokeh (f/1.4)", Icons.Rounded.BlurOn),
+    PORTRAIT_LENS(FineTuneGroup.PORTRAIT, "Lens", "Focal Length (24–85 mm)", Icons.Rounded.Camera),
+
+    MIX(FineTuneGroup.LIGHT, "Strength", "Enhancement Strength", Icons.Rounded.Tune),
+    NEURAL_HDR(FineTuneGroup.LIGHT, "Neural HDR", "Neural HDR (Zero-DCE)", Icons.Rounded.HdrOn),
+    RELIGHT(FineTuneGroup.LIGHT, "Relight", "Subject Relight", Icons.Rounded.WbSunny),
+    HIGHLIGHTS(FineTuneGroup.LIGHT, "Highlights", "Highlights", Icons.Rounded.WbTwilight),
+    SHADOWS(FineTuneGroup.LIGHT, "Shadows", "Shadows", Icons.Rounded.Brightness6),
+    BLACKS(FineTuneGroup.LIGHT, "Blacks", "Black Level", Icons.Rounded.Contrast),
+    LOCAL_MASK(FineTuneGroup.LIGHT, "Masks", "Linear & Radial Masks", Icons.Rounded.Gradient),
+
+    TEMP(FineTuneGroup.COLOR, "Temp", "Color Temperature", Icons.Rounded.Thermostat),
+    TINT(FineTuneGroup.COLOR, "Tint", "Tint (Green ↔ Magenta)", Icons.Rounded.Tonality),
+    SAT(FineTuneGroup.COLOR, "Saturation", "Color Saturation", Icons.Rounded.Palette),
+    HSL(FineTuneGroup.COLOR, "HSL", "HSL Color Mixer", Icons.Rounded.Tune),
+    GRADING(FineTuneGroup.COLOR, "Grading", "Color Grading (3-Way)", Icons.Rounded.LensBlur),
+
+    CLARITY(FineTuneGroup.DETAIL, "Clarity", "Micro-Contrast", Icons.Rounded.AutoFixHigh),
+    DEHAZE(FineTuneGroup.DETAIL, "Dehaze", "Haze Removal", Icons.Rounded.Landscape),
+    SHARP(FineTuneGroup.DETAIL, "Sharpness", "Detail Sharpness", Icons.Rounded.Details),
+    VIGNETTE(FineTuneGroup.DETAIL, "Vignette", "Optical Vignette", Icons.Rounded.LensBlur),
+    GRAIN(FineTuneGroup.DETAIL, "Grain", "Analog Film Grain", Icons.Rounded.Grain),
+    HALATION(FineTuneGroup.DETAIL, "Halation", "Film Halation Glow", Icons.Rounded.WbSunny),
+}
+
+@Composable
+fun FineTuneDrawer(
+    uiState: EnhancerUiState,
+    enabled: Boolean,
+    onEffectStrengthChange: (Float) -> Unit,
+    onNeuralHdrChange: (Float) -> Unit,
+    onNeuralHdrAutoSelect: () -> Unit,
+    onNeuralHdrOffSelect: () -> Unit,
+    onSkinSmoothChange: (Float) -> Unit,
+    onDodgeBurnChange: (Float) -> Unit,
+    onDeShineChange: (Float) -> Unit,
+    onPortraitEyePolishChange: (Float) -> Unit,
+    onLipsTeethChange: (Float) -> Unit,
+    onPortraitBokehChange: (Float) -> Unit,
+    onPortraitLensChange: (Float) -> Unit,
+    onSubjectRelightChange: (Float) -> Unit,
+    onHighlightsChange: (Float) -> Unit,
+    onShadowsChange: (Float) -> Unit,
+    onBlacksChange: (Float) -> Unit,
+    onClarityChange: (Float) -> Unit,
+    onDehazeChange: (Float) -> Unit,
+    onTemperatureChange: (Float) -> Unit,
+    onTintChange: (Float) -> Unit,
+    onSaturationChange: (Float) -> Unit,
+    onHslChannelAdjust: (HslChannel, HslChannelAdjust) -> Unit,
+    onResetHslChannel: (HslChannel) -> Unit,
+    onResetHslMixer: () -> Unit,
+    onColorGradingZoneChange: (ColorGradingZone, ColorWheelShift) -> Unit,
+    onColorGradingBalanceChange: (Float) -> Unit,
+    onResetColorGradingZone: (ColorGradingZone) -> Unit,
+    onResetColorGrading: () -> Unit,
+    onOpenMaskMode: () -> Unit,
+    onStartWbEyedropper: () -> Unit,
+    onSharpnessChange: (Float) -> Unit,
+    onVignetteChange: (Float) -> Unit,
+    onFilmGrainChange: (Float) -> Unit,
+    onHalationChange: (Float) -> Unit,
+    onPortraitStyleSelect: (PortraitStyle) -> Unit,
+    onResetEffectStrength: () -> Unit,
+    onResetNeuralHdr: () -> Unit,
+    onResetSkinSmooth: () -> Unit,
+    onResetDodgeBurn: () -> Unit,
+    onResetDeShine: () -> Unit,
+    onResetPortraitEyePolish: () -> Unit,
+    onResetLipsTeeth: () -> Unit,
+    onResetPortraitBokeh: () -> Unit,
+    onResetPortraitLens: () -> Unit,
+    onResetPortraitStyle: () -> Unit,
+    onResetSubjectRelight: () -> Unit,
+    onResetHighlights: () -> Unit,
+    onResetShadows: () -> Unit,
+    onResetBlacks: () -> Unit,
+    onResetClarity: () -> Unit,
+    onResetDehaze: () -> Unit,
+    onResetTemperature: () -> Unit,
+    onResetTint: () -> Unit,
+    onResetSaturation: () -> Unit,
+    onResetSharpness: () -> Unit,
+    onResetVignette: () -> Unit,
+    onResetFilmGrain: () -> Unit,
+    onResetHalation: () -> Unit,
+    onResetAll: () -> Unit,
+    onAdjustmentFinished: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    val showPortraitGroup = uiState.isPortraitContext
+    var selectedGroup by rememberSaveable {
+        mutableStateOf(if (showPortraitGroup) FineTuneGroup.PORTRAIT else FineTuneGroup.LIGHT)
+    }
+    var selectedTool by rememberSaveable {
+        mutableStateOf(if (showPortraitGroup) FineTuneTool.PORTRAIT_STYLE else FineTuneTool.MIX)
+    }
+    var selectedHslChannel by rememberSaveable { mutableStateOf(HslChannel.RED) }
+    var selectedHslComponent by rememberSaveable { mutableStateOf(HslComponent.SATURATION) }
+    var isScrubbing by remember { mutableStateOf(false) }
+
+    val drawerAlpha by animateFloatAsState(
+        targetValue = if (isScrubbing) 0.56f else 0.92f,
+        label = "fine_tune_drawer_alpha",
+    )
+
+    LaunchedEffect(showPortraitGroup) {
+        if (!showPortraitGroup && selectedGroup == FineTuneGroup.PORTRAIT) {
+            selectedGroup = FineTuneGroup.LIGHT
+            selectedTool = FineTuneTool.MIX
+        }
+    }
+
+    val visibleGroups = remember(showPortraitGroup) {
+        if (showPortraitGroup) {
+            FineTuneGroup.entries
+        } else {
+            FineTuneGroup.entries.filter { it != FineTuneGroup.PORTRAIT }
+        }
+    }
+
+    val groupTools = remember(selectedGroup) {
+        FineTuneTool.entries.filter { it.group == selectedGroup }
+    }
+
+    LaunchedEffect(selectedGroup) {
+        if (selectedTool.group != selectedGroup) {
+            selectedTool = groupTools.first()
+        }
+    }
+
+    val skinTag = when {
+        uiState.skinSmoothLevel <= 0.05f -> "Natural pores"
+        uiState.skinSmoothLevel <= 0.25f -> "Natural"
+        uiState.skinSmoothLevel <= 0.60f -> "Soft"
+        else -> "Studio"
+    }
+
+    val signedPctLabel: (Float) -> String = { v ->
+        val pct = (v * 100).roundToInt()
+        if (pct > 0) "+$pct" else "$pct"
+    }
+
+    val activeValue: Float
+    val activeRange: ClosedFloatingPointRange<Float>
+    val activeValueLabel: String
+    val activeIsModified: Boolean
+    val activeAccentColor: Color
+    val activeResetDescription: String
+    val activeResetTestTag: String
+    val activeSliderTestTag: String
+    val onActiveChange: (Float) -> Unit
+    val onActiveReset: () -> Unit
+
+    when (selectedTool) {
+        FineTuneTool.MIX -> {
+            activeValue = uiState.effectStrength
+            activeRange = 0f..1f
+            activeValueLabel = "${(uiState.effectStrength * 100).roundToInt()}%"
+            activeIsModified = uiState.isEffectStrengthModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset enhancement strength"
+            activeResetTestTag = "reset_effect_strength_button"
+            activeSliderTestTag = "effect_strength_slider"
+            onActiveChange = onEffectStrengthChange
+            onActiveReset = onResetEffectStrength
+        }
+        FineTuneTool.NEURAL_HDR -> {
+            val hdrPct = (uiState.neuralHdrLevel * 100).roundToInt()
+            activeValue = uiState.neuralHdrLevel
+            activeRange = 0f..1f
+            activeValueLabel = when {
+                uiState.isNeuralHdrAuto -> "Auto"
+                hdrPct <= 1 -> "0% • Off"
+                else -> "$hdrPct% • Neural"
+            }
+            activeIsModified = uiState.isNeuralHdrModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset Neural HDR to Auto"
+            activeResetTestTag = "reset_neural_hdr_button"
+            activeSliderTestTag = "neural_hdr_slider"
+            onActiveChange = onNeuralHdrChange
+            onActiveReset = onResetNeuralHdr
+        }
+        FineTuneTool.PORTRAIT_STYLE -> {
+            activeValue = 0f
+            activeRange = 0f..1f
+            activeValueLabel = uiState.portraitStyle.label
+            activeIsModified = uiState.portraitStyle != PortraitStyle.NATURAL
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset portrait style"
+            activeResetTestTag = "reset_portrait_style_button"
+            activeSliderTestTag = "drawer_portrait_style_strip"
+            onActiveChange = {}
+            onActiveReset = onResetPortraitStyle
+        }
+        FineTuneTool.SKIN -> {
+            activeValue = uiState.skinSmoothLevel
+            activeRange = 0f..1f
+            activeValueLabel = "${(uiState.skinSmoothLevel * 100).roundToInt()}% • $skinTag"
+            activeIsModified = uiState.isSkinSmoothModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset skin smoothing"
+            activeResetTestTag = "reset_skin_smooth_button"
+            activeSliderTestTag = "skin_smooth_slider"
+            onActiveChange = onSkinSmoothChange
+            onActiveReset = onResetSkinSmooth
+        }
+        FineTuneTool.DODGE_BURN -> {
+            val pct = (uiState.dodgeBurnLevel * 100).roundToInt()
+            activeValue = uiState.dodgeBurnLevel
+            activeRange = 0f..1f
+            activeValueLabel = if (pct <= 2) "Off" else "$pct% • Sculpt"
+            activeIsModified = uiState.isDodgeBurnModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset 3D dodge & burn"
+            activeResetTestTag = "reset_dodge_burn_button"
+            activeSliderTestTag = "dodge_burn_slider"
+            onActiveChange = onDodgeBurnChange
+            onActiveReset = onResetDodgeBurn
+        }
+        FineTuneTool.DESHINE -> {
+            val pct = (uiState.deShineLevel * 100).roundToInt()
+            activeValue = uiState.deShineLevel
+            activeRange = 0f..1f
+            activeValueLabel = if (pct <= 2) "Off" else "$pct% • Matte"
+            activeIsModified = uiState.isDeShineModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset de-shine"
+            activeResetTestTag = "reset_deshine_button"
+            activeSliderTestTag = "deshine_slider"
+            onActiveChange = onDeShineChange
+            onActiveReset = onResetDeShine
+        }
+        FineTuneTool.PORTRAIT_EYE -> {
+            val pct = (uiState.portraitEyePolishLevel * 100).roundToInt()
+            val eyeTag = when {
+                pct <= 2 -> "Off"
+                pct < 35 -> "Fresh"
+                pct < 70 -> "Bright"
+                else -> "Studio"
+            }
+            activeValue = uiState.portraitEyePolishLevel
+            activeRange = 0f..1f
+            activeValueLabel = if (pct <= 2) "Off" else "$pct% • $eyeTag"
+            activeIsModified = uiState.isPortraitEyePolishModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset eye brighten"
+            activeResetTestTag = "reset_portrait_eye_button"
+            activeSliderTestTag = "portrait_eye_slider"
+            onActiveChange = onPortraitEyePolishChange
+            onActiveReset = onResetPortraitEyePolish
+        }
+        FineTuneTool.LIPS_TEETH -> {
+            val pct = (uiState.lipsTeethLevel * 100).roundToInt()
+            activeValue = uiState.lipsTeethLevel
+            activeRange = 0f..1f
+            activeValueLabel = if (pct <= 2) "Off" else "$pct% • Bright"
+            activeIsModified = uiState.isLipsTeethModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset lips & teeth"
+            activeResetTestTag = "reset_lips_teeth_button"
+            activeSliderTestTag = "lips_teeth_slider"
+            onActiveChange = onLipsTeethChange
+            onActiveReset = onResetLipsTeeth
+        }
+        FineTuneTool.PORTRAIT_BOKEH -> {
+            val bokeh = uiState.portraitBokehLevel
+            val bokehTag = when {
+                bokeh <= 0.02f -> "Off"
+                bokeh < 0.22f -> "f/5.6 • Subtle"
+                bokeh < 0.42f -> "f/4.0 • Soft"
+                bokeh < 0.65f -> "f/2.8 • Smooth"
+                bokeh < 0.85f -> "f/2.0 • Creamy"
+                else -> "f/1.4 • Studio"
+            }
+            activeValue = bokeh
+            activeRange = 0f..1f
+            activeValueLabel = bokehTag
+            activeIsModified = uiState.isPortraitBokehModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset background bokeh"
+            activeResetTestTag = "reset_portrait_bokeh_button"
+            activeSliderTestTag = "portrait_bokeh_slider"
+            onActiveChange = onPortraitBokehChange
+            onActiveReset = onResetPortraitBokeh
+        }
+        FineTuneTool.PORTRAIT_LENS -> {
+            val mm = uiState.portraitLensMm.roundToInt().coerceIn(24, 85)
+            val lensTag = when {
+                mm <= 25 -> "Wide (Off)"
+                mm < 45 -> "Natural"
+                mm < 68 -> "Portrait"
+                else -> "Tele"
+            }
+            activeValue = uiState.portraitLensMm
+            activeRange = 24f..85f
+            activeValueLabel = "${mm} mm • $lensTag"
+            activeIsModified = uiState.isPortraitLensModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset lens focal length"
+            activeResetTestTag = "reset_portrait_lens_button"
+            activeSliderTestTag = "portrait_lens_slider"
+            onActiveChange = onPortraitLensChange
+            onActiveReset = onResetPortraitLens
+        }
+        FineTuneTool.RELIGHT -> {
+            val pct = (uiState.subjectRelight * 100).roundToInt()
+            activeValue = uiState.subjectRelight
+            activeRange = -1f..1f
+            activeValueLabel = when {
+                pct > 2 -> "+$pct Studio"
+                pct < -2 -> "$pct Low-Key"
+                else -> "0 Off"
+            }
+            activeIsModified = uiState.isSubjectRelightModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset subject relight"
+            activeResetTestTag = "reset_subject_relight_button"
+            activeSliderTestTag = "subject_relight_slider"
+            onActiveChange = onSubjectRelightChange
+            onActiveReset = onResetSubjectRelight
+        }
+        FineTuneTool.HIGHLIGHTS -> {
+            activeValue = uiState.highlights
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.highlights)
+            activeIsModified = uiState.isHighlightsModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset highlights"
+            activeResetTestTag = "reset_highlights_button"
+            activeSliderTestTag = "highlights_slider"
+            onActiveChange = onHighlightsChange
+            onActiveReset = onResetHighlights
+        }
+        FineTuneTool.SHADOWS -> {
+            activeValue = uiState.shadows
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.shadows)
+            activeIsModified = uiState.isShadowsModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset shadows"
+            activeResetTestTag = "reset_shadows_button"
+            activeSliderTestTag = "shadows_slider"
+            onActiveChange = onShadowsChange
+            onActiveReset = onResetShadows
+        }
+        FineTuneTool.BLACKS -> {
+            activeValue = uiState.blacks
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.blacks)
+            activeIsModified = uiState.isBlacksModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset blacks"
+            activeResetTestTag = "reset_blacks_button"
+            activeSliderTestTag = "blacks_slider"
+            onActiveChange = onBlacksChange
+            onActiveReset = onResetBlacks
+        }
+        FineTuneTool.LOCAL_MASK -> {
+            activeValue = 0f
+            activeRange = 0f..1f
+            activeValueLabel = if (uiState.isLocalMaskModified) "Active" else "Open"
+            activeIsModified = uiState.isLocalMaskModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Open mask editor"
+            activeResetTestTag = "open_local_mask_button"
+            activeSliderTestTag = "local_mask_shortcut"
+            onActiveChange = {}
+            onActiveReset = {}
+        }
+        FineTuneTool.CLARITY -> {
+            activeValue = uiState.clarity
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.clarity)
+            activeIsModified = uiState.isClarityModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset clarity"
+            activeResetTestTag = "reset_clarity_button"
+            activeSliderTestTag = "clarity_slider"
+            onActiveChange = onClarityChange
+            onActiveReset = onResetClarity
+        }
+        FineTuneTool.DEHAZE -> {
+            val pct = (uiState.dehaze * 100).roundToInt()
+            activeValue = uiState.dehaze
+            activeRange = 0f..1f
+            activeValueLabel = if (pct <= 1) "Off" else "$pct% • Clear"
+            activeIsModified = uiState.isDehazeModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset dehaze"
+            activeResetTestTag = "reset_dehaze_button"
+            activeSliderTestTag = "dehaze_slider"
+            onActiveChange = onDehazeChange
+            onActiveReset = onResetDehaze
+        }
+        FineTuneTool.TEMP -> {
+            val pct = (uiState.temperature * 100).roundToInt()
+            activeValue = uiState.temperature
+            activeRange = -1f..1f
+            activeValueLabel = when {
+                pct > 2 -> "+$pct Warm"
+                pct < -2 -> "$pct Cool"
+                else -> "0 Neutral"
+            }
+            activeIsModified = uiState.isTemperatureModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset color temperature"
+            activeResetTestTag = "reset_temperature_button"
+            activeSliderTestTag = "temperature_slider"
+            onActiveChange = onTemperatureChange
+            onActiveReset = onResetTemperature
+        }
+        FineTuneTool.TINT -> {
+            val pct = (uiState.tint * 100).roundToInt()
+            activeValue = uiState.tint
+            activeRange = -1f..1f
+            activeValueLabel = when {
+                pct > 2 -> "+$pct Magenta"
+                pct < -2 -> "$pct Green"
+                else -> "0 Neutral"
+            }
+            activeIsModified = uiState.isTintModified
+            activeAccentColor = if (pct > 2) {
+                Color(0xFFE573D1)
+            } else if (pct < -2) {
+                Color(0xFF66D19E)
+            } else {
+                MaterialTheme.colorScheme.tertiary
+            }
+            activeResetDescription = "Reset tint"
+            activeResetTestTag = "reset_tint_button"
+            activeSliderTestTag = "tint_slider"
+            onActiveChange = onTintChange
+            onActiveReset = onResetTint
+        }
+        FineTuneTool.SAT -> {
+            activeValue = uiState.saturation
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.saturation)
+            activeIsModified = uiState.isSaturationModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset saturation"
+            activeResetTestTag = "reset_saturation_button"
+            activeSliderTestTag = "saturation_slider"
+            onActiveChange = onSaturationChange
+            onActiveReset = onResetSaturation
+        }
+        FineTuneTool.HSL -> {
+            val adj = uiState.hslMixer[selectedHslChannel]
+            val compVal = when (selectedHslComponent) {
+                HslComponent.HUE -> adj.hue
+                HslComponent.SATURATION -> adj.saturation
+                HslComponent.LUMINANCE -> adj.luminance
+            }
+            activeValue = compVal
+            activeRange = -1f..1f
+            activeValueLabel = "${selectedHslChannel.fullLabel}: ${signedPctLabel(compVal)}"
+            activeIsModified = adj.isModified || uiState.isHslModified
+            activeAccentColor = selectedHslChannel.swatchColor
+            activeResetDescription = "Reset ${selectedHslChannel.fullLabel} channel or entire HSL mixer"
+            activeResetTestTag = "reset_hsl_button"
+            activeSliderTestTag = "hsl_slider"
+            onActiveChange = { v ->
+                val updated = when (selectedHslComponent) {
+                    HslComponent.HUE -> adj.copy(hue = v)
+                    HslComponent.SATURATION -> adj.copy(saturation = v)
+                    HslComponent.LUMINANCE -> adj.copy(luminance = v)
+                }
+                onHslChannelAdjust(selectedHslChannel, updated)
+            }
+            onActiveReset = {
+                if (adj.isModified) {
+                    onResetHslChannel(selectedHslChannel)
+                } else {
+                    onResetHslMixer()
+                }
+            }
+        }
+        FineTuneTool.SHARP -> {
+            activeValue = uiState.sharpness
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.sharpness)
+            activeIsModified = uiState.isSharpnessModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset sharpness"
+            activeResetTestTag = "reset_sharpness_button"
+            activeSliderTestTag = "sharpness_slider"
+            onActiveChange = onSharpnessChange
+            onActiveReset = onResetSharpness
+        }
+        FineTuneTool.VIGNETTE -> {
+            activeValue = uiState.vignette
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.vignette)
+            activeIsModified = uiState.isVignetteModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset vignette"
+            activeResetTestTag = "reset_vignette_button"
+            activeSliderTestTag = "vignette_slider"
+            onActiveChange = onVignetteChange
+            onActiveReset = onResetVignette
+        }
+        FineTuneTool.GRAIN -> {
+            activeValue = uiState.filmGrain
+            activeRange = 0f..1f
+            activeValueLabel = "${(uiState.filmGrain * 100).roundToInt()}%"
+            activeIsModified = uiState.isFilmGrainModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset film grain"
+            activeResetTestTag = "reset_film_grain_button"
+            activeSliderTestTag = "grain_slider"
+            onActiveChange = onFilmGrainChange
+            onActiveReset = onResetFilmGrain
+        }
+        FineTuneTool.HALATION -> {
+            activeValue = uiState.halation
+            activeRange = 0f..1f
+            activeValueLabel = "${(uiState.halation * 100).roundToInt()}%"
+            activeIsModified = uiState.isHalationModified
+            activeAccentColor = Color(0xFFFF6D48)
+            activeResetDescription = "Reset film halation glow"
+            activeResetTestTag = "reset_halation_button"
+            activeSliderTestTag = "halation_slider"
+            onActiveChange = onHalationChange
+            onActiveReset = onResetHalation
+        }
+        FineTuneTool.GRADING -> {
+            activeValue = uiState.colorGrading.balance
+            activeRange = -1f..1f
+            activeValueLabel = if (uiState.isColorGradingModified) "Active" else "Neutral"
+            activeIsModified = uiState.isColorGradingModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = "Reset Color Grading"
+            activeResetTestTag = "reset_color_grading_button"
+            activeSliderTestTag = "color_grading_balance_slider"
+            onActiveChange = onColorGradingBalanceChange
+            onActiveReset = onResetColorGrading
+        }
+    }
+
+    val isBipolarRange = activeRange.start < 0f && activeRange.endInclusive > 0f
+    val handleSliderChange: (Float) -> Unit = { raw ->
+        isScrubbing = true
+        val snapped = if (isBipolarRange && abs(raw) < 0.028f) 0f else raw
+        if (isBipolarRange && snapped == 0f && activeValue != 0f) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        onActiveChange(snapped)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF121215).copy(alpha = drawerAlpha),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+            .testTag("fine_tune_drawer"),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Row 1: Category Tabs + Reset All button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                visibleGroups.forEach { group ->
+                    val isGroupSelected = selectedGroup == group
+                    val isGroupModified = when (group) {
+                        FineTuneGroup.PORTRAIT ->
+                            uiState.portraitStyle != PortraitStyle.NATURAL ||
+                                uiState.isSkinSmoothModified ||
+                                uiState.isDodgeBurnModified ||
+                                uiState.isDeShineModified ||
+                                uiState.isPortraitEyePolishModified ||
+                                uiState.isLipsTeethModified ||
+                                uiState.isPortraitBokehModified ||
+                                uiState.isPortraitLensModified
+                        FineTuneGroup.LIGHT ->
+                            uiState.isEffectStrengthModified || uiState.isNeuralHdrModified ||
+                                uiState.isSubjectRelightModified ||
+                                uiState.isHighlightsModified || uiState.isShadowsModified ||
+                                uiState.isBlacksModified || uiState.isLocalMaskModified
+                        FineTuneGroup.COLOR ->
+                            uiState.isTemperatureModified || uiState.isTintModified ||
+                                uiState.isSaturationModified || uiState.isHslModified ||
+                                uiState.isColorGradingModified
+                        FineTuneGroup.DETAIL ->
+                            uiState.isClarityModified || uiState.isDehazeModified ||
+                                uiState.isSharpnessModified ||
+                                uiState.isVignetteModified || uiState.isFilmGrainModified ||
+                                uiState.isHalationModified
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (isGroupSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color(0xFF1A1A20)
+                                }
+                            )
+                            .border(
+                                1.dp,
+                                if (isGroupSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.White.copy(alpha = 0.10f)
+                                },
+                                RoundedCornerShape(10.dp),
+                            )
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Tab,
+                                onClick = {
+                                    selectedGroup = group
+                                    selectedTool = FineTuneTool.entries.first { it.group == group }
+                                },
+                            )
+                            .padding(horizontal = 6.dp)
+                            .testTag("fine_tune_group_${group.name.lowercase()}"),
+                    ) {
+                        Icon(
+                            imageVector = group.icon,
+                            contentDescription = group.label,
+                            tint = if (isGroupSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                Color.White.copy(alpha = 0.78f)
+                            },
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = group.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isGroupSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isGroupSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                Color.White.copy(alpha = 0.88f)
+                            },
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (isGroupModified && !isGroupSelected) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.tertiary),
+                            )
+                        }
+                    }
+                }
+
+                if (uiState.hasFineTuneModifications) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onResetAll,
+                            )
+                            .testTag("reset_fine_tune_all_button"),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF1E1E24))
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(10.dp)),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.RestartAlt,
+                                contentDescription = "Reset all sliders",
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Row 2: Sub-tool Chips inside selected group
+            val needsHorizontalScroll = groupTools.size > 4
+            Row(
+                modifier = if (needsHorizontalScroll) {
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                } else {
+                    Modifier.fillMaxWidth()
+                },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                groupTools.forEach { tool ->
+                    val isSelected = selectedTool == tool
+                    val isModified = when (tool) {
+                        FineTuneTool.MIX -> uiState.isEffectStrengthModified
+                        FineTuneTool.NEURAL_HDR -> uiState.isNeuralHdrModified
+                        FineTuneTool.RELIGHT -> uiState.isSubjectRelightModified
+                        FineTuneTool.PORTRAIT_STYLE -> uiState.portraitStyle != PortraitStyle.NATURAL
+                        FineTuneTool.SKIN -> uiState.isSkinSmoothModified
+                        FineTuneTool.DODGE_BURN -> uiState.isDodgeBurnModified
+                        FineTuneTool.DESHINE -> uiState.isDeShineModified
+                        FineTuneTool.PORTRAIT_EYE -> uiState.isPortraitEyePolishModified
+                        FineTuneTool.LIPS_TEETH -> uiState.isLipsTeethModified
+                        FineTuneTool.PORTRAIT_BOKEH -> uiState.isPortraitBokehModified
+                        FineTuneTool.PORTRAIT_LENS -> uiState.isPortraitLensModified
+                        FineTuneTool.HIGHLIGHTS -> uiState.isHighlightsModified
+                        FineTuneTool.SHADOWS -> uiState.isShadowsModified
+                        FineTuneTool.BLACKS -> uiState.isBlacksModified
+                        FineTuneTool.LOCAL_MASK -> uiState.isLocalMaskModified
+                        FineTuneTool.CLARITY -> uiState.isClarityModified
+                        FineTuneTool.DEHAZE -> uiState.isDehazeModified
+                        FineTuneTool.TEMP -> uiState.isTemperatureModified
+                        FineTuneTool.TINT -> uiState.isTintModified
+                        FineTuneTool.SAT -> uiState.isSaturationModified
+                        FineTuneTool.HSL -> uiState.isHslModified
+                        FineTuneTool.GRADING -> uiState.isColorGradingModified
+                        FineTuneTool.SHARP -> uiState.isSharpnessModified
+                        FineTuneTool.VIGNETTE -> uiState.isVignetteModified
+                        FineTuneTool.GRAIN -> uiState.isFilmGrainModified
+                        FineTuneTool.HALATION -> uiState.isHalationModified
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = (if (needsHorizontalScroll) Modifier else Modifier.weight(1f))
+                            .minimumInteractiveComponentSize()
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (isSelected) {
+                                    Color.White.copy(alpha = 0.16f)
+                                } else {
+                                    Color(0xFF18181D)
+                                }
+                            )
+                            .border(
+                                1.dp,
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.70f)
+                                } else {
+                                    Color.White.copy(alpha = 0.08f)
+                                },
+                                RoundedCornerShape(50),
+                            )
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Tab,
+                                onClick = {
+                                    if (tool == FineTuneTool.LOCAL_MASK) {
+                                        onOpenMaskMode()
+                                    } else {
+                                        selectedTool = tool
+                                    }
+                                },
+                            )
+                            .padding(horizontal = if (needsHorizontalScroll) 12.dp else 8.dp)
+                            .testTag("fine_tune_tab_${tool.name.lowercase()}"),
+                    ) {
+                        Icon(
+                            imageVector = tool.icon,
+                            contentDescription = tool.fullLabel,
+                            tint = if (isSelected) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                Color.White.copy(alpha = 0.72f)
+                            },
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = tool.shortLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.80f),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (isModified && !isSelected) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.tertiary),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Row 3: Active tool label + double-tap-to-reset value + 48dp reset icon
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = selectedTool.fullLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.90f),
+                    )
+                    if (uiState.isAdjusting) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .testTag("adjusting_process_indicator"),
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(10.dp),
+                                strokeWidth = 1.6.dp,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                            Text(
+                                text = "Processing",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = activeValueLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = activeAccentColor,
+                        modifier = Modifier
+                            .pointerInput(enabled, selectedTool) {
+                                detectTapGestures(
+                                    onDoubleTap = {
+                                        if (enabled && activeIsModified) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onActiveReset()
+                                        }
+                                    }
+                                )
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                    )
+                    if (activeIsModified) {
+                        SliderResetIcon(
+                            contentDescription = activeResetDescription,
+                            enabled = enabled,
+                            onClick = onActiveReset,
+                            testTag = activeResetTestTag,
+                        )
+                    }
+                }
+            }
+
+            // Row 4: Active control (Portrait Preset pills, Neural HDR, or Pro Slider with zero tick)
+            if (selectedTool == FineTuneTool.PORTRAIT_STYLE) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("drawer_portrait_style_strip"),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PortraitStyle.entries.forEach { style ->
+                        val isStyleSelected = uiState.portraitStyle == style && uiState.isPortraitContext
+                        val styleIcon = when (style) {
+                            PortraitStyle.NATURAL -> Icons.Rounded.Face
+                            PortraitStyle.DRAMATIC -> Icons.Rounded.Contrast
+                            PortraitStyle.EDITORIAL_BW -> Icons.Rounded.FilterBAndW
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (isStyleSelected) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                Color(0xFF1B1B20)
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .border(
+                                    1.dp,
+                                    if (isStyleSelected) {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        Color.White.copy(alpha = 0.14f)
+                                    },
+                                    RoundedCornerShape(50),
+                                )
+                                .clip(RoundedCornerShape(50))
+                                .clickable(
+                                    enabled = enabled,
+                                    role = Role.Button,
+                                    onClick = { onPortraitStyleSelect(style) },
+                                )
+                                .testTag("drawer_portrait_style_${style.name.lowercase()}"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    imageVector = styleIcon,
+                                    contentDescription = style.label,
+                                    tint = if (isStyleSelected) {
+                                        Color(0xFF101012)
+                                    } else {
+                                        Color.White.copy(alpha = 0.85f)
+                                    },
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = style.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (isStyleSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isStyleSelected) {
+                                        Color(0xFF101012)
+                                    } else {
+                                        Color.White.copy(alpha = 0.90f)
+                                    },
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (selectedTool == FineTuneTool.NEURAL_HDR) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val isAutoSelected = uiState.isNeuralHdrAuto
+                    val isOffSelected = !uiState.isNeuralHdrAuto && uiState.neuralHdrLevel <= 0.01f
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (isAutoSelected) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            Color(0xFF1B1B20)
+                        },
+                        modifier = Modifier
+                            .height(48.dp)
+                            .border(
+                                1.dp,
+                                if (isAutoSelected) {
+                                    MaterialTheme.colorScheme.tertiary
+                                } else {
+                                    Color.White.copy(alpha = 0.14f)
+                                },
+                                RoundedCornerShape(50),
+                            )
+                            .clip(RoundedCornerShape(50))
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onNeuralHdrAutoSelect,
+                            )
+                            .testTag("neural_hdr_auto_button"),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        ) {
+                            Text(
+                                text = "Auto",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isAutoSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isAutoSelected) Color(0xFF101012) else Color.White.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (isOffSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            Color(0xFF1B1B20)
+                        },
+                        modifier = Modifier
+                            .height(48.dp)
+                            .border(
+                                1.dp,
+                                if (isOffSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.White.copy(alpha = 0.14f)
+                                },
+                                RoundedCornerShape(50),
+                            )
+                            .clip(RoundedCornerShape(50))
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onNeuralHdrOffSelect,
+                            )
+                            .testTag("neural_hdr_off_button"),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        ) {
+                            Text(
+                                text = "Off",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isOffSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isOffSelected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.88f),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+
+                    Slider(
+                        value = activeValue,
+                        onValueChange = handleSliderChange,
+                        onValueChangeFinished = {
+                            isScrubbing = false
+                            onAdjustmentFinished()
+                        },
+                        enabled = enabled,
+                        valueRange = activeRange,
+                        colors = SliderDefaults.colors(
+                            thumbColor = activeAccentColor,
+                            activeTrackColor = activeAccentColor,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(activeSliderTestTag),
+                    )
+                }
+            } else if (selectedTool == FineTuneTool.GRADING) {
+                ColorGradingControl(
+                    colorGrading = uiState.colorGrading,
+                    onZoneChange = onColorGradingZoneChange,
+                    onBalanceChange = onColorGradingBalanceChange,
+                    onResetZone = onResetColorGradingZone,
+                    onResetAll = onResetColorGrading,
+                )
+            } else if (selectedTool == FineTuneTool.HSL) {
+                // 8-channel HSL Color Mixer controls: channel swatches + Hue/Sat/Lum component pills + bipolar slider
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HslChannel.entries.forEach { channel ->
+                            val isSelected = selectedHslChannel == channel
+                            val isChannelDirty = uiState.hslMixer.isChannelModified(channel)
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isSelected) Color.White.copy(alpha = 0.16f) else Color(0xFF1A1A20)
+                                    )
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) channel.swatchColor else Color.White.copy(alpha = 0.12f),
+                                        shape = CircleShape,
+                                    )
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.RadioButton,
+                                        onClick = { selectedHslChannel = channel },
+                                    )
+                                    .testTag("hsl_channel_${channel.name.lowercase()}"),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(channel.swatchColor),
+                                )
+                                if (isChannelDirty) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(4.dp)
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HslComponent.entries.forEach { comp ->
+                            val isCompSelected = selectedHslComponent == comp
+                            val compVal = when (comp) {
+                                HslComponent.HUE -> uiState.hslMixer[selectedHslChannel].hue
+                                HslComponent.SATURATION -> uiState.hslMixer[selectedHslChannel].saturation
+                                HslComponent.LUMINANCE -> uiState.hslMixer[selectedHslChannel].luminance
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (isCompSelected) selectedHslChannel.swatchColor.copy(alpha = 0.24f) else Color(0xFF1A1A20)
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (isCompSelected) selectedHslChannel.swatchColor else Color.White.copy(alpha = 0.12f),
+                                        RoundedCornerShape(50),
+                                    )
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.Tab,
+                                        onClick = { selectedHslComponent = comp },
+                                    )
+                                    .padding(horizontal = 8.dp)
+                                    .testTag("hsl_component_${comp.name.lowercase()}"),
+                            ) {
+                                Text(
+                                    text = comp.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isCompSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isCompSelected) Color.White else Color.White.copy(alpha = 0.80f),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                if (abs(compVal) > 0.01f) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(selectedHslChannel.swatchColor),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.36f)),
+                        )
+                        Slider(
+                            value = activeValue,
+                            onValueChange = handleSliderChange,
+                            onValueChangeFinished = {
+                                isScrubbing = false
+                                onAdjustmentFinished()
+                            },
+                            enabled = enabled,
+                            valueRange = activeRange,
+                            colors = SliderDefaults.colors(
+                                thumbColor = activeAccentColor,
+                                activeTrackColor = activeAccentColor,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag(activeSliderTestTag),
+                        )
+                    }
+                }
+            } else if (selectedTool == FineTuneTool.TEMP || selectedTool == FineTuneTool.TINT) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFF1D1D24))
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.52f),
+                                RoundedCornerShape(50),
+                            )
+                            .clickable(
+                                enabled = enabled,
+                                role = Role.Button,
+                                onClick = onStartWbEyedropper,
+                            )
+                            .padding(horizontal = 11.dp)
+                            .testTag("wb_eyedropper_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Colorize,
+                            contentDescription = "White balance eyedropper",
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = "Picker",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val spectrumColors = if (selectedTool == FineTuneTool.TEMP) {
+                            listOf(
+                                Color(0xFF4F9BFF).copy(alpha = 0.55f),
+                                Color.White.copy(alpha = 0.30f),
+                                Color(0xFFFFB24A).copy(alpha = 0.62f),
+                            )
+                        } else {
+                            listOf(
+                                Color(0xFF39C988).copy(alpha = 0.58f),
+                                Color.White.copy(alpha = 0.28f),
+                                Color(0xFFD958C7).copy(alpha = 0.62f),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.horizontalGradient(spectrumColors)),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.50f)),
+                        )
+                        Slider(
+                            value = activeValue,
+                            onValueChange = handleSliderChange,
+                            onValueChangeFinished = {
+                                isScrubbing = false
+                                onAdjustmentFinished()
+                            },
+                            enabled = enabled,
+                            valueRange = activeRange,
+                            colors = SliderDefaults.colors(
+                                thumbColor = activeAccentColor,
+                                activeTrackColor = Color.Transparent,
+                                inactiveTrackColor = Color.Transparent,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag(activeSliderTestTag),
+                        )
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isBipolarRange) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.dp)
+                                .height(12.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color.White.copy(alpha = 0.36f)),
+                        )
+                    }
+                    Slider(
+                        value = activeValue,
+                        onValueChange = handleSliderChange,
+                        onValueChangeFinished = {
+                            isScrubbing = false
+                            onAdjustmentFinished()
+                        },
+                        enabled = enabled,
+                        valueRange = activeRange,
+                        colors = SliderDefaults.colors(
+                            thumbColor = activeAccentColor,
+                            activeTrackColor = activeAccentColor,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(activeSliderTestTag),
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(50)),
+            ) {
+                if (uiState.isAdjusting) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.tertiary,
+                        trackColor = Color.White.copy(alpha = 0.08f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SliderResetIcon(
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag(testTag),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.09f))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.RestartAlt,
+                contentDescription = contentDescription,
+                tint = Color.White.copy(alpha = 0.90f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}
