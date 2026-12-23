@@ -121,14 +121,21 @@ internal object CreativeCollageRenderer {
             else -> ""
         }
         if (bottomNote.isNotEmpty()) {
-            val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(175, 92, 90, 86)
-                textSize = (cardW * 0.022f).coerceAtLeast(7.5f)
-                typeface = monoFont
-                textAlign = Paint.Align.CENTER
-                letterSpacing = 0.08f
-            }
-            canvas.drawText(bottomNote.take(34), centerX, line2Y + cardH * 0.036f, notePaint)
+            val noteRect = RectF(
+                cardRect.left + cardW * 0.08f,
+                line2Y + cardH * 0.014f,
+                cardRect.right - cardW * 0.08f,
+                cardRect.bottom - cardH * 0.018f,
+            )
+            CreativeFrameRenderer.drawFrameCaption(
+                context = context,
+                canvas = canvas,
+                rect = noteRect,
+                text = bottomNote.take(40),
+                font = config.captionFont,
+                color = Color.argb(195, 76, 74, 70),
+                cardW = cardW * 0.68f,
+            )
         }
     }
 
@@ -296,7 +303,7 @@ internal object CreativeCollageRenderer {
                 canvas = canvas,
                 rect = footerRect,
                 text = label,
-                font = FrameCaptionFont.TYPEWRITER,
+                font = config.captionFont,
                 color = TYPEWRITER_COLOR,
                 cardW = cardW,
             )
@@ -390,9 +397,23 @@ internal object CreativeCollageRenderer {
         }
         canvas.drawText(topLabel, cardRect.centerX(), cardRect.top + cardH * 0.092f, headerPaint)
 
-        val bottomLabel = config.caption.trim().ifEmpty { config.template.sampleCaption }.uppercase()
+        val bottomLabel = config.caption.trim().ifEmpty { config.template.sampleCaption }
         if (bottomLabel.isNotEmpty()) {
-            canvas.drawText(bottomLabel.take(36), cardRect.centerX(), cardRect.bottom - cardH * 0.072f, headerPaint)
+            val captionRect = RectF(
+                cardRect.left + padX,
+                gridBottom + cardH * 0.024f,
+                cardRect.right - padX,
+                botHoleY - cardH * 0.008f,
+            )
+            CreativeFrameRenderer.drawFrameCaption(
+                context = context,
+                canvas = canvas,
+                rect = captionRect,
+                text = bottomLabel.take(40),
+                font = config.captionFont,
+                color = FILM_AMBER,
+                cardW = cardW * 0.68f,
+            )
         }
     }
 

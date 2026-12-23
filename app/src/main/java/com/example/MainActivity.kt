@@ -19,6 +19,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -74,6 +75,7 @@ import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Landscape
+import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.NightsStay
@@ -106,6 +108,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -121,7 +124,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -147,6 +152,11 @@ import com.example.data.LocalMaskKind
 import com.example.data.PhotoExifReader
 import com.example.data.PortraitStyle
 import com.example.data.ScenePreset
+import com.example.data.SkyEnhancerState
+import com.example.data.SpotHealStamp
+import com.example.data.StudioAction
+import com.example.data.ToneCurveChannel
+import com.example.data.ToneCurveState
 import com.example.ui.CreativeFrameCatalogScreen
 import com.example.ui.CreativeFrameEditorScreen
 import com.example.ui.CropMarqueeOverlay
@@ -158,8 +168,11 @@ import com.example.ui.MaskEditorBar
 import com.example.ui.NeuralThinkingOverlay
 import com.example.ui.OpenSourceLicensesOverlay
 import com.example.ui.SavedPhotoDialog
+import com.example.ui.SpotHealBar
+import com.example.ui.ToneCurveBar
 import com.example.ui.StudioHelpOverlay
 import com.example.ui.StudioStartScreen
+import com.example.ui.SupportCoffeeOverlay
 import com.example.ui.openSavedPhotoInViewer
 import com.example.ui.shareSavedPhoto
 import com.example.ui.shareToInstagramStory
@@ -224,10 +237,19 @@ fun PhotoEnhancerScreen(
     var selectedMaskKind by rememberSaveable { mutableStateOf(LocalMaskKind.LINEAR) }
     var hideMaskGuides by rememberSaveable { mutableStateOf(false) }
     var isMaskGestureActive by remember { mutableStateOf(false) }
+    var isSpotHealMode by rememberSaveable { mutableStateOf(false) }
+    var spotHealBrushRadius by rememberSaveable { mutableFloatStateOf(SpotHealStamp.DEFAULT_RADIUS_NORM) }
+    var showSpotHealPins by rememberSaveable { mutableStateOf(true) }
+    var isScrubbingHealSize by remember { mutableStateOf(false) }
+    var showSkyHorizonLine by rememberSaveable { mutableStateOf(true) }
+    var isSkyToolActive by remember { mutableStateOf(false) }
+    var isToneCurveMode by rememberSaveable { mutableStateOf(false) }
+    var toneCurveBarHeightPx by remember { mutableIntStateOf(0) }
     var isWbEyedropperActive by rememberSaveable { mutableStateOf(false) }
     var isTopMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var showHelp by rememberSaveable { mutableStateOf(false) }
     var showLicenses by rememberSaveable { mutableStateOf(false) }
+    var showSupport by rememberSaveable { mutableStateOf(false) }
     var isHoldingBefore by remember(uiState.originalBitmap) { mutableStateOf(false) }
     var isSplitComparisonEnabled by remember(uiState.originalBitmap) { mutableStateOf(false) }
     var splitPosition by remember(uiState.originalBitmap) { mutableFloatStateOf(0.5f) }
@@ -245,25 +267,30 @@ fun PhotoEnhancerScreen(
     var pendingFrameTemplate by remember { mutableStateOf<CreativeFrameTemplate?>(null) }
     var pendingLegacySaveTargetIsFrame by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = showLicenses) {
+    BackHandler(enabled = showSupport) {
+        showSupport = false
+    }
+
+    BackHandler(enabled = !showSupport && showLicenses) {
         showLicenses = false
     }
 
-    BackHandler(enabled = !showLicenses && showHelp) {
+    BackHandler(enabled = !showSupport && !showLicenses && showHelp) {
         showHelp = false
     }
 
-    BackHandler(enabled = !showLicenses && !showHelp && isInFramesStudio && showFramesCatalog && framePhotoBitmap != null) {
+    BackHandler(enabled = !showSupport && !showLicenses && !showHelp && isInFramesStudio && showFramesCatalog && framePhotoBitmap != null) {
         showFramesCatalog = false
     }
 
-    BackHandler(enabled = !showLicenses && !showHelp && isInFramesStudio && (!showFramesCatalog || framePhotoBitmap == null)) {
+    BackHandler(enabled = !showSupport && !showLicenses && !showHelp && isInFramesStudio && (!showFramesCatalog || framePhotoBitmap == null)) {
         isInFramesStudio = false
         showFramesCatalog = false
     }
 
     BackHandler(
-        enabled = !showLicenses &&
+        enabled = !showSupport &&
+            !showLicenses &&
             !showHelp &&
             !isInFramesStudio &&
             isImmersivePreview &&
@@ -274,7 +301,8 @@ fun PhotoEnhancerScreen(
     }
 
     BackHandler(
-        enabled = !showLicenses &&
+        enabled = !showSupport &&
+            !showLicenses &&
             !showHelp &&
             !isInFramesStudio &&
             !isImmersivePreview &&
@@ -288,7 +316,37 @@ fun PhotoEnhancerScreen(
     }
 
     BackHandler(
-        enabled = !showLicenses &&
+        enabled = !showSupport &&
+            !showLicenses &&
+            !showHelp &&
+            !isInFramesStudio &&
+            !isImmersivePreview &&
+            !isCropping &&
+            isSpotHealMode &&
+            uiState.originalBitmap != null
+    ) {
+        isSpotHealMode = false
+        isScrubbingHealSize = false
+        showFineTune = true
+    }
+
+    BackHandler(
+        enabled = !showSupport &&
+            !showLicenses &&
+            !showHelp &&
+            !isInFramesStudio &&
+            !isImmersivePreview &&
+            !isCropping &&
+            isToneCurveMode &&
+            uiState.originalBitmap != null
+    ) {
+        isToneCurveMode = false
+        showFineTune = true
+    }
+
+    BackHandler(
+        enabled = !showSupport &&
+            !showLicenses &&
             !showHelp &&
             !isInFramesStudio &&
             !isImmersivePreview &&
@@ -301,12 +359,15 @@ fun PhotoEnhancerScreen(
     }
 
     BackHandler(
-        enabled = !showLicenses &&
+        enabled = !showSupport &&
+            !showLicenses &&
             !showHelp &&
             !isInFramesStudio &&
             !isImmersivePreview &&
             !isCropping &&
             !isMaskMode &&
+            !isSpotHealMode &&
+            !isToneCurveMode &&
             !isWbEyedropperActive &&
             uiState.originalBitmap != null &&
             (showFineTune || showLooksDrawer || showScenePicker)
@@ -326,6 +387,9 @@ fun PhotoEnhancerScreen(
             isMaskMode = false
             hideMaskGuides = false
             isMaskGestureActive = false
+            isSpotHealMode = false
+            isScrubbingHealSize = false
+            isToneCurveMode = false
             isWbEyedropperActive = false
             isTopMenuExpanded = false
             showHelp = false
@@ -392,8 +456,10 @@ fun PhotoEnhancerScreen(
                         if (slotIdx != null) {
                             val nextPhotos = framePhotos.toMutableList()
                             val nextUris = framePhotoUris.toMutableList()
-                            while (nextPhotos.size <= slotIdx) nextPhotos.add(loaded)
-                            while (nextUris.size <= slotIdx) nextUris.add(uri)
+                            val fillPhoto = nextPhotos.firstOrNull() ?: loaded
+                            val fillUri = nextUris.firstOrNull() ?: uri
+                            while (nextPhotos.size <= slotIdx) nextPhotos.add(fillPhoto)
+                            while (nextUris.size <= slotIdx) nextUris.add(fillUri)
                             nextPhotos[slotIdx] = loaded
                             nextUris[slotIdx] = uri
                             framePhotos = nextPhotos
@@ -442,13 +508,13 @@ fun PhotoEnhancerScreen(
     )
 
     val frameMultiPhotoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(4),
+        contract = ActivityResultContracts.PickMultipleVisualMedia(5),
         onResult = { uris ->
             val chosen = pendingFrameTemplate
             pendingFrameTemplate = null
             if (uris.isNotEmpty()) {
                 coroutineScope.launch {
-                    val loadedPairs = uris.take(4).mapNotNull { uri ->
+                    val loadedPairs = uris.take(5).mapNotNull { uri ->
                         viewModel.loadCreativeFrameBitmap(uri)?.let { bmp -> bmp to uri }
                     }
                     if (loadedPairs.isNotEmpty()) {
@@ -679,6 +745,9 @@ fun PhotoEnhancerScreen(
                         isInFramesStudio = true
                         showFramesCatalog = true
                     },
+                    onOpenSupport = {
+                        showSupport = true
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -692,6 +761,23 @@ fun PhotoEnhancerScreen(
                     } else {
                         null
                     }
+                    val density = LocalDensity.current
+                    val curveActive = isToneCurveMode && !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode
+                    val measuredCurveDp = if (toneCurveBarHeightPx > 0) {
+                        with(density) { toneCurveBarHeightPx.toDp() }
+                    } else {
+                        292.dp
+                    }
+                    val viewerBottomPad by animateDpAsState(
+                        targetValue = if (curveActive) measuredCurveDp else 0.dp,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "curve_viewer_bottom_pad",
+                    )
+                    val viewerTopPad by animateDpAsState(
+                        targetValue = if (curveActive) 62.dp else 0.dp,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "curve_viewer_top_pad",
+                    )
                     PhotoComparisonViewer(
                         originalBitmap = orig,
                         enhancedBitmap = enhanced,
@@ -709,15 +795,34 @@ fun PhotoEnhancerScreen(
                         onMaskInteractionActiveChange = { isMaskGestureActive = it },
                         onMaskDragFinished = { viewModel.commitLiveAdjustment() },
                         badgeTopOffset = if (isImmersivePreview || isMaskGestureActive) 14.dp else 62.dp,
-                        showBadges = !isImmersivePreview && !isMaskGestureActive && !isWbEyedropperActive,
+                        showBadges = !isImmersivePreview && !isMaskGestureActive && !isWbEyedropperActive && !isSpotHealMode && !isToneCurveMode,
                         showHoldBadge = false,
-                        isWbEyedropperActive = isWbEyedropperActive && !isImmersivePreview && !isCropping && !isMaskMode,
+                        isWbEyedropperActive = isWbEyedropperActive && !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode && !isToneCurveMode,
                         onWbSamplePoint = { normX, normY ->
                             viewModel.applyWhiteBalanceFromPoint(normX, normY)
                             isWbEyedropperActive = false
                             showFineTune = true
                         },
-                        modifier = Modifier.fillMaxSize(),
+                        isSpotHealMode = isSpotHealMode && !isImmersivePreview && !isCropping && !isMaskMode && !isToneCurveMode,
+                        spotHeals = uiState.spotHeals,
+                        spotHealBrushRadius = spotHealBrushRadius,
+                        showSpotHealPins = showSpotHealPins,
+                        showSpotHealSizePreview = isScrubbingHealSize,
+                        onAddSpotHeal = { stamp -> viewModel.addSpotHeal(stamp) },
+                        showSkyHorizonLine = showFineTune &&
+                            isSkyToolActive &&
+                            showSkyHorizonLine &&
+                            uiState.skyEnhancer.mood != com.example.data.SkyMood.OFF &&
+                            !isImmersivePreview &&
+                            !isCropping &&
+                            !isMaskMode &&
+                            !isSpotHealMode &&
+                            !isToneCurveMode,
+                        skyHorizonFraction = uiState.skyEnhancer.horizon,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (curveActive) Modifier.statusBarsPadding() else Modifier)
+                            .padding(top = viewerTopPad, bottom = viewerBottomPad),
                     )
 
                     val targetPreset = if (uiState.scenePreset == ScenePreset.AUTO) {
@@ -855,6 +960,10 @@ fun PhotoEnhancerScreen(
                                 isTopMenuExpanded = false
                                 showLicenses = true
                             },
+                            onOpenSupport = {
+                                isTopMenuExpanded = false
+                                showSupport = true
+                            },
                             onClose = {
                                 isTopMenuExpanded = false
                                 viewModel.clearSession()
@@ -914,7 +1023,7 @@ fun PhotoEnhancerScreen(
                     }
 
                     AnimatedVisibility(
-                        visible = !isImmersivePreview && !isCropping && !isMaskMode && !isWbEyedropperActive,
+                        visible = !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode && !isToneCurveMode && !isWbEyedropperActive,
                         enter = fadeIn() + slideInVertically { it / 2 },
                         exit = fadeOut() + slideOutVertically { it / 2 },
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -965,6 +1074,10 @@ fun PhotoEnhancerScreen(
                             onBlacksChange = { viewModel.setBlacks(it) },
                             onClarityChange = { viewModel.setClarity(it) },
                             onDehazeChange = { viewModel.setDehaze(it) },
+                            onSkyEnhancerChange = { sky, immediate -> viewModel.setSkyEnhancer(sky, immediate) },
+                            showSkyHorizonLine = showSkyHorizonLine,
+                            onToggleSkyHorizonLine = { showSkyHorizonLine = !showSkyHorizonLine },
+                            onSkyToolActiveChange = { isSkyToolActive = it },
                             onTemperatureChange = { viewModel.setTemperature(it) },
                             onTintChange = { viewModel.setTint(it) },
                             onSaturationChange = { viewModel.setSaturation(it) },
@@ -975,13 +1088,40 @@ fun PhotoEnhancerScreen(
                             onColorGradingBalanceChange = { viewModel.setColorGradingBalance(it) },
                             onResetColorGradingZone = { viewModel.resetColorGradingZone(it) },
                             onResetColorGrading = { viewModel.resetColorGrading() },
+                            onToneCurveChange = { curve, immediate -> viewModel.setToneCurve(curve, immediate) },
+                            onResetToneCurveChannel = { viewModel.resetToneCurveChannel(it) },
+                            onResetToneCurve = { viewModel.resetToneCurve() },
                             onOpenMaskMode = {
                                 showScenePicker = false
                                 showLooksDrawer = false
                                 showFineTune = false
                                 isMaskGestureActive = false
+                                isSpotHealMode = false
+                                isToneCurveMode = false
                                 isWbEyedropperActive = false
                                 isMaskMode = true
+                            },
+                            onOpenSpotHealMode = {
+                                showScenePicker = false
+                                showLooksDrawer = false
+                                showFineTune = false
+                                isMaskMode = false
+                                isMaskGestureActive = false
+                                isToneCurveMode = false
+                                isWbEyedropperActive = false
+                                isScrubbingHealSize = false
+                                isSpotHealMode = true
+                            },
+                            onOpenToneCurveMode = {
+                                showScenePicker = false
+                                showLooksDrawer = false
+                                showFineTune = false
+                                isMaskMode = false
+                                isMaskGestureActive = false
+                                isSpotHealMode = false
+                                isScrubbingHealSize = false
+                                isWbEyedropperActive = false
+                                isToneCurveMode = true
                             },
                             onStartWbEyedropper = {
                                 showScenePicker = false
@@ -989,8 +1129,15 @@ fun PhotoEnhancerScreen(
                                 showFineTune = false
                                 isMaskMode = false
                                 isMaskGestureActive = false
+                                isSpotHealMode = false
+                                isToneCurveMode = false
                                 isWbEyedropperActive = true
                             },
+                            onSaveCurrentAction = { viewModel.saveCurrentAsAction(it) },
+                            onApplyAction = { viewModel.applyStudioAction(it) },
+                            onRenameAction = { id, name -> viewModel.renameStudioAction(id, name) },
+                            onDeleteAction = { viewModel.deleteStudioAction(it) },
+                            onImportActionJson = { viewModel.importActionJson(it) },
                             onSharpnessChange = { viewModel.setSharpness(it) },
                             onVignetteChange = { viewModel.setVignette(it) },
                             onFilmGrainChange = { viewModel.setFilmGrain(it) },
@@ -1012,6 +1159,7 @@ fun PhotoEnhancerScreen(
                             onResetBlacks = { viewModel.resetBlacks() },
                             onResetClarity = { viewModel.resetClarity() },
                             onResetDehaze = { viewModel.resetDehaze() },
+                            onResetSkyEnhancer = { viewModel.resetSkyEnhancer() },
                             onResetTemperature = { viewModel.resetTemperature() },
                             onResetTint = { viewModel.resetTint() },
                             onResetSaturation = { viewModel.resetSaturation() },
@@ -1066,7 +1214,56 @@ fun PhotoEnhancerScreen(
                     }
 
                     AnimatedVisibility(
-                        visible = !isImmersivePreview && !isCropping && !isMaskMode && isWbEyedropperActive,
+                        visible = !isImmersivePreview && !isCropping && isSpotHealMode,
+                        enter = fadeIn() + slideInVertically { it / 2 },
+                        exit = fadeOut() + slideOutVertically { it / 2 },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) {
+                        SpotHealBar(
+                            stampCount = uiState.spotHeals.size,
+                            brushRadiusNorm = spotHealBrushRadius,
+                            showPins = showSpotHealPins,
+                            isAdjusting = uiState.isAdjusting,
+                            enabled = !uiState.isEnhancing,
+                            onBrushRadiusChange = { spotHealBrushRadius = it },
+                            onScrubbingChange = { isScrubbingHealSize = it },
+                            onTogglePins = { showSpotHealPins = !showSpotHealPins },
+                            onUndo = { viewModel.undoLastSpotHeal() },
+                            onClearAll = { viewModel.clearSpotHeals() },
+                            onDone = {
+                                isSpotHealMode = false
+                                isScrubbingHealSize = false
+                                showFineTune = true
+                            },
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = !isImmersivePreview && !isCropping && isToneCurveMode,
+                        enter = fadeIn() + slideInVertically { it / 2 },
+                        exit = fadeOut() + slideOutVertically { it / 2 },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { toneCurveBarHeightPx = it.height },
+                    ) {
+                        ToneCurveBar(
+                            toneCurve = uiState.toneCurve,
+                            histogramData = uiState.histogramData,
+                            isHoldingBefore = isHoldingBefore,
+                            onHoldingBeforeChange = { isHoldingBefore = it },
+                            onCurveChange = { curve, immediate -> viewModel.setToneCurve(curve, immediate) },
+                            onResetChannel = { viewModel.resetToneCurveChannel(it) },
+                            onResetAll = { viewModel.resetToneCurve() },
+                            onDone = {
+                                isHoldingBefore = false
+                                isToneCurveMode = false
+                                showFineTune = true
+                            },
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode && !isToneCurveMode && isWbEyedropperActive,
                         enter = fadeIn() + slideInVertically { it / 2 },
                         exit = fadeOut() + slideOutVertically { it / 2 },
                         modifier = Modifier
@@ -1192,6 +1389,18 @@ fun PhotoEnhancerScreen(
                 )
             }
 
+            AnimatedVisibility(
+                visible = showSupport,
+                enter = fadeIn() + slideInVertically { it / 10 },
+                exit = fadeOut() + slideOutVertically { it / 10 },
+            ) {
+                SupportCoffeeOverlay(
+                    onClose = { showSupport = false },
+                    onFeedback = { viewModel.showTransientMessage(it) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
             val hasTopBar = !isInFramesStudio && orig != null && !isImmersivePreview && !isCropping && !isMaskGestureActive
             val hasVisibleHistogram = hasTopBar && uiState.showHistogram && uiState.histogramData != null
             val bannerTopPadding = when {
@@ -1287,6 +1496,7 @@ private fun FloatingTopOverlay(
     onToggleImmersive: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenLicenses: () -> Unit,
+    onOpenSupport: () -> Unit,
     onClose: () -> Unit,
 ) {
     Box(
@@ -1639,6 +1849,20 @@ private fun FloatingTopOverlay(
                         HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
 
                         DropdownMenuItem(
+                            text = { Text("Buy Me a Coffee") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocalCafe,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                )
+                            },
+                            colors = itemColors,
+                            onClick = onOpenSupport,
+                            modifier = Modifier.testTag("open_support_button"),
+                        )
+
+                        DropdownMenuItem(
                             text = { Text("Studio Guide") },
                             leadingIcon = {
                                 Icon(
@@ -1711,6 +1935,10 @@ private fun FloatingBottomStudioDock(
     onBlacksChange: (Float) -> Unit,
     onClarityChange: (Float) -> Unit,
     onDehazeChange: (Float) -> Unit,
+    onSkyEnhancerChange: (SkyEnhancerState, Boolean) -> Unit,
+    showSkyHorizonLine: Boolean = true,
+    onToggleSkyHorizonLine: () -> Unit = {},
+    onSkyToolActiveChange: (Boolean) -> Unit = {},
     onTemperatureChange: (Float) -> Unit,
     onTintChange: (Float) -> Unit,
     onSaturationChange: (Float) -> Unit,
@@ -1721,8 +1949,18 @@ private fun FloatingBottomStudioDock(
     onColorGradingBalanceChange: (Float) -> Unit,
     onResetColorGradingZone: (ColorGradingZone) -> Unit,
     onResetColorGrading: () -> Unit,
+    onToneCurveChange: (ToneCurveState, Boolean) -> Unit,
+    onResetToneCurveChannel: (ToneCurveChannel) -> Unit,
+    onResetToneCurve: () -> Unit,
     onOpenMaskMode: () -> Unit,
+    onOpenSpotHealMode: () -> Unit,
+    onOpenToneCurveMode: () -> Unit,
     onStartWbEyedropper: () -> Unit,
+    onSaveCurrentAction: (String) -> Unit,
+    onApplyAction: (StudioAction) -> Unit,
+    onRenameAction: (String, String) -> Unit,
+    onDeleteAction: (String) -> Unit,
+    onImportActionJson: (String) -> Boolean,
     onSharpnessChange: (Float) -> Unit,
     onVignetteChange: (Float) -> Unit,
     onFilmGrainChange: (Float) -> Unit,
@@ -1744,6 +1982,7 @@ private fun FloatingBottomStudioDock(
     onResetBlacks: () -> Unit,
     onResetClarity: () -> Unit,
     onResetDehaze: () -> Unit,
+    onResetSkyEnhancer: () -> Unit,
     onResetTemperature: () -> Unit,
     onResetTint: () -> Unit,
     onResetSaturation: () -> Unit,
@@ -1776,6 +2015,8 @@ private fun FloatingBottomStudioDock(
         uiState.isSaturationModified ||
         uiState.isHslModified ||
         uiState.isColorGradingModified ||
+        uiState.isToneCurveModified ||
+        uiState.isSpotHealModified ||
         uiState.isLocalMaskModified ||
         uiState.isSharpnessModified ||
         uiState.isHighlightsModified ||
@@ -1822,6 +2063,11 @@ private fun FloatingBottomStudioDock(
                     onResetFilmLook = onResetFilmLook,
                     onResetFilmLookOpacity = onResetFilmLookOpacity,
                     onAdjustmentFinished = onAdjustmentFinished,
+                    onSaveCurrentAction = onSaveCurrentAction,
+                    onApplyAction = onApplyAction,
+                    onRenameAction = onRenameAction,
+                    onDeleteAction = onDeleteAction,
+                    onImportActionJson = onImportActionJson,
                 )
             }
 
@@ -1846,6 +2092,10 @@ private fun FloatingBottomStudioDock(
                     onBlacksChange = onBlacksChange,
                     onClarityChange = onClarityChange,
                     onDehazeChange = onDehazeChange,
+                    onSkyEnhancerChange = onSkyEnhancerChange,
+                    showSkyHorizonLine = showSkyHorizonLine,
+                    onToggleSkyHorizonLine = onToggleSkyHorizonLine,
+                    onSkyToolActiveChange = onSkyToolActiveChange,
                     onTemperatureChange = onTemperatureChange,
                     onTintChange = onTintChange,
                     onSaturationChange = onSaturationChange,
@@ -1856,7 +2106,12 @@ private fun FloatingBottomStudioDock(
                     onColorGradingBalanceChange = onColorGradingBalanceChange,
                     onResetColorGradingZone = onResetColorGradingZone,
                     onResetColorGrading = onResetColorGrading,
+                    onToneCurveChange = onToneCurveChange,
+                    onResetToneCurveChannel = onResetToneCurveChannel,
+                    onResetToneCurve = onResetToneCurve,
                     onOpenMaskMode = onOpenMaskMode,
+                    onOpenSpotHealMode = onOpenSpotHealMode,
+                    onOpenToneCurveMode = onOpenToneCurveMode,
                     onStartWbEyedropper = onStartWbEyedropper,
                     onSharpnessChange = onSharpnessChange,
                     onVignetteChange = onVignetteChange,
@@ -1879,6 +2134,7 @@ private fun FloatingBottomStudioDock(
                     onResetBlacks = onResetBlacks,
                     onResetClarity = onResetClarity,
                     onResetDehaze = onResetDehaze,
+                    onResetSkyEnhancer = onResetSkyEnhancer,
                     onResetTemperature = onResetTemperature,
                     onResetTint = onResetTint,
                     onResetSaturation = onResetSaturation,

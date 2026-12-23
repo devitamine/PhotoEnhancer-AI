@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Filter
 import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.Hd
+import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import com.example.R
 fun StudioStartScreen(
     onPickPhoto: () -> Unit,
     onOpenFrames: () -> Unit,
+    onOpenSupport: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -83,6 +85,46 @@ fun StudioStartScreen(
                     )
                 ),
         )
+
+        // Top-right Support / Buy Me a Coffee shortcut
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) {
+            Surface(
+                onClick = onOpenSupport,
+                shape = RoundedCornerShape(50),
+                color = Color(0xFF141210).copy(alpha = 0.80f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.42f)),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("start_support_coffee_button"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalCafe,
+                        contentDescription = "Buy Me a Coffee",
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        text = "Support",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
 
         Box(
             modifier = Modifier

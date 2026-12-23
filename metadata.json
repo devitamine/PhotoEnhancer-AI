@@ -1,6 +1,6 @@
 {
   "name": "PhotoEnhancer AI",
-  "description": "Offline Android photo editor with white balance tint & eyedropper, HSL mixer, 3-way color grading, masks, halation, EXIF cards, Polaroid/collage frame studio, seasonal backdrops, and 8 caption fonts.",
+  "description": "Free 100% offline Android photo editor with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), Sky & Clouds Enhancer (5 moods), 29 pro editing tools, RGB Tone Curve, Spot Healing, 17 frames/collages, 28 backdrops, 23 photorealistic stickers, multi-photo carousels (up to 5 photos), and 8 caption fonts.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

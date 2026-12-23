@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Filter
 import androidx.compose.material.icons.rounded.FilterBAndW
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import com.example.EnhancerUiState
 import com.example.data.FilmLook
 import com.example.data.LocalPhotoEnhancer
+import com.example.data.StudioAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -71,6 +73,7 @@ private enum class LookFilterCategory(val label: String) {
     ALL("All"),
     COLOR("Color"),
     BW("Black & White"),
+    ACTIONS("Actions"),
 }
 
 @Composable
@@ -82,6 +85,11 @@ fun LooksDrawer(
     onResetFilmLook: () -> Unit,
     onResetFilmLookOpacity: () -> Unit,
     onAdjustmentFinished: () -> Unit,
+    onSaveCurrentAction: (String) -> Unit = {},
+    onApplyAction: (StudioAction) -> Unit = {},
+    onRenameAction: (String, String) -> Unit = { _, _ -> },
+    onDeleteAction: (String) -> Unit = {},
+    onImportActionJson: (String) -> Boolean = { false },
     modifier: Modifier = Modifier,
 ) {
     var category by rememberSaveable { mutableStateOf(LookFilterCategory.ALL) }
@@ -97,7 +105,62 @@ fun LooksDrawer(
             LookFilterCategory.ALL -> FilmLook.entries
             LookFilterCategory.COLOR -> FilmLook.entries.filter { !it.isMonochrome }
             LookFilterCategory.BW -> listOf(FilmLook.NONE) + FilmLook.entries.filter { it.isMonochrome }
+            LookFilterCategory.ACTIONS -> emptyList()
         }
+    }
+
+    val currentStepPreview = remember(
+        uiState.enhanceMode,
+        uiState.scenePreset,
+        uiState.portraitStyle,
+        uiState.isNeuralHdrAuto,
+        uiState.neuralHdrLevel,
+        uiState.highlights,
+        uiState.shadows,
+        uiState.blacks,
+        uiState.temperature,
+        uiState.tint,
+        uiState.saturation,
+        uiState.toneCurve,
+        uiState.hslMixer,
+        uiState.colorGrading,
+        uiState.dehaze,
+        uiState.clarity,
+        uiState.sharpness,
+        uiState.subjectRelight,
+        uiState.filmLook,
+        uiState.filmLookOpacity,
+        uiState.halation,
+        uiState.filmGrain,
+        uiState.vignette,
+    ) {
+        StudioAction(
+            name = "Preview",
+            enhanceMode = uiState.enhanceMode,
+            scenePreset = uiState.scenePreset,
+            portraitStyle = uiState.portraitStyle,
+            effectStrength = uiState.effectStrength,
+            isNeuralHdrAuto = uiState.isNeuralHdrAuto,
+            neuralHdrLevel = uiState.neuralHdrLevel,
+            temperature = uiState.temperature,
+            tint = uiState.tint,
+            saturation = uiState.saturation,
+            sharpness = uiState.sharpness,
+            highlights = uiState.highlights,
+            shadows = uiState.shadows,
+            blacks = uiState.blacks,
+            clarity = uiState.clarity,
+            vignette = uiState.vignette,
+            filmGrain = uiState.filmGrain,
+            halation = uiState.halation,
+            filmLook = uiState.filmLook,
+            filmLookOpacity = uiState.filmLookOpacity,
+            subjectRelight = uiState.subjectRelight,
+            dehaze = uiState.dehaze,
+            hslMixer = uiState.hslMixer,
+            colorGrading = uiState.colorGrading,
+            toneCurve = uiState.toneCurve,
+        ).stepSummaries()
     }
 
     // Generate lightweight 108px live thumbnail previews for each FilmLook
@@ -163,6 +226,7 @@ fun LooksDrawer(
                             LookFilterCategory.ALL -> Icons.Rounded.Filter
                             LookFilterCategory.COLOR -> Icons.Rounded.Palette
                             LookFilterCategory.BW -> Icons.Rounded.FilterBAndW
+                            LookFilterCategory.ACTIONS -> Icons.Rounded.PlayCircle
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +322,19 @@ fun LooksDrawer(
                 }
             }
 
-            // Row 2: Live Photo Thumbnail Preset Strip
+            // Row 2: Either Photoshop-style Actions panel OR Live Photo Thumbnail Preset Strip
+            if (category == LookFilterCategory.ACTIONS) {
+                ActionsPanel(
+                    actions = uiState.savedActions,
+                    currentStepPreview = currentStepPreview,
+                    enabled = enabled,
+                    onSaveCurrentAction = onSaveCurrentAction,
+                    onApplyAction = onApplyAction,
+                    onRenameAction = onRenameAction,
+                    onDeleteAction = onDeleteAction,
+                    onImportActionJson = onImportActionJson,
+                )
+            } else {
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -344,9 +420,10 @@ fun LooksDrawer(
                     }
                 }
             }
+            }
 
-            // Row 3: Integrated Opacity Slider when a preset is active
-            AnimatedVisibility(visible = uiState.filmLook != FilmLook.NONE) {
+            // Row 3: Integrated Opacity Slider when a preset is active (only outside Actions tab)
+            AnimatedVisibility(visible = category != LookFilterCategory.ACTIONS && uiState.filmLook != FilmLook.NONE) {
                 val opacityPct = (uiState.filmLookOpacity * 100f).roundToInt()
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(

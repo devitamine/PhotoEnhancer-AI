@@ -36,6 +36,118 @@
     reveals.forEach((el) => el.classList.add('is-visible'));
   }
 
+  // Interactive Sky & Clouds Enhancer demo
+  const skyMoods = {
+    off: {
+      label: 'Off · Original',
+      filter: 'none',
+      gradient: 'none',
+      baseOpacity: 0,
+    },
+    day: {
+      label: 'Day Sky · Polarizer Blue',
+      filter: 'contrast(1.06) saturate(1.12)',
+      gradient: 'linear-gradient(180deg, rgba(22, 98, 214, 0.58) 0%, rgba(92, 168, 245, 0.36) 52%, rgba(210, 236, 255, 0.12) 100%)',
+      baseOpacity: 0.85,
+    },
+    drama: {
+      label: 'Drama · Storm Clouds',
+      filter: 'contrast(1.16) brightness(0.95) saturate(0.92)',
+      gradient: 'linear-gradient(180deg, rgba(20, 32, 54, 0.72) 0%, rgba(62, 82, 108, 0.48) 54%, rgba(168, 184, 206, 0.16) 100%)',
+      baseOpacity: 0.88,
+    },
+    sunset: {
+      label: 'Sunset · Golden Horizon',
+      filter: 'contrast(1.08) saturate(1.18)',
+      gradient: 'linear-gradient(180deg, rgba(96, 52, 118, 0.58) 0%, rgba(214, 96, 104, 0.52) 48%, rgba(255, 160, 62, 0.72) 86%, rgba(255, 202, 106, 0.25) 100%)',
+      baseOpacity: 0.90,
+    },
+    sunrise: {
+      label: 'Sunrise · Pastel Dawn',
+      filter: 'brightness(1.04) saturate(1.08)',
+      gradient: 'linear-gradient(180deg, rgba(112, 152, 230, 0.46) 0%, rgba(232, 164, 178, 0.48) 54%, rgba(255, 206, 158, 0.62) 100%)',
+      baseOpacity: 0.82,
+    },
+    evening: {
+      label: 'Evening · Blue Hour',
+      filter: 'brightness(0.90) contrast(1.10) saturate(1.14)',
+      gradient: 'linear-gradient(180deg, rgba(16, 30, 96, 0.78) 0%, rgba(56, 62, 138, 0.58) 58%, rgba(110, 92, 168, 0.34) 100%)',
+      baseOpacity: 0.90,
+    },
+  };
+
+  let activeSkyMood = 'off';
+  let showSkyHorizonLine = true;
+  const skyImg = document.getElementById('sky-demo-img');
+  const skyOverlay = document.getElementById('sky-grade-overlay');
+  const skyBadge = document.getElementById('sky-badge-text');
+  const skyStrength = document.getElementById('sky-strength-slider');
+  const skyStrengthVal = document.getElementById('sky-strength-val');
+  const skyHorizon = document.getElementById('sky-horizon-slider');
+  const skyHorizonVal = document.getElementById('sky-horizon-val');
+  const skyHorizonLine = document.getElementById('sky-horizon-line');
+  const skyHorizonToggle = document.getElementById('sky-horizon-toggle');
+
+  const updateSkyDemo = () => {
+    const cfg = skyMoods[activeSkyMood] || skyMoods.off;
+    const strPct = skyStrength ? Number(skyStrength.value) : 68;
+    const hrzPct = skyHorizon ? Number(skyHorizon.value) : 66;
+
+    if (skyStrengthVal) skyStrengthVal.textContent = `${strPct}%`;
+    if (skyHorizonVal) skyHorizonVal.textContent = `${hrzPct}%`;
+    if (skyBadge) skyBadge.textContent = `Sky: ${cfg.label}`;
+
+    if (skyImg) {
+      skyImg.style.filter = activeSkyMood === 'off' ? 'none' : cfg.filter;
+    }
+    if (skyOverlay) {
+      skyOverlay.style.background = cfg.gradient;
+      skyOverlay.style.opacity = activeSkyMood === 'off' ? '0' : String((cfg.baseOpacity * strPct) / 100);
+      const maskStop = Math.max(8, hrzPct - 18);
+      const maskMid = Math.max(maskStop + 4, hrzPct - 4);
+      const maskEnd = Math.min(100, hrzPct + 5);
+      const maskCss = `linear-gradient(to bottom, #000 0%, #000 ${maskStop}%, rgba(0,0,0,0.42) ${maskMid}%, transparent ${maskEnd}%)`;
+      skyOverlay.style.webkitMaskImage = maskCss;
+      skyOverlay.style.maskImage = maskCss;
+    }
+    if (skyHorizonLine) {
+      skyHorizonLine.style.top = `${hrzPct}%`;
+      const span = skyHorizonLine.querySelector('span');
+      if (span) span.textContent = `Horizon ${hrzPct}%`;
+      skyHorizonLine.classList.toggle('show', showSkyHorizonLine && activeSkyMood !== 'off');
+    }
+    if (skyHorizonToggle) {
+      skyHorizonToggle.classList.toggle('active', showSkyHorizonLine);
+      skyHorizonToggle.setAttribute('aria-pressed', String(showSkyHorizonLine));
+      skyHorizonToggle.textContent = showSkyHorizonLine ? 'Horizon line: On' : 'Horizon line: Off';
+    }
+
+    document.querySelectorAll('[data-sky-mood]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-sky-mood') === activeSkyMood);
+    });
+  };
+
+  document.querySelectorAll('[data-sky-mood]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeSkyMood = btn.getAttribute('data-sky-mood') || 'off';
+      updateSkyDemo();
+    });
+  });
+
+  if (skyStrength) {
+    skyStrength.addEventListener('input', () => updateSkyDemo());
+  }
+  if (skyHorizon) {
+    skyHorizon.addEventListener('input', () => updateSkyDemo());
+  }
+  if (skyHorizonToggle) {
+    skyHorizonToggle.addEventListener('click', () => {
+      showSkyHorizonLine = !showSkyHorizonLine;
+      updateSkyDemo();
+    });
+  }
+  updateSkyDemo();
+
   // Editing Examples Showcase data (safe DOM updates via textContent)
   const examples = {
     portrait: {
@@ -61,8 +173,8 @@
         'Dial in Skin Smoothing, Eye Brighten, Temp (+14), and Tint (+6).'
       ],
       caption: 'Window Light ’26',
-      bgSrc: 'assets/images/bg-autumn-wood.jpg',
-      bgLabel: 'Autumn Table',
+      bgSrc: 'assets/images/bg-marble.jpg',
+      bgLabel: 'Carrara Marble',
       tpl: 'polaroid',
       tplLabel: 'Polaroid'
     },
@@ -74,23 +186,23 @@
       afterCls: 'look-after-landscape',
       halation: false,
       title: 'Alpine Lake — Golden Hour',
-      badge: 'Zero-DCE HDR · 3-Way Grade',
-      desc: 'Clean cloud highlights and deep pine shadow detail lifted by Zero-DCE HDR, crisp turquoise reflection, and a leveled horizon.',
+      badge: 'Sky Sunset · Zero-DCE HDR',
+      desc: 'Clean cloud highlights and deep pine shadow detail lifted by Zero-DCE HDR, golden sunset sky anchored to the mountain ridge, and a leveled horizon.',
       sliders: [
+        { name: 'Sky (Sunset)', pct: 68, val: '68%' },
+        { name: 'Clouds', pct: 60, val: '60%' },
+        { name: 'Horizon (Hrz)', pct: 66, val: '66%' },
         { name: 'Highlights', pct: 26, val: '-32' },
-        { name: 'Shadows', pct: 82, val: '+36' },
-        { name: 'Neural HDR', pct: 72, val: 'Auto' },
-        { name: 'Saturation', pct: 66, val: '+16' },
-        { name: 'Horizon', pct: 52, val: '+0.8°' }
+        { name: 'Shadows', pct: 82, val: '+36' }
       ],
       steps: [
-        'Enable Neural AI (Zero-DCE HDR) and pull Highlights (-32) for clouds.',
-        'In 3-Way Color Grading, cool Shadows slightly and warm Highlights.',
+        'Open Fine-Tune → Detail → Sky and select Sunset (Horizon defaults to 66%).',
+        'Run Neural AI (Zero-DCE HDR) and pull Highlights (-32) for cloud texture.',
         'Level the lake shore with Horizon Straighten (±25° auto-fill zoom).'
       ],
       caption: 'Alpine Dawn',
-      bgSrc: 'assets/images/bg-natural-stone.jpg',
-      bgLabel: 'Natural Stone',
+      bgSrc: 'assets/images/bg-travel-map.jpg',
+      bgLabel: 'Travel Map',
       tpl: 'exif',
       tplLabel: 'EXIF Card'
     },
@@ -117,8 +229,8 @@
         'Add Film Grain (+34) and subtle Vignette (+26) for Night Neon 800 vibe.'
       ],
       caption: 'Rain After Midnight',
-      bgSrc: 'assets/images/bg-linen.jpg',
-      bgLabel: 'Dark Linen',
+      bgSrc: 'assets/images/bg-asphalt.jpg',
+      bgLabel: 'Dark Asphalt',
       tpl: 'film',
       tplLabel: '35 mm Film'
     },
@@ -130,23 +242,23 @@
       afterCls: 'look-after-vintage',
       halation: true,
       title: 'Sun-Washed ’78 Film Stock',
-      badge: 'Warm Film · Analog',
-      desc: 'Soft golden tones, gently lifted blacks, subtle halation, and fine grain ready to drop straight into a Vintage ’78 instant print frame.',
+      badge: 'Tone Curve · Warm Film',
+      desc: 'Soft golden tones, gently lifted blacks via RGB Tone Curve, subtle halation, and fine grain ready for a Vintage ’78 print frame.',
       sliders: [
+        { name: 'Tone Curve', pct: 62, val: 'Faded S' },
         { name: 'Temperature', pct: 76, val: '+22' },
         { name: 'Film Grain', pct: 54, val: '+20' },
-        { name: 'Dehaze / Fade', pct: 48, val: '+15' },
         { name: 'Vignette', pct: 52, val: '+18' },
         { name: 'Halation Glow', pct: 44, val: '+19' }
       ],
       steps: [
-        'Apply Warm Film from Looks drawer and adjust opacity to taste.',
-        'Add gentle Halation (+19) and organic Film Grain (+20).',
-        'Send to Creative Frame Studio and pick Vintage ’78 + Washi tape.'
+        'Apply Warm Film from Looks drawer and tweak opacity to taste.',
+        'Lift the black point slightly inside the full-screen RGB Tone Curve editor.',
+        'Send to Frame Studio, pick Vintage ’78, and drag on a Washi or Seal sticker.'
       ],
       caption: 'Golden Afternoon ’78',
-      bgSrc: 'assets/images/bg-autumn-leaves.jpg',
-      bgLabel: 'Autumn Leaves',
+      bgSrc: 'assets/images/bg-vintage-paper.jpg',
+      bgLabel: 'Old Paper',
       tpl: 'vintage',
       tplLabel: 'Vintage ’78'
     }
@@ -254,19 +366,7 @@
   };
 
   document.querySelectorAll('[data-example]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-example');
-      renderRecipe(key);
-    });
-  });
-
-  document.querySelectorAll('[data-jump-example]').forEach((card) => {
-    card.addEventListener('click', () => {
-      const key = card.getAttribute('data-jump-example');
-      renderRecipe(key);
-      const sec = document.getElementById('examples');
-      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    btn.addEventListener('click', () => renderRecipe(btn.getAttribute('data-example')));
   });
 
   renderRecipe('portrait');
@@ -340,6 +440,17 @@
     });
   });
 
+  // Photorealistic cutout stickers toggle
+  document.querySelectorAll('[data-sticker]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-sticker');
+      const target = id ? document.getElementById(`stk-${id}`) : null;
+      if (!target) return;
+      const isOn = btn.classList.toggle('active');
+      target.classList.toggle('on', isOn);
+    });
+  });
+
   if (captionInput && frameCaption) {
     captionInput.addEventListener('input', () => {
       const value = captionInput.value.trim();
@@ -387,4 +498,84 @@
       }
     });
   }
+
+  // Single place to replace placeholder donation links & wallet addresses on the website.
+  // QR codes regenerate automatically from these values.
+  const SUPPORT_CONFIG = {
+    buyMeACoffeeUrl: 'https://buymeacoffee.com/your-handle-placeholder',
+    wallets: {
+      btc: {
+        label: 'Bitcoin (BTC · SegWit)',
+        address: 'bc1qplaceholder0000000000000000000000000000',
+      },
+      eth: {
+        label: 'Ethereum (ETH · ERC-20 / USDC)',
+        address: '0x000000000000000000000000000000PLACEHOLDER',
+      },
+      algo: {
+        label: 'Algorand (ALGO · Mainnet / USDC)',
+        address: 'PLACEHOLDERALGO000000000000000000000000000000000000000000',
+      },
+    },
+  };
+
+  const bmcLink = document.getElementById('support-bmc-link');
+  const bmcUrlText = document.getElementById('support-bmc-url-text');
+  if (bmcLink) bmcLink.href = SUPPORT_CONFIG.buyMeACoffeeUrl;
+  if (bmcUrlText) bmcUrlText.textContent = SUPPORT_CONFIG.buyMeACoffeeUrl;
+
+  const copyTextSafe = async (text) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (!ok) throw new Error('Copy failed');
+  };
+
+  Object.entries(SUPPORT_CONFIG.wallets).forEach(([key, wallet]) => {
+    const addrEl = document.getElementById(`addr-${key}`);
+    if (addrEl) addrEl.textContent = wallet.address;
+
+    const qrBox = document.getElementById(`qr-${key}`);
+    if (qrBox && window.PhotoEnhancerQR && window.PhotoEnhancerQR.renderSvgElement) {
+      try {
+        const svg = window.PhotoEnhancerQR.renderSvgElement(
+          wallet.address,
+          `QR code for ${wallet.label}`
+        );
+        qrBox.replaceChildren(svg);
+      } catch {
+        qrBox.textContent = 'QR unavailable';
+      }
+    }
+  });
+
+  document.querySelectorAll('[data-copy-wallet]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const key = btn.getAttribute('data-copy-wallet');
+      const wallet = key ? SUPPORT_CONFIG.wallets[key] : null;
+      if (!wallet) return;
+      try {
+        await copyTextSafe(wallet.address);
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      } catch {
+        btn.textContent = 'Select address';
+      }
+    });
+  });
 })();
+

@@ -58,10 +58,16 @@ object CreativeFrameRenderer {
         val safeMaxDim = targetMaxDimension.coerceIn(220, 4096)
         val template = config.template
         val cardAspect = template.defaultCardAspect
-        val outputAspect = config.canvasAspect.ratio ?: when {
-            template == CreativeFrameTemplate.COLLAGE_PHOTOBOOTH_STRIP -> 0.62f
-            cardAspect >= 1f -> (cardAspect * 1.12f).coerceAtMost(1.38f)
-            else -> (cardAspect * 0.96f).coerceIn(0.68f, 0.95f)
+        val isCarousel = config.carouselCount != FrameCarouselCount.SINGLE
+        val outputAspect = if (isCarousel) {
+            // Exact contiguous 4:5 Instagram slides (e.g. 2 slides = 8:5, 3 slides = 12:5)
+            0.8f * config.carouselCount.slideCount
+        } else {
+            config.canvasAspect.ratio ?: when {
+                template == CreativeFrameTemplate.COLLAGE_PHOTOBOOTH_STRIP -> 0.62f
+                cardAspect >= 1f -> (cardAspect * 1.12f).coerceAtMost(1.38f)
+                else -> (cardAspect * 0.96f).coerceIn(0.68f, 0.95f)
+            }
         }
 
         val outW: Int
@@ -93,6 +99,30 @@ object CreativeFrameRenderer {
             backdrop = resolvedBackdrop,
         )
 
+        // Multi-slide panoramic carousel (2 or 3 seamless 4:5 Instagram slides)
+        if (isCarousel) {
+            CreativeCarouselRenderer.drawCarouselContent(
+                context = context,
+                canvas = canvas,
+                width = outW.toFloat(),
+                height = outH.toFloat(),
+                photos = photos,
+                config = config,
+            )
+            CreativeStickerRenderer.drawStickers(
+                context = context,
+                canvas = canvas,
+                canvasW = outW.toFloat(),
+                canvasH = outH.toFloat(),
+                stickers = config.stickers,
+                baseUnitPx = outH.toFloat() * 0.78f,
+            )
+            if (config.creativeEffect != FrameCreativeEffect.NONE) {
+                drawCreativeSceneEffect(canvas, outW.toFloat(), outH.toFloat(), config.creativeEffect)
+            }
+            return output
+        }
+
         // Flat-lay multi-photo collages arrange individual tilted prints directly over the shared backdrop
         if (template == CreativeFrameTemplate.COLLAGE_FLATLAY_DUO ||
             template == CreativeFrameTemplate.COLLAGE_FLATLAY_TRIO ||
@@ -105,6 +135,13 @@ object CreativeFrameRenderer {
                 height = outH.toFloat(),
                 photos = photos,
                 config = config,
+            )
+            CreativeStickerRenderer.drawStickers(
+                context = context,
+                canvas = canvas,
+                canvasW = outW.toFloat(),
+                canvasH = outH.toFloat(),
+                stickers = config.stickers,
             )
             if (config.creativeEffect != FrameCreativeEffect.NONE) {
                 drawCreativeSceneEffect(canvas, outW.toFloat(), outH.toFloat(), config.creativeEffect)
@@ -238,6 +275,15 @@ object CreativeFrameRenderer {
 
         canvas.restore()
 
+        // 4b. User-placed draggable analog stickers & custom stamps
+        CreativeStickerRenderer.drawStickers(
+            context = context,
+            canvas = canvas,
+            canvasW = outW.toFloat(),
+            canvasH = outH.toFloat(),
+            stickers = config.stickers,
+        )
+
         // 5. Full-scene creative atmosphere (leaf gobo shadow, sunbeam, light leak, bokeh, dust)
         if (config.creativeEffect != FrameCreativeEffect.NONE) {
             drawCreativeSceneEffect(canvas, outW.toFloat(), outH.toFloat(), config.creativeEffect)
@@ -268,11 +314,28 @@ object CreativeFrameRenderer {
             FrameBackdrop.GREEN_GRASS,
             FrameBackdrop.NATURAL_STONE,
             FrameBackdrop.BLUE_SKY,
-            FrameBackdrop.WILDFLOWERS -> {
+            FrameBackdrop.WILDFLOWERS,
+            FrameBackdrop.CARRARA_MARBLE,
+            FrameBackdrop.TERRACOTTA_PLASTER,
+            FrameBackdrop.VINTAGE_PAPER,
+            FrameBackdrop.TRAVEL_MAP,
+            FrameBackdrop.STUDIO_CONCRETE,
+            FrameBackdrop.DARK_ASPHALT,
+            FrameBackdrop.CORAL_REEF,
+            FrameBackdrop.CAKE_FROSTING,
+            FrameBackdrop.PLUSH_FUR,
+            FrameBackdrop.COLOR_ABSTRACT,
+            FrameBackdrop.PASTEL_AURORA,
+            FrameBackdrop.EMERALD_VELVET -> {
                 val resId = backdrop.previewDrawableRes
                 val tex = resId?.let { getScaledTextureBitmap(context, it, max(1080, min(1800, max(width, height)))) }
                 if (tex != null) {
-                    val scale = max(wF / tex.width.toFloat(), hF / tex.height.toFloat())
+                    val cropBoost = when (backdrop) {
+                        FrameBackdrop.CARRARA_MARBLE -> 1.18f
+                        FrameBackdrop.CAKE_FROSTING -> 1.05f
+                        else -> 1.0f
+                    }
+                    val scale = max(wF / tex.width.toFloat(), hF / tex.height.toFloat()) * cropBoost
                     val dw = tex.width * scale
                     val dh = tex.height * scale
                     val dx = (wF - dw) * 0.5f
@@ -286,12 +349,24 @@ object CreativeFrameRenderer {
                 // Gentle natural daylight falloff so edges stay crisp without darkening sky/sand/snow
                 val vigAlpha = when (backdrop) {
                     FrameBackdrop.WINTER_SNOW,
-                    FrameBackdrop.BLUE_SKY -> 20
+                    FrameBackdrop.BLUE_SKY,
+                    FrameBackdrop.CARRARA_MARBLE,
+                    FrameBackdrop.CAKE_FROSTING,
+                    FrameBackdrop.PLUSH_FUR,
+                    FrameBackdrop.PASTEL_AURORA -> 20
                     FrameBackdrop.WINTER_KNIT,
-                    FrameBackdrop.BEACH_SAND_WAVE -> 28
+                    FrameBackdrop.BEACH_SAND_WAVE,
+                    FrameBackdrop.STUDIO_CONCRETE,
+                    FrameBackdrop.COLOR_ABSTRACT,
+                    FrameBackdrop.VINTAGE_PAPER -> 28
                     FrameBackdrop.WILDFLOWERS,
-                    FrameBackdrop.AUTUMN_WOOD -> 36
-                    FrameBackdrop.AUTUMN_LEAVES -> 48
+                    FrameBackdrop.AUTUMN_WOOD,
+                    FrameBackdrop.TRAVEL_MAP,
+                    FrameBackdrop.CORAL_REEF,
+                    FrameBackdrop.TERRACOTTA_PLASTER -> 34
+                    FrameBackdrop.AUTUMN_LEAVES,
+                    FrameBackdrop.DARK_ASPHALT,
+                    FrameBackdrop.EMERALD_VELVET -> 48
                     else -> 44
                 }
                 val vigPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -735,9 +810,9 @@ object CreativeFrameRenderer {
             canvas = canvas,
             rect = chinRect,
             text = bottomLabel,
-            font = FrameCaptionFont.TYPEWRITER,
+            font = config.captionFont,
             color = Color.rgb(238, 152, 68),
-            cardW = cardW * 0.68f,
+            cardW = cardW * 0.72f,
         )
     }
 
@@ -808,9 +883,9 @@ object CreativeFrameRenderer {
             canvas = canvas,
             rect = chinRect,
             text = chinText,
-            font = FrameCaptionFont.TYPEWRITER,
+            font = config.captionFont,
             color = Color.rgb(198, 200, 206),
-            cardW = cardW * 0.66f,
+            cardW = cardW * 0.72f,
         )
     }
 

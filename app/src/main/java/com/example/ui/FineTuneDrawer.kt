@@ -34,15 +34,19 @@ import androidx.compose.material.icons.rounded.FilterBAndW
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.HdrOn
+import androidx.compose.material.icons.rounded.Healing
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.LensBlur
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Portrait
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Tonality
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +87,11 @@ import com.example.data.HslChannel
 import com.example.data.HslChannelAdjust
 import com.example.data.HslComponent
 import com.example.data.PortraitStyle
+import com.example.data.SkyEnhancerState
+import com.example.data.SkyMood
+import com.example.data.SkyParam
+import com.example.data.ToneCurveChannel
+import com.example.data.ToneCurveState
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -123,10 +133,13 @@ private enum class FineTuneTool(
     SAT(FineTuneGroup.COLOR, "Saturation", "Color Saturation", Icons.Rounded.Palette),
     HSL(FineTuneGroup.COLOR, "HSL", "HSL Color Mixer", Icons.Rounded.Tune),
     GRADING(FineTuneGroup.COLOR, "Grading", "Color Grading (3-Way)", Icons.Rounded.LensBlur),
+    CURVES(FineTuneGroup.COLOR, "Curves", "RGB Tone Curve", Icons.Rounded.ShowChart),
 
     CLARITY(FineTuneGroup.DETAIL, "Clarity", "Micro-Contrast", Icons.Rounded.AutoFixHigh),
     DEHAZE(FineTuneGroup.DETAIL, "Dehaze", "Haze Removal", Icons.Rounded.Landscape),
+    SKY(FineTuneGroup.DETAIL, "Sky", "Sky & Clouds", Icons.Rounded.WbTwilight),
     SHARP(FineTuneGroup.DETAIL, "Sharpness", "Detail Sharpness", Icons.Rounded.Details),
+    SPOT_HEAL(FineTuneGroup.DETAIL, "Heal", "Spot Healing Brush", Icons.Rounded.Healing),
     VIGNETTE(FineTuneGroup.DETAIL, "Vignette", "Optical Vignette", Icons.Rounded.LensBlur),
     GRAIN(FineTuneGroup.DETAIL, "Grain", "Analog Film Grain", Icons.Rounded.Grain),
     HALATION(FineTuneGroup.DETAIL, "Halation", "Film Halation Glow", Icons.Rounded.WbSunny),
@@ -153,6 +166,10 @@ fun FineTuneDrawer(
     onBlacksChange: (Float) -> Unit,
     onClarityChange: (Float) -> Unit,
     onDehazeChange: (Float) -> Unit,
+    onSkyEnhancerChange: (SkyEnhancerState, Boolean) -> Unit = { _, _ -> },
+    showSkyHorizonLine: Boolean = true,
+    onToggleSkyHorizonLine: () -> Unit = {},
+    onSkyToolActiveChange: (Boolean) -> Unit = {},
     onTemperatureChange: (Float) -> Unit,
     onTintChange: (Float) -> Unit,
     onSaturationChange: (Float) -> Unit,
@@ -163,7 +180,12 @@ fun FineTuneDrawer(
     onColorGradingBalanceChange: (Float) -> Unit,
     onResetColorGradingZone: (ColorGradingZone) -> Unit,
     onResetColorGrading: () -> Unit,
+    onToneCurveChange: (ToneCurveState, Boolean) -> Unit = { _, _ -> },
+    onResetToneCurveChannel: (ToneCurveChannel) -> Unit = {},
+    onResetToneCurve: () -> Unit = {},
     onOpenMaskMode: () -> Unit,
+    onOpenSpotHealMode: () -> Unit = {},
+    onOpenToneCurveMode: () -> Unit = {},
     onStartWbEyedropper: () -> Unit,
     onSharpnessChange: (Float) -> Unit,
     onVignetteChange: (Float) -> Unit,
@@ -186,6 +208,7 @@ fun FineTuneDrawer(
     onResetBlacks: () -> Unit,
     onResetClarity: () -> Unit,
     onResetDehaze: () -> Unit,
+    onResetSkyEnhancer: () -> Unit = {},
     onResetTemperature: () -> Unit,
     onResetTint: () -> Unit,
     onResetSaturation: () -> Unit,
@@ -206,10 +229,24 @@ fun FineTuneDrawer(
     }
     var selectedHslChannel by rememberSaveable { mutableStateOf(HslChannel.RED) }
     var selectedHslComponent by rememberSaveable { mutableStateOf(HslComponent.SATURATION) }
+    var selectedSkyParam by rememberSaveable { mutableStateOf(SkyParam.INTENSITY) }
+    var showSkyMoodPicker by rememberSaveable { mutableStateOf(false) }
     var isScrubbing by remember { mutableStateOf(false) }
 
+    val isSkyGuideToolActive = selectedTool == FineTuneTool.SKY && uiState.skyEnhancer.mood != SkyMood.OFF
+    LaunchedEffect(isSkyGuideToolActive) {
+        onSkyToolActiveChange(isSkyGuideToolActive)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onSkyToolActiveChange(false) }
+    }
+
     val drawerAlpha by animateFloatAsState(
-        targetValue = if (isScrubbing) 0.56f else 0.92f,
+        targetValue = when {
+            isScrubbing && selectedTool == FineTuneTool.SKY -> 0.42f
+            isScrubbing -> 0.56f
+            else -> 0.92f
+        },
         label = "fine_tune_drawer_alpha",
     )
 
@@ -503,6 +540,30 @@ fun FineTuneDrawer(
             onActiveChange = onDehazeChange
             onActiveReset = onResetDehaze
         }
+        FineTuneTool.SKY -> {
+            val sky = uiState.skyEnhancer
+            val paramVal = sky.getParam(selectedSkyParam)
+            activeValue = paramVal
+            activeRange = if (selectedSkyParam == SkyParam.HORIZON) 0.15f..0.92f else 0f..1f
+            activeValueLabel = if (sky.mood == SkyMood.OFF) {
+                "Off"
+            } else {
+                "${(paramVal * 100f).roundToInt()}%"
+            }
+            activeIsModified = sky.mood != SkyMood.OFF
+            activeAccentColor = if (sky.mood == SkyMood.OFF) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                Color(sky.mood.swatchStartArgb)
+            }
+            activeResetDescription = "Reset sky enhancer"
+            activeResetTestTag = "reset_sky_button"
+            activeSliderTestTag = "sky_param_slider"
+            onActiveChange = { v ->
+                onSkyEnhancerChange(sky.withParam(selectedSkyParam, v), false)
+            }
+            onActiveReset = onResetSkyEnhancer
+        }
         FineTuneTool.TEMP -> {
             val pct = (uiState.temperature * 100).roundToInt()
             activeValue = uiState.temperature
@@ -646,6 +707,31 @@ fun FineTuneDrawer(
             onActiveChange = onColorGradingBalanceChange
             onActiveReset = onResetColorGrading
         }
+        FineTuneTool.CURVES -> {
+            activeValue = 0f
+            activeRange = 0f..1f
+            activeValueLabel = if (uiState.isToneCurveModified) uiState.toneCurve.activeChannelsLabel() else "Linear"
+            activeIsModified = uiState.isToneCurveModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Reset Tone Curve"
+            activeResetTestTag = "reset_tone_curve_button"
+            activeSliderTestTag = "tone_curve_shortcut"
+            onActiveChange = {}
+            onActiveReset = onResetToneCurve
+        }
+        FineTuneTool.SPOT_HEAL -> {
+            activeValue = 0f
+            activeRange = 0f..1f
+            val count = uiState.spotHeals.size
+            activeValueLabel = if (count > 0) "$count spots" else "Open"
+            activeIsModified = uiState.isSpotHealModified
+            activeAccentColor = MaterialTheme.colorScheme.tertiary
+            activeResetDescription = "Open spot healing brush"
+            activeResetTestTag = "open_spot_heal_button"
+            activeSliderTestTag = "spot_heal_shortcut"
+            onActiveChange = {}
+            onActiveReset = {}
+        }
     }
 
     val isBipolarRange = activeRange.start < 0f && activeRange.endInclusive > 0f
@@ -696,10 +782,11 @@ fun FineTuneDrawer(
                         FineTuneGroup.COLOR ->
                             uiState.isTemperatureModified || uiState.isTintModified ||
                                 uiState.isSaturationModified || uiState.isHslModified ||
-                                uiState.isColorGradingModified
+                                uiState.isColorGradingModified || uiState.isToneCurveModified
                         FineTuneGroup.DETAIL ->
                             uiState.isClarityModified || uiState.isDehazeModified ||
-                                uiState.isSharpnessModified ||
+                                uiState.isSkyEnhancerModified ||
+                                uiState.isSharpnessModified || uiState.isSpotHealModified ||
                                 uiState.isVignetteModified || uiState.isFilmGrainModified ||
                                 uiState.isHalationModified
                     }
@@ -839,12 +926,15 @@ fun FineTuneDrawer(
                         FineTuneTool.LOCAL_MASK -> uiState.isLocalMaskModified
                         FineTuneTool.CLARITY -> uiState.isClarityModified
                         FineTuneTool.DEHAZE -> uiState.isDehazeModified
+                        FineTuneTool.SKY -> uiState.isSkyEnhancerModified
                         FineTuneTool.TEMP -> uiState.isTemperatureModified
                         FineTuneTool.TINT -> uiState.isTintModified
                         FineTuneTool.SAT -> uiState.isSaturationModified
                         FineTuneTool.HSL -> uiState.isHslModified
                         FineTuneTool.GRADING -> uiState.isColorGradingModified
+                        FineTuneTool.CURVES -> uiState.isToneCurveModified
                         FineTuneTool.SHARP -> uiState.isSharpnessModified
+                        FineTuneTool.SPOT_HEAL -> uiState.isSpotHealModified
                         FineTuneTool.VIGNETTE -> uiState.isVignetteModified
                         FineTuneTool.GRAIN -> uiState.isFilmGrainModified
                         FineTuneTool.HALATION -> uiState.isHalationModified
@@ -876,10 +966,11 @@ fun FineTuneDrawer(
                                 enabled = enabled,
                                 role = Role.Tab,
                                 onClick = {
-                                    if (tool == FineTuneTool.LOCAL_MASK) {
-                                        onOpenMaskMode()
-                                    } else {
-                                        selectedTool = tool
+                                    when (tool) {
+                                        FineTuneTool.LOCAL_MASK -> onOpenMaskMode()
+                                        FineTuneTool.SPOT_HEAL -> onOpenSpotHealMode()
+                                        FineTuneTool.CURVES -> onOpenToneCurveMode()
+                                        else -> selectedTool = tool
                                     }
                                 },
                             )
@@ -927,13 +1018,101 @@ fun FineTuneDrawer(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = selectedTool.fullLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.90f),
-                    )
+                    if (selectedTool == FineTuneTool.SKY && uiState.skyEnhancer.mood != SkyMood.OFF) {
+                        SkyParam.entries.forEach { param ->
+                            val isParamSelected = selectedSkyParam == param
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (isParamSelected) {
+                                            activeAccentColor.copy(alpha = 0.26f)
+                                        } else {
+                                            Color(0xFF1D1D24)
+                                        }
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (isParamSelected) activeAccentColor else Color.White.copy(alpha = 0.14f),
+                                        RoundedCornerShape(50),
+                                    )
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.Tab,
+                                        onClick = {
+                                            showSkyMoodPicker = false
+                                            selectedSkyParam = param
+                                        },
+                                    )
+                                    .padding(horizontal = 9.dp)
+                                    .testTag("sky_param_${param.name.lowercase()}"),
+                            ) {
+                                Text(
+                                    text = param.shortLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isParamSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isParamSelected) Color.White else Color.White.copy(alpha = 0.78f),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+
+                        // Compact Show/Hide Horizon guide line toggle
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .height(26.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (showSkyHorizonLine) {
+                                        activeAccentColor.copy(alpha = 0.22f)
+                                    } else {
+                                        Color(0xFF1D1D24)
+                                    }
+                                )
+                                .border(
+                                    1.dp,
+                                    if (showSkyHorizonLine) {
+                                        activeAccentColor.copy(alpha = 0.85f)
+                                    } else {
+                                        Color.White.copy(alpha = 0.14f)
+                                    },
+                                    RoundedCornerShape(50),
+                                )
+                                .clickable(
+                                    enabled = enabled,
+                                    role = Role.Switch,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onToggleSkyHorizonLine()
+                                    },
+                                )
+                                .padding(horizontal = 8.dp)
+                                .testTag("sky_horizon_line_toggle"),
+                        ) {
+                            Icon(
+                                imageVector = if (showSkyHorizonLine) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                contentDescription = if (showSkyHorizonLine) "Hide horizon line" else "Show horizon line",
+                                tint = if (showSkyHorizonLine) Color.White else Color.White.copy(alpha = 0.62f),
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = selectedTool.fullLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.90f),
+                        )
+                    }
                     if (uiState.isAdjusting) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1185,6 +1364,183 @@ fun FineTuneDrawer(
                     onResetZone = onResetColorGradingZone,
                     onResetAll = onResetColorGrading,
                 )
+            } else if (selectedTool == FineTuneTool.CURVES) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f))
+                        .border(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .clickable(enabled = enabled, role = Role.Button, onClick = onOpenToneCurveMode)
+                        .padding(horizontal = 14.dp)
+                        .testTag("open_tone_curve_mode_button"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ShowChart,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Open Curve Editor",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+            } else if (selectedTool == FineTuneTool.SKY) {
+                val sky = uiState.skyEnhancer
+                if (sky.mood == SkyMood.OFF || showSkyMoodPicker) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .horizontalScroll(rememberScrollState())
+                            .testTag("sky_enhancer_panel"),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SkyMood.entries.forEach { mood ->
+                            val isSelected = sky.mood == mood
+                            val startCol = Color(mood.swatchStartArgb)
+                            val endCol = Color(mood.swatchEndArgb)
+                            val borderColor = if (isSelected) {
+                                if (mood == SkyMood.OFF) MaterialTheme.colorScheme.primary else startCol
+                            } else {
+                                Color.White.copy(alpha = 0.14f)
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (isSelected) {
+                                            if (mood == SkyMood.OFF) Color(0xFF2B2D34) else startCol.copy(alpha = 0.24f)
+                                        } else {
+                                            Color(0xFF1B1B20)
+                                        }
+                                    )
+                                    .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(50))
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.Tab,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val next = if (mood == SkyMood.OFF) {
+                                                SkyEnhancerState()
+                                            } else {
+                                                sky.copy(
+                                                    mood = mood,
+                                                    intensity = if (sky.intensity <= 0.02f) 0.68f else sky.intensity,
+                                                )
+                                            }
+                                            showSkyMoodPicker = mood == SkyMood.OFF
+                                            onSkyEnhancerChange(next, true)
+                                        },
+                                    )
+                                    .padding(horizontal = 10.dp)
+                                    .testTag("sky_mood_${mood.name.lowercase()}"),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(colors = listOf(startCol, endCol))
+                                        )
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = mood.shortLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.80f),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    val startCol = Color(sky.mood.swatchStartArgb)
+                    val endCol = Color(sky.mood.swatchEndArgb)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("sky_enhancer_panel"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(startCol.copy(alpha = 0.22f))
+                                .border(1.2.dp, startCol, RoundedCornerShape(50))
+                                .clickable(
+                                    enabled = enabled,
+                                    role = Role.Button,
+                                    onClick = { showSkyMoodPicker = true },
+                                )
+                                .padding(start = 9.dp, end = 6.dp)
+                                .testTag("sky_mood_picker_toggle"),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.linearGradient(colors = listOf(startCol, endCol)))
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.40f), CircleShape),
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = sky.mood.shortLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "Change sky mood",
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+
+                        Slider(
+                            value = activeValue,
+                            onValueChange = handleSliderChange,
+                            onValueChangeFinished = {
+                                isScrubbing = false
+                                onAdjustmentFinished()
+                            },
+                            enabled = enabled,
+                            valueRange = activeRange,
+                            colors = SliderDefaults.colors(
+                                thumbColor = activeAccentColor,
+                                activeTrackColor = activeAccentColor,
+                                inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag(activeSliderTestTag),
+                        )
+                    }
+                }
             } else if (selectedTool == FineTuneTool.HSL) {
                 // 8-channel HSL Color Mixer controls: channel swatches + Hue/Sat/Lum component pills + bipolar slider
                 Column(

@@ -75,11 +75,16 @@ import androidx.compose.ui.unit.dp
 import com.example.data.LinearMaskState
 import com.example.data.LocalMaskKind
 import com.example.data.RadialMaskState
+import com.example.data.SpotHealStamp
 import com.example.ui.LocalMaskOverlay
+import com.example.ui.SpotHealOverlay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.PathEffect
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
@@ -105,6 +110,14 @@ fun PhotoComparisonViewer(
     showHoldBadge: Boolean = true,
     isWbEyedropperActive: Boolean = false,
     onWbSamplePoint: (normX: Float, normY: Float) -> Unit = { _, _ -> },
+    isSpotHealMode: Boolean = false,
+    spotHeals: List<SpotHealStamp> = emptyList(),
+    spotHealBrushRadius: Float = SpotHealStamp.DEFAULT_RADIUS_NORM,
+    showSpotHealPins: Boolean = true,
+    showSpotHealSizePreview: Boolean = false,
+    onAddSpotHeal: (SpotHealStamp) -> Unit = {},
+    showSkyHorizonLine: Boolean = false,
+    skyHorizonFraction: Float = 0.66f,
 ) {
     val originalImage = remember(originalBitmap) {
         originalBitmap.prepareToDraw()
@@ -134,6 +147,7 @@ fun PhotoComparisonViewer(
     val currentActiveMaskKind by rememberUpdatedState(activeMaskKind)
     val currentWbEyedropperActive by rememberUpdatedState(isWbEyedropperActive)
     val currentOnWbSamplePoint by rememberUpdatedState(onWbSamplePoint)
+    val currentSpotHealMode by rememberUpdatedState(isSpotHealMode)
 
     val beforeAlpha by animateFloatAsState(
         targetValue = if (isHoldingBefore && enhancedImage != null) 1f else 0f,
@@ -217,6 +231,7 @@ fun PhotoComparisonViewer(
                     val widthPx = containerSize.width.toFloat().coerceAtLeast(1f)
                     val splitLineX = currentSplitPosition * widthPx
                     val draggingSplitHandle = !currentWbEyedropperActive &&
+                        !currentSpotHealMode &&
                         enhancedBitmap != null &&
                         currentSplitEnabled &&
                         abs(downPos.x - splitLineX) <= splitGrabRadiusPx
@@ -225,7 +240,7 @@ fun PhotoComparisonViewer(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
 
-                    val holdJob = if (enhancedBitmap != null && !draggingSplitHandle && !currentWbEyedropperActive) {
+                    val holdJob = if (enhancedBitmap != null && !draggingSplitHandle && !currentWbEyedropperActive && !currentSpotHealMode) {
                         coroutineScope.launch {
                             delay(85L)
                             if (!movedBeyondSlop && !multiTouchOccurred) {
@@ -549,6 +564,87 @@ fun PhotoComparisonViewer(
                 onDragFinished = onMaskDragFinished,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+
+        if (isSpotHealMode && !isHoldingBefore) {
+            SpotHealOverlay(
+                stamps = spotHeals,
+                brushRadiusNorm = spotHealBrushRadius,
+                showPins = showSpotHealPins,
+                showCenterBrushPreview = showSpotHealSizePreview,
+                containerSize = containerSize,
+                bitmapWidth = originalBitmap.width,
+                bitmapHeight = originalBitmap.height,
+                zoomScale = scaleState,
+                panOffset = Offset(offsetXState, offsetYState),
+                onAddStamp = onAddSpotHeal,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        if (showSkyHorizonLine && !isHoldingBefore && containerSize.width > 0 && containerSize.height > 0 && originalBitmap.width > 0 && originalBitmap.height > 0) {
+            val fitScale = min(
+                containerSize.width.toFloat() / originalBitmap.width.toFloat(),
+                containerSize.height.toFloat() / originalBitmap.height.toFloat(),
+            )
+            val screenW = (originalBitmap.width * fitScale * scaleState).coerceAtLeast(1f)
+            val screenH = (originalBitmap.height * fitScale * scaleState).coerceAtLeast(1f)
+            val screenLeft = containerSize.width * 0.5f + offsetXState - screenW * 0.5f
+            val screenTop = containerSize.height * 0.5f + offsetYState - screenH * 0.5f
+            val clampedHorizon = skyHorizonFraction.coerceIn(0.15f, 0.92f)
+            val lineY = screenTop + screenH * clampedHorizon
+            val horizonPct = (clampedHorizon * 100f).roundToInt()
+            val accentColor = MaterialTheme.colorScheme.tertiary
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("sky_horizon_guide_overlay"),
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val startX = screenLeft.coerceAtLeast(0f)
+                    val endX = (screenLeft + screenW).coerceAtMost(size.width)
+                    if (lineY in 0f..size.height && endX > startX) {
+                        val dash = with(density) { 8.dp.toPx() }
+                        val gap = with(density) { 6.dp.toPx() }
+                        drawLine(
+                            color = Color.Black.copy(alpha = 0.45f),
+                            start = Offset(startX, lineY),
+                            end = Offset(endX, lineY),
+                            strokeWidth = with(density) { 3.dp.toPx() },
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, gap), 0f),
+                        )
+                        drawLine(
+                            color = accentColor.copy(alpha = 0.92f),
+                            start = Offset(startX, lineY),
+                            end = Offset(endX, lineY),
+                            strokeWidth = with(density) { 1.6.dp.toPx() },
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, gap), 0f),
+                        )
+                    }
+                }
+                if (lineY in 0f..containerSize.height.toFloat()) {
+                    val pillX = (screenLeft + screenW - with(density) { 92.dp.toPx() })
+                        .coerceIn(with(density) { 8.dp.toPx() }, (containerSize.width - with(density) { 92.dp.toPx() }).coerceAtLeast(8f))
+                    val pillY = (lineY - with(density) { 26.dp.toPx() })
+                        .coerceIn(with(density) { 8.dp.toPx() }, (containerSize.height - with(density) { 28.dp.toPx() }).coerceAtLeast(8f))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF101015).copy(alpha = 0.80f),
+                        modifier = Modifier
+                            .offset { IntOffset(pillX.roundToInt(), pillY.roundToInt()) }
+                            .border(1.dp, accentColor.copy(alpha = 0.60f), RoundedCornerShape(50)),
+                    ) {
+                        Text(
+                            text = "Horizon $horizonPct%",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accentColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
         }
 
         if (showBadges && showHoldBadge && enhancedImage != null) {

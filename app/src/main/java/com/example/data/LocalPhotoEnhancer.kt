@@ -2501,6 +2501,9 @@ object LocalPhotoEnhancer {
         halation: Float = 0f,
         linearMask: LinearMaskState = LinearMaskState(),
         radialMask: RadialMaskState = RadialMaskState(),
+        toneCurve: ToneCurveState = ToneCurveState(),
+        spotHeals: List<SpotHealStamp> = emptyList(),
+        skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
         onProgress: ((Float) -> Unit)? = null,
     ): Bitmap = withContext(Dispatchers.Default) {
         currentCoroutineContext().ensureActive()
@@ -2537,9 +2540,13 @@ object LocalPhotoEnhancer {
         val hasHsl = hslMixer.isModified
         val hasColorGrading = colorGrading.isModified
         val hasLocalMasks = linearMask.hasActiveEffect || radialMask.hasActiveEffect
+        val hasToneCurve = toneCurve.isModified
+        val hasSpotHeals = spotHeals.isNotEmpty()
+        val hasSky = skyEnhancer.isModified
         val hasFinishing = hasWhiteBalance || hasSat || hasSharp || hasHigh || hasShad ||
             hasBlacks || hasClarity || hasVignette || hasGrain || hasHalation || hasLook ||
-            hasDehaze || hasRelight || hasHsl || hasColorGrading || hasLocalMasks
+            hasDehaze || hasRelight || hasHsl || hasColorGrading || hasLocalMasks ||
+            hasToneCurve || hasSpotHeals || hasSky
 
         if (!hasFinishing) {
             onProgress?.invoke(1f)
@@ -2558,12 +2565,28 @@ object LocalPhotoEnhancer {
         safeBase.getPixels(workingPx, 0, outW, 0, 0, outW, outH)
         if (safeBase !== baseBitmap) safeBase.recycle()
 
+        if (hasSpotHeals) {
+            SpotHealProcessor.applySpotHealsInPlace(
+                pixels = workingPx,
+                width = outW,
+                height = outH,
+                stamps = spotHeals,
+            )
+        }
         if (hasDehaze) {
             ProRetouchProcessor.applyDehazeInPlace(
                 pixels = workingPx,
                 width = outW,
                 height = outH,
                 dehazeLevel = dehazeVal,
+            )
+        }
+        if (hasSky) {
+            SkyEnhancerProcessor.applySkyEnhancementInPlace(
+                pixels = workingPx,
+                width = outW,
+                height = outH,
+                state = skyEnhancer,
             )
         }
         if (hasRelight) {
@@ -3051,6 +3074,12 @@ object LocalPhotoEnhancer {
                 grading = colorGrading,
             )
         }
+        if (hasToneCurve) {
+            ToneCurveProcessor.applyToneCurveInPlace(
+                pixels = workingPx,
+                state = toneCurve,
+            )
+        }
         if (hasHalation) {
             AnalogAndGradingProcessor.applyHalationAndBloomInPlace(
                 pixels = workingPx,
@@ -3161,6 +3190,9 @@ object LocalPhotoEnhancer {
         halation: Float = 0f,
         linearMask: LinearMaskState = LinearMaskState(),
         radialMask: RadialMaskState = RadialMaskState(),
+        toneCurve: ToneCurveState = ToneCurveState(),
+        spotHeals: List<SpotHealStamp> = emptyList(),
+        skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
         onProgress: ((Float) -> Unit)? = null,
     ): Bitmap {
         val hasFinishing = abs(temperature) > 0.01f ||
@@ -3180,7 +3212,10 @@ object LocalPhotoEnhancer {
             hslMixer.isModified ||
             colorGrading.isModified ||
             linearMask.hasActiveEffect ||
-            radialMask.hasActiveEffect
+            radialMask.hasActiveEffect ||
+            toneCurve.isModified ||
+            spotHeals.isNotEmpty() ||
+            skyEnhancer.isModified
 
         if (!hasFinishing) {
             return composeBaseLayer(
@@ -3240,6 +3275,9 @@ object LocalPhotoEnhancer {
             halation = halation,
             linearMask = linearMask,
             radialMask = radialMask,
+            toneCurve = toneCurve,
+            spotHeals = spotHeals,
+            skyEnhancer = skyEnhancer,
             onProgress = { p -> onProgress?.invoke(0.42f + p * 0.58f) },
         )
         if (finishedBitmap !== baseBitmap) {

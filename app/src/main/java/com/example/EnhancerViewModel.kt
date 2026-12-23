@@ -15,8 +15,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ColorGradingState
 import com.example.data.ColorGradingZone
 import com.example.data.ColorWheelShift
+import com.example.data.CreativeCarouselRenderer
 import com.example.data.CreativeFrameConfig
 import com.example.data.CreativeFrameRenderer
+import com.example.data.FrameCarouselCount
 import com.example.data.EnhanceStageProgress
 import com.example.data.FaceSkinProfile
 import com.example.data.FilmLook
@@ -32,7 +34,14 @@ import com.example.data.RadialMaskState
 import com.example.data.SceneAnalysis
 import com.example.data.SceneAnalyzer
 import com.example.data.ScenePreset
+import com.example.data.SkyEnhancerState
+import com.example.data.SkyMood
+import com.example.data.SpotHealStamp
+import com.example.data.StudioAction
+import com.example.data.StudioActionRepository
 import com.example.data.SubjectSegmentationMask
+import com.example.data.ToneCurveChannel
+import com.example.data.ToneCurveState
 import com.example.ui.CropAspectMode
 import com.example.ui.CropRegion
 import kotlinx.coroutines.CancellationException
@@ -114,6 +123,10 @@ data class EnhancerUiState(
     val colorGrading: ColorGradingState = ColorGradingState(),
     val linearMask: LinearMaskState = LinearMaskState(),
     val radialMask: RadialMaskState = RadialMaskState(),
+    val toneCurve: ToneCurveState = ToneCurveState(),
+    val spotHeals: List<SpotHealStamp> = emptyList(),
+    val skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
+    val savedActions: List<StudioAction> = emptyList(),
     val showHistogram: Boolean = false,
     val histogramData: HistogramData? = null,
     val sceneAnalysis: SceneAnalysis? = null,
@@ -201,6 +214,12 @@ data class EnhancerUiState(
         get() = radialMask.hasActiveEffect
     val isLocalMaskModified: Boolean
         get() = isLinearMaskModified || isRadialMaskModified
+    val isToneCurveModified: Boolean
+        get() = toneCurve.isModified
+    val isSpotHealModified: Boolean
+        get() = spotHeals.isNotEmpty()
+    val isSkyEnhancerModified: Boolean
+        get() = skyEnhancer.isModified
     val hasProFinishingModifications: Boolean
         get() = isTemperatureModified ||
             isTintModified ||
@@ -218,7 +237,10 @@ data class EnhancerUiState(
             isDehazeModified ||
             isHslModified ||
             isColorGradingModified ||
-            isLocalMaskModified
+            isLocalMaskModified ||
+            isToneCurveModified ||
+            isSpotHealModified ||
+            isSkyEnhancerModified
     val hasFineTuneModifications: Boolean
         get() = isEffectStrengthModified ||
             isNeuralHdrModified ||
@@ -286,6 +308,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         val colorGrading: ColorGradingState,
         val linearMask: LinearMaskState,
         val radialMask: RadialMaskState,
+        val toneCurve: ToneCurveState,
+        val spotHeals: List<SpotHealStamp>,
+        val skyEnhancer: SkyEnhancerState,
     )
 
     private data class PresetCacheKey(
@@ -305,6 +330,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
 
     private val sessionPrefs = application.getSharedPreferences(SESSION_PREFS_NAME, Context.MODE_PRIVATE)
     private val sessionPhotoFile = File(application.filesDir, SESSION_PHOTO_FILENAME)
+    private val actionRepository = StudioActionRepository(application)
 
     private var enhanceJob: Job? = null
     private var loadJob: Job? = null
@@ -335,7 +361,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     private var sessionInitialized = false
 
     private val liveRenderRequests = MutableStateFlow<LiveRenderTrigger?>(null)
-    private val _uiState = MutableStateFlow(EnhancerUiState())
+    private val _uiState = MutableStateFlow(EnhancerUiState(savedActions = actionRepository.loadAll()))
     val uiState: StateFlow<EnhancerUiState> = _uiState.asStateFlow()
 
     fun initializeSession(isSystemProcessRestore: Boolean) {
@@ -411,6 +437,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 val colorGrading = state.colorGrading
                 val linearMask = state.linearMask
                 val radialMask = state.radialMask
+                val toneCurve = state.toneCurve
+                val spotHeals = state.spotHeals
+                val skyEnhancer = state.skyEnhancer
 
                 val fullRenderKey = buildRenderStateKey(
                     original = orig,
@@ -488,6 +517,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             halation = halationVal,
                             linearMask = linearMask,
                             radialMask = radialMask,
+                            toneCurve = toneCurve,
+                            spotHeals = spotHeals,
+                            skyEnhancer = skyEnhancer,
                         )
                         fastPreview.prepareToDraw()
                         _uiState.update { it.copy(enhancedBitmap = fastPreview) }
@@ -535,6 +567,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     halation = halationVal,
                     linearMask = linearMask,
                     radialMask = radialMask,
+                    toneCurve = toneCurve,
+                    spotHeals = spotHeals,
+                    skyEnhancer = skyEnhancer,
                 )
                 crispPreview.prepareToDraw()
                 lastRenderedCrispKey = fullRenderKey
@@ -629,6 +664,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         colorGrading = state.colorGrading,
         linearMask = state.linearMask,
         radialMask = state.radialMask,
+        toneCurve = state.toneCurve,
+        spotHeals = state.spotHeals,
+        skyEnhancer = state.skyEnhancer,
     )
 
     private suspend fun getOrBuildBaseLayer(
@@ -1378,6 +1416,211 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         recomposeLiveOutput(immediateFullRes = true)
     }
 
+    // --- RGB Tone Curve ---
+    fun setToneCurve(curve: ToneCurveState, immediateFullRes: Boolean = false) {
+        _uiState.update { it.copy(toneCurve = curve) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = immediateFullRes)
+    }
+
+    fun resetToneCurveChannel(channel: ToneCurveChannel) {
+        val current = _uiState.value.toneCurve
+        if (!current.isChannelModified(channel)) return
+        _uiState.update { it.copy(toneCurve = current.resetChannel(channel)) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun resetToneCurve() {
+        if (!_uiState.value.isToneCurveModified) return
+        _uiState.update { it.copy(toneCurve = ToneCurveState()) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    // --- Sky & Clouds Enhancer ---
+    fun setSkyEnhancer(sky: SkyEnhancerState, immediateFullRes: Boolean = false) {
+        val clamped = sky.clamped()
+        _uiState.update { it.copy(skyEnhancer = clamped) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = immediateFullRes)
+    }
+
+    fun resetSkyEnhancer() {
+        if (_uiState.value.skyEnhancer.mood == SkyMood.OFF && !_uiState.value.isSkyEnhancerModified) return
+        _uiState.update { it.copy(skyEnhancer = SkyEnhancerState()) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    // --- Spot Healing Brush (non-destructive stamps) ---
+    fun addSpotHeal(stamp: SpotHealStamp) {
+        val clamped = stamp.clamped()
+        _uiState.update { state ->
+            val updated = (state.spotHeals + clamped).takeLast(SpotHealStamp.MAX_STAMPS)
+            state.copy(spotHeals = updated)
+        }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun undoLastSpotHeal() {
+        val current = _uiState.value.spotHeals
+        if (current.isEmpty()) return
+        _uiState.update { it.copy(spotHeals = current.dropLast(1)) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun clearSpotHeals() {
+        if (_uiState.value.spotHeals.isEmpty()) return
+        _uiState.update { it.copy(spotHeals = emptyList()) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    // --- Photoshop-style Actions / Custom Presets ---
+    fun saveCurrentAsAction(rawName: String): StudioAction? {
+        val name = rawName.trim().take(40)
+        if (name.isEmpty()) return null
+        val s = _uiState.value
+        val action = StudioAction(
+            name = name,
+            enhanceMode = s.enhanceMode,
+            scenePreset = s.scenePreset,
+            portraitStyle = s.portraitStyle,
+            effectStrength = s.effectStrength,
+            skinSmoothLevel = s.skinSmoothLevel,
+            portraitLensMm = s.portraitLensMm,
+            portraitBokehLevel = s.portraitBokehLevel,
+            portraitEyePolishLevel = s.portraitEyePolishLevel,
+            dodgeBurnLevel = s.dodgeBurnLevel,
+            deShineLevel = s.deShineLevel,
+            lipsTeethLevel = s.lipsTeethLevel,
+            isNeuralHdrAuto = s.isNeuralHdrAuto,
+            neuralHdrLevel = s.neuralHdrLevel,
+            temperature = s.temperature,
+            tint = s.tint,
+            saturation = s.saturation,
+            sharpness = s.sharpness,
+            highlights = s.highlights,
+            shadows = s.shadows,
+            blacks = s.blacks,
+            clarity = s.clarity,
+            vignette = s.vignette,
+            filmGrain = s.filmGrain,
+            halation = s.halation,
+            filmLook = s.filmLook,
+            filmLookOpacity = s.filmLookOpacity,
+            subjectRelight = s.subjectRelight,
+            dehaze = s.dehaze,
+            hslMixer = s.hslMixer,
+            colorGrading = s.colorGrading,
+            toneCurve = s.toneCurve,
+        )
+        val updated = listOf(action) + s.savedActions
+        actionRepository.saveAll(updated)
+        _uiState.update {
+            it.copy(
+                savedActions = updated,
+                statusMessage = "Saved action \"$name\".",
+            )
+        }
+        return action
+    }
+
+    fun applyStudioAction(action: StudioAction) {
+        val current = _uiState.value
+        if (current.originalBitmap == null) return
+        val needsReenhance = current.enhanceMode != action.enhanceMode ||
+            current.scenePreset != action.scenePreset ||
+            current.portraitStyle != action.portraitStyle ||
+            current.isNeuralHdrAuto != action.isNeuralHdrAuto ||
+            kotlin.math.abs(current.neuralHdrLevel - action.neuralHdrLevel) > 0.02f ||
+            rawEnhancedBitmap == null
+        _uiState.update {
+            it.copy(
+                enhanceMode = action.enhanceMode,
+                scenePreset = action.scenePreset,
+                portraitStyle = action.portraitStyle,
+                effectStrength = action.effectStrength,
+                skinSmoothLevel = action.skinSmoothLevel,
+                portraitLensMm = action.portraitLensMm,
+                portraitBokehLevel = action.portraitBokehLevel,
+                portraitEyePolishLevel = action.portraitEyePolishLevel,
+                dodgeBurnLevel = action.dodgeBurnLevel,
+                deShineLevel = action.deShineLevel,
+                lipsTeethLevel = action.lipsTeethLevel,
+                isNeuralHdrAuto = action.isNeuralHdrAuto,
+                neuralHdrLevel = action.neuralHdrLevel,
+                temperature = action.temperature,
+                tint = action.tint,
+                saturation = action.saturation,
+                sharpness = action.sharpness,
+                highlights = action.highlights,
+                shadows = action.shadows,
+                blacks = action.blacks,
+                clarity = action.clarity,
+                vignette = action.vignette,
+                filmGrain = action.filmGrain,
+                halation = action.halation,
+                filmLook = action.filmLook,
+                filmLookOpacity = action.filmLookOpacity,
+                subjectRelight = action.subjectRelight,
+                dehaze = action.dehaze,
+                hslMixer = action.hslMixer,
+                colorGrading = action.colorGrading,
+                toneCurve = action.toneCurve,
+                statusMessage = "Applied action \"${action.name}\".",
+            )
+        }
+        persistSessionState()
+        if (needsReenhance) {
+            enhancePhoto()
+        } else {
+            recomposeLiveOutput(immediateFullRes = true)
+        }
+    }
+
+    fun renameStudioAction(id: String, rawNewName: String) {
+        val newName = rawNewName.trim().take(40)
+        if (newName.isEmpty()) return
+        val updated = _uiState.value.savedActions.map {
+            if (it.id == id) it.copy(name = newName) else it
+        }
+        actionRepository.saveAll(updated)
+        _uiState.update { it.copy(savedActions = updated) }
+    }
+
+    fun deleteStudioAction(id: String) {
+        val removed = _uiState.value.savedActions.firstOrNull { it.id == id } ?: return
+        val updated = _uiState.value.savedActions.filterNot { it.id == id }
+        actionRepository.saveAll(updated)
+        _uiState.update {
+            it.copy(
+                savedActions = updated,
+                statusMessage = "Deleted action \"${removed.name}\".",
+            )
+        }
+    }
+
+    fun importActionJson(rawJson: String): Boolean {
+        val parsed = StudioAction.fromJsonString(rawJson, generateNewId = true)
+        if (parsed == null) {
+            _uiState.update { it.copy(errorMessage = "Could not import action. Check the JSON format.") }
+            return false
+        }
+        val updated = listOf(parsed) + _uiState.value.savedActions
+        actionRepository.saveAll(updated)
+        _uiState.update {
+            it.copy(
+                savedActions = updated,
+                statusMessage = "Imported action \"${parsed.name}\".",
+            )
+        }
+        return true
+    }
+
     fun resetFineTune() {
         if (!_uiState.value.hasFineTuneModifications) return
         val hdrChanged = !_uiState.value.isNeuralHdrAuto
@@ -1412,6 +1655,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 colorGrading = ColorGradingState(),
                 linearMask = LinearMaskState(),
                 radialMask = RadialMaskState(),
+                toneCurve = ToneCurveState(),
+                spotHeals = emptyList(),
+                skyEnhancer = SkyEnhancerState(),
             )
         }
         persistSessionState()
@@ -1666,6 +1912,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     colorGrading = ColorGradingState(),
                     linearMask = LinearMaskState(),
                     radialMask = RadialMaskState(),
+                    toneCurve = ToneCurveState(),
+                    spotHeals = emptyList(),
+                    skyEnhancer = SkyEnhancerState(),
                     isEnhancing = false,
                     isAdjusting = false,
                     lastSavedPhoto = null,
@@ -1764,6 +2013,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     colorGrading = ColorGradingState(),
                     linearMask = LinearMaskState(),
                     radialMask = RadialMaskState(),
+                    toneCurve = ToneCurveState(),
+                    spotHeals = emptyList(),
+                    skyEnhancer = SkyEnhancerState(),
                     isEnhancing = false,
                     isAdjusting = false,
                     saveProgress = 0,
@@ -2089,6 +2341,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             halation = latest.halation,
             linearMask = latest.linearMask,
             radialMask = latest.radialMask,
+            toneCurve = latest.toneCurve,
+            spotHeals = latest.spotHeals,
+            skyEnhancer = latest.skyEnhancer,
         )
         displayBitmap.prepareToDraw()
         lastRenderedCrispKey = buildRenderStateKey(
@@ -2253,6 +2508,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     halation = state.halation,
                     linearMask = state.linearMask,
                     radialMask = state.radialMask,
+                    toneCurve = state.toneCurve,
+                    spotHeals = state.spotHeals,
+                    skyEnhancer = state.skyEnhancer,
                     onProgress = { p -> reportSaveProgress(0.58f + p * 0.28f) },
                 )
                 owned += composedHighRes
@@ -2301,6 +2559,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     halation = state.halation,
                     linearMask = state.linearMask,
                     radialMask = state.radialMask,
+                    toneCurve = state.toneCurve,
+                    spotHeals = state.spotHeals,
+                    skyEnhancer = state.skyEnhancer,
                     onProgress = { p -> reportSaveProgress(0.20f + p * 0.66f) },
                 )
                 owned += composedHighRes
@@ -2490,6 +2751,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 colorGrading = ColorGradingState(),
                 linearMask = LinearMaskState(),
                 radialMask = RadialMaskState(),
+                toneCurve = ToneCurveState(),
+                spotHeals = emptyList(),
+                skyEnhancer = SkyEnhancerState(),
                 isEnhancing = false,
                 isAdjusting = false,
                 isSaving = false,
@@ -2576,6 +2840,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             putFloat(KEY_DEHAZE, state.dehaze)
             putString(KEY_HSL_MIXER, state.hslMixer.serialize())
             putString(KEY_COLOR_GRADING, state.colorGrading.serialize())
+            putString(KEY_TONE_CURVE, state.toneCurve.serialize())
+            putString(KEY_SPOT_HEALS, SpotHealStamp.serializeList(state.spotHeals))
+            putString(KEY_SKY_ENHANCER, state.skyEnhancer.serialize())
             putBoolean(KEY_LINEAR_MASK_ENABLED, state.linearMask.enabled)
             putFloat(KEY_LINEAR_MASK_SX, state.linearMask.startX)
             putFloat(KEY_LINEAR_MASK_SY, state.linearMask.startY)
@@ -2664,6 +2931,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         val wasEnhanced = sessionPrefs.getBoolean(KEY_HAS_ENHANCED, false)
         val restoredHsl = HslMixerState.deserialize(sessionPrefs.getString(KEY_HSL_MIXER, null))
         val restoredColorGrading = ColorGradingState.deserialize(sessionPrefs.getString(KEY_COLOR_GRADING, null))
+        val restoredToneCurve = ToneCurveState.deserialize(sessionPrefs.getString(KEY_TONE_CURVE, null))
+        val restoredSpotHeals = SpotHealStamp.deserializeList(sessionPrefs.getString(KEY_SPOT_HEALS, null))
+        val restoredSkyEnhancer = SkyEnhancerState.deserialize(sessionPrefs.getString(KEY_SKY_ENHANCER, null))
         val defaultLin = LinearMaskState()
         val restoredLin = LinearMaskState(
             enabled = sessionPrefs.getBoolean(KEY_LINEAR_MASK_ENABLED, defaultLin.enabled),
@@ -2734,6 +3004,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 colorGrading = restoredColorGrading,
                 linearMask = restoredLin,
                 radialMask = restoredRad,
+                toneCurve = restoredToneCurve,
+                spotHeals = restoredSpotHeals,
+                skyEnhancer = restoredSkyEnhancer,
             )
         }
 
@@ -2802,16 +3075,18 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 _uiState.update { it.copy(saveProgress = 48) }
+                val isCarousel = config.carouselCount != FrameCarouselCount.SINGLE
+                val targetMaxDim = if (isCarousel) 3600 else 3200
                 renderedFrame = withContext(Dispatchers.Default) {
                     try {
                         CreativeFrameRenderer.renderFramedBitmap(
                             context = getApplication(),
                             photos = activeInputs,
                             config = config,
-                            targetMaxDimension = 3200,
+                            targetMaxDimension = targetMaxDim,
                         )
                     } catch (oom: OutOfMemoryError) {
-                        Log.w(TAG, "3200px creative frame render OOM, falling back to 2048px", oom)
+                        Log.w(TAG, "${targetMaxDim}px creative frame render OOM, falling back to 2048px", oom)
                         CreativeFrameRenderer.renderFramedBitmap(
                             context = getApplication(),
                             photos = activeInputs,
@@ -2821,39 +3096,98 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
 
-                _uiState.update { it.copy(saveProgress = 86) }
-                val savedW = renderedFrame.width
-                val savedH = renderedFrame.height
-                val result = MediaStoreUtils.saveBitmapToGallery(getApplication(), renderedFrame)
-                result.fold(
-                    onSuccess = { savedUri ->
-                        val shareUri = MediaStoreUtils.prepareShareUri(getApplication(), savedUri)
-                        _uiState.update { it.copy(saveProgress = 100) }
-                        delay(140L)
+                if (isCarousel) {
+                    val slides = CreativeCarouselRenderer.sliceIntoSlides(
+                        panorama = renderedFrame,
+                        slideCount = config.carouselCount.slideCount,
+                    )
+                    var lastSavedUri: Uri? = null
+                    var lastShareUri: Uri? = null
+                    var savedW = 0
+                    var savedH = 0
+                    var failedMsg: String? = null
+                    var savedCount = 0
+                    try {
+                        slides.forEachIndexed { idx, slideBmp ->
+                            val pct = 55 + (((idx + 1).toFloat() / slides.size) * 40f).roundToInt()
+                            _uiState.update { it.copy(saveProgress = pct.coerceAtMost(98)) }
+                            val res = MediaStoreUtils.saveBitmapToGallery(getApplication(), slideBmp)
+                            res.fold(
+                                onSuccess = { uri ->
+                                    savedCount++
+                                    lastSavedUri = uri
+                                    lastShareUri = MediaStoreUtils.prepareShareUri(getApplication(), uri)
+                                    savedW = slideBmp.width
+                                    savedH = slideBmp.height
+                                },
+                                onFailure = { err ->
+                                    failedMsg = err.localizedMessage ?: "Failed to save carousel slide."
+                                },
+                            )
+                        }
+                    } finally {
+                        slides.forEach { if (!it.isRecycled) it.recycle() }
+                    }
+                    if (lastSavedUri != null && lastShareUri != null) {
                         _uiState.update {
                             it.copy(
                                 isSaving = false,
                                 saveProgress = 0,
                                 lastSavedPhoto = SavedPhotoResult(
-                                    mediaUri = savedUri,
-                                    shareUri = shareUri,
+                                    mediaUri = lastSavedUri!!,
+                                    shareUri = lastShareUri!!,
                                     width = savedW,
                                     height = savedH,
                                 ),
                                 showSavedDialog = true,
+                                statusMessage = "Saved $savedCount seamless carousel slides to Gallery.",
+                                errorMessage = failedMsg,
                             )
                         }
-                    },
-                    onFailure = { err ->
+                    } else {
                         _uiState.update {
                             it.copy(
                                 isSaving = false,
                                 saveProgress = 0,
-                                errorMessage = err.localizedMessage ?: "Failed to save frame.",
+                                errorMessage = failedMsg ?: "Failed to save carousel.",
                             )
                         }
-                    },
-                )
+                    }
+                } else {
+                    _uiState.update { it.copy(saveProgress = 86) }
+                    val savedW = renderedFrame.width
+                    val savedH = renderedFrame.height
+                    val result = MediaStoreUtils.saveBitmapToGallery(getApplication(), renderedFrame)
+                    result.fold(
+                        onSuccess = { savedUri ->
+                            val shareUri = MediaStoreUtils.prepareShareUri(getApplication(), savedUri)
+                            _uiState.update { it.copy(saveProgress = 100) }
+                            delay(140L)
+                            _uiState.update {
+                                it.copy(
+                                    isSaving = false,
+                                    saveProgress = 0,
+                                    lastSavedPhoto = SavedPhotoResult(
+                                        mediaUri = savedUri,
+                                        shareUri = shareUri,
+                                        width = savedW,
+                                        height = savedH,
+                                    ),
+                                    showSavedDialog = true,
+                                )
+                            }
+                        },
+                        onFailure = { err ->
+                            _uiState.update {
+                                it.copy(
+                                    isSaving = false,
+                                    saveProgress = 0,
+                                    errorMessage = err.localizedMessage ?: "Failed to save frame.",
+                                )
+                            }
+                        },
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
@@ -3142,6 +3476,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         private const val KEY_DEHAZE = "dehaze"
         private const val KEY_HSL_MIXER = "hsl_mixer"
         private const val KEY_COLOR_GRADING = "color_grading"
+        private const val KEY_TONE_CURVE = "tone_curve"
+        private const val KEY_SPOT_HEALS = "spot_heals"
+        private const val KEY_SKY_ENHANCER = "sky_enhancer"
         private const val KEY_LINEAR_MASK_ENABLED = "linear_mask_enabled"
         private const val KEY_LINEAR_MASK_SX = "linear_mask_sx"
         private const val KEY_LINEAR_MASK_SY = "linear_mask_sy"

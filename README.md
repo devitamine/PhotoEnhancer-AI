@@ -1,22 +1,35 @@
 <div align="center">
-  <img src="docs/assets/images/app-icon.png" alt="PhotoEnhancer AI" width="88" height="88" />
+  <img src="docs/assets/images/app-icon.png" alt="PhotoEnhancer AI" width="96" height="96" />
   <h1>PhotoEnhancer AI</h1>
-  <p><strong>100% offline Android photo editor powered by on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR via LiteRT &amp; ML Kit) plus a Creative Frame &amp; Collage Studio.</strong></p>
+  <p><strong>Free forever. Zero ads. Zero subscriptions. 100% offline Android photo editor powered by real on-device Neural AI (Real-ESRGAN x4v3 &amp; Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro editing tools, and a Creative Frame &amp; Collage Studio.</strong></p>
 
   <p>
+    <img src="https://img.shields.io/badge/Price-100%25%20Free-22C55E" alt="100% Free" />
+    <img src="https://img.shields.io/badge/Neural%20AI-100%25%20Offline-E8B86D" alt="100% Offline Neural AI" />
+    <img src="https://img.shields.io/badge/No%20INTERNET-Permission-7C9AFF" alt="No INTERNET permission" />
     <img src="https://img.shields.io/badge/Android-7.0%2B%20(SDK%2024%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android SDK 24-36" />
     <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin & Jetpack Compose" />
-    <img src="https://img.shields.io/badge/Neural%20AI-LiteRT%20XNNPACK-7C9AFF" alt="LiteRT XNNPACK" />
-    <img src="https://img.shields.io/badge/Processing-100%25%20Offline-E8B86D" alt="100% Offline" />
     <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
+  </p>
+
+  <p>
+    <a href="https://github.com/<YOUR-USER>/<REPO>/releases"><strong>Download Latest APK</strong></a> ·
+    <a href="#sky--clouds-enhancer">Sky Enhancer</a> ·
+    <a href="#on-device-neural-ai-pipeline">Neural AI</a> ·
+    <a href="#creative-frame-studio">Frame Studio</a> ·
+    <a href="docs/privacy.html">Privacy Policy</a>
   </p>
 </div>
 
 ---
 
-## Overview
+## Why PhotoEnhancer AI?
 
-**PhotoEnhancer AI** brings desktop-grade color grading, portrait retouching, and real on-device neural networks to Android — with zero cloud uploads, zero accounts, and zero ads. The manifest does not declare the `INTERNET` permission, and photo selection uses the zero-permission **Android Photo Picker**.
+Most photo editors lock AI upscaling, curves, masks, and exports behind **$60+/year subscriptions** and upload your private photos to cloud servers.
+
+**PhotoEnhancer AI** runs **real neural networks directly on your phone** — completely **free**, with **no ads**, **no accounts**, **no watermarks**, and **no `INTERNET` permission** in the Android manifest. It works identically in airplane mode, on mountain trails, or on a flight.
+
+---
 
 ## On-Device Neural AI Pipeline
 
@@ -25,34 +38,60 @@ Switch anytime between instant **Fast DSP** and the full **Neural AI** engine po
 1. **ML Kit Face & Subject Mapping** — detects face contours, landmarks, and subject silhouettes to protect eyes, brows, lips, and hair during retouching and detect backlit scenes.
 2. **Zero-DCE HDR Recovery (`zerodce_512_fp16.tflite`)** — generates a smooth low-light & backlit shadow-rescue gain map guided by subject segmentation with highlight taper.
 3. **Real-ESRGAN x4v3 (`realesr_general_x4v3.tflite`)** — tiled 4× neural super-resolution (`128×128 → 512×512` feathered overlap tiles, up to `4608 px` output).
-4. **Frequency-Separated Neural Fusion** — preserves 100% native luminance sharpness (eyes, lashes, skin pores, fabric) on high-res photos (`≥ 1100 px`) while pulling smooth shadow cleanup from the neural branch; synthesizes texture on low-res crops.
+4. **Frequency-Separated Neural Fusion** — keeps 100% native luminance sharpness (eyes, lashes, skin pores, fabric) on high-res photos (`≥ 1100 px`) while pulling smooth shadow cleanup from the AI branch; synthesizes crisp texture on low-res crops.
 
-## Key Features
+---
 
-### Pro Photo Editor
+## Sky & Clouds Enhancer
+
+Built specifically for landscapes — **100% offline, halo-free, and compact** so the bottom-third horizon stays visible while editing:
+
+- **5 Optical Moods:** `Day Sky` (circular-polarizer blue depth & crisp white clouds), `Drama` (storm-front slate-indigo & silver linings), `Sunset` (horizon-anchored amber-rose glow to violet zenith), `Sunrise` (champagne-peach dawn & pastel blues), and `Evening` (velvet cobalt-sapphire blue hour).
+- **Auto Horizon Contour Detection:** scans top-down per column to keep lakes, snow, beaches, and bright buildings below the skyline untouched, with a luminance-guided edge-preserving filter that eliminates halos around trees and mountains.
+- **2-Scale Cloud Sculpting & Highlight Recovery:** restores billowing detail inside overcast or blown-out white skies.
+- **Compact Single-Row Controls:** switch `Str` (Strength), `Cld` (Clouds), and `Hrz` (Horizon 15%–92%) in one slim bar with extra drawer translucency while scrubbing.
+
+---
+
+## 29 Pro Photo Editing Tools
+
 - **6 Scene Profiles:** `Auto`, `DSLR`, `Daylight`, `Night`, `Portrait`, `Landscape`, `Food`.
 - **Portrait Studio (7 AI-guided tools):** `Natural`, `Dramatic`, and `Editorial B&W` styles plus `Skin Smoothing` (frequency separation), `3D Dodge & Burn`, `De-Shine Matte`, `Eye Brighten`, `Lips & Teeth`, `Bokeh f/1.4`, and `Lens Focal Length (24–85 mm)`.
+- **RGB Tone Curve:** full-screen non-blocking curve editor for Master RGB and individual R / G / B channels.
+- **Spot Healing Brush:** non-destructive tap stamps to erase dust spots, blemishes, or distractions.
+- **3-Way Color Grading & 8-Channel HSL Mixer:** independent *Shadows*, *Midtones*, and *Highlights* color wheels with balance control, plus Hue, Saturation, and Luminance per color band.
+- **White Balance:** `Temp`, `Tint (Green ↔ Magenta)`, and a live **White Balance Eyedropper**.
+- **Linear (ND) & Radial Masks:** selective local adjustments with 2-finger pinch/rotate gestures, invert, and guide toggle.
 - **12 Color & B&W Film Looks:** *Warm Film*, *Editorial*, *Golden*, *Chroma 64*, *Night Neon 800*, *Cinema*, *Vivid Slide*, *Mono*, *Noir*, *Classic 400*, *Platinum*, and *Selenium* with opacity control.
-- **White Balance:** `Temp`, `Tint (Green ↔ Magenta)`, and a live **White Balance Eyedropper** (tap any neutral white/gray area).
-- **Color & Tone:** `3-Way Color Grading` (*Shadows*, *Midtones*, *Highlights* + luminance & balance) and an `8-Channel HSL Mixer` (Hue, Saturation, Luminance).
-- **Local Masks:** Linear (ND gradient) and Radial masks with 2-finger rotate/pinch gestures, invert, and toggleable guides.
 - **Analog & Detail:** `Halation Glow`, `Film Grain`, `Clarity`, `Dehaze`, `Sharpness`, `Vignette`, `Highlights`, `Shadows`, `Blacks`, and `Subject Relight`.
-- **Framing & Scopes:** Crop (Free, 1:1, 4:5, 9:16, 16:9), Rotate 90°, Horizon Straighten (±25° auto-fill zoom), live **RGB Histogram**, draggable Before / After split slider, and up to **4K export**.
+- **Saved Actions (Recipes):** save, rename, reuse, and import/export custom edit recipes as JSON.
+- **Framing & Scopes:** Crop (Free, 1:1, 4:5, 9:16, 16:9), Rotate 90°, Horizon Straighten (±25° auto-fill zoom), live **RGB Histogram**, draggable Before / After split slider, double-tap reset, and up to **4K export**.
 
-### Creative Frame Studio
-- **17 templates** including Polaroid Classic, Vintage ’78, Instant Black, Instax Wide, Torn Card, Taped Clipping, Kraft Collage, Zine Tear, 35 mm Film, Medium Format 6×6, Passe-Partout, and automatic **EXIF Gallery Card**.
-- **5 multi-photo collages:** Polaroid Duo 2×, Triptych 3×, 4-Shot Collage, Photo Booth Strip 4×, and 35 mm Contact Sheet 4×.
-- **Seasonal & flat-lay backdrops:** Winter (*Snow & Spruce*, *Winter Wool*), Autumn (*Autumn Leaves*, *Autumn Table*), Beach & Wave, Green Grass, Natural Stone, Blue Sky, Wildflowers, Dark Linen, Wood, Kraft Paper, Blurred Photo, and solid tones.
-- **8 bundled fonts:** Handwritten (`Caveat`, `Dancing Script`, `Patrick Hand`), Typewriter (`JetBrains Mono`, `Special Elite`, `Courier Prime`), and Decorative (`Playfair Display`, `Lobster`).
-- **Light effects & accents:** Leaf Shadow, Sunbeam, Light Leak, Golden Bokeh, Dust & Scratches, Washi Tape, Wax Seal, Dried Sprig, and ’26 Stamp.
+---
+
+## Creative Frame Studio
+
+Turn edited photos into tactile prints, story slides, and multi-photo carousels:
+
+- **17 Frame & Collage Templates:** Polaroid Classic, Vintage ’78, Instant Black, Instax Wide, Torn Card, Taped Clipping, Kraft Collage, Zine Tear, 35 mm Film, Medium Format 6×6, Passe-Partout, automatic **EXIF Gallery Card**, plus 5 multi-photo collages (*Duo 2×*, *Triptych 3×*, *4-Shot Quad*, *Photo Booth Strip 4×*, *35 mm Contact Sheet 4×*).
+- **Seamless Multi-Photo Carousels:** build **Single (1×)**, **2 Slides (3 frames)**, or **3 Slides (5 frames)** carousels with **independent photo selection per slot** (up to 5 different photos in one layout).
+- **28 Backdrops (24 photorealistic flat-lay & creative textures):** *Travel Map*, *Marble*, *Terracotta*, *Old Paper*, *Concrete*, *Emerald Velvet*, *Asphalt*, *Reef Dive*, *Cake*, *Plush Fur*, *Fluid Art*, *Aurora*, *Snow & Pine*, *Winter Knit*, *Autumn Leaves*, *Autumn Table*, *Beach & Wave*, *Green Grass*, *Natural Stone*, *Blue Sky*, *Wildflowers*, *Dark Linen*, *Walnut Wood*, *Kraft Paper*, plus *Auto Match*, *Blurred Photo*, *Deep Black*, and *Gallery White*.
+- **23 Tactile Stickers (drag, pinch & rotate):** including **6 photorealistic overhead macro transparent PNG cutouts** (*Tropical Drink*, *Champagne Coupe*, *Scallop Shell*, *Spiral Conch*, *Cowrie Shell*, *Starfish*) plus *Gold/Rose/Sage Washi Tape*, *Paperclip*, *Binder Clip*, *Photo Corner*, *Brass Pin*, *Wax Seals*, *Botanical Leaf*, *Stamp ’26*, *Gold Star*, *Heart*, *35mm Tag*, *Memory*, *Archive Barcode*, and *Custom Text Stamp*.
+- **8 Bundled Fonts:** Handwritten (`Caveat`, `Dancing Script`, `Patrick Hand`), Typewriter (`JetBrains Mono`, `Special Elite`, `Courier Prime`), and Display (`Playfair Display`, `Lobster`) across every template.
+- **Full-Screen Preview Toggle:** hide all menus with one tap to inspect the entire framed graphic edge to edge.
+- **Light Effects:** Leaf Shadow, Sun Flare, Light Leak, Golden Bokeh, and Analog Dust & Grain.
+
+---
 
 ## Tech Stack
 
 - **Language & UI:** Kotlin, Jetpack Compose, Material 3
-- **On-Device AI & Imaging:** Google AI Edge LiteRT (`Real-ESRGAN x4v3`, `Zero-DCE HDR`), Google ML Kit (`Face Detection`, `Selfie Segmentation`), Android Graphics / Bitmap
+- **On-Device AI & Imaging:** Google AI Edge LiteRT (`Real-ESRGAN x4v3`, `Zero-DCE HDR`), Google ML Kit (`Face Detection`, `Selfie Segmentation`), custom DSP/optical processors (`SkyEnhancerProcessor`, Tone Curve, Spot Heal, HSL, 3-Way Grading, Halation)
 - **Concurrency:** Kotlin Coroutines & Flow
 - **Android SDK:** `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`
 - **Build:** Gradle 9.3.1 (Kotlin DSL), JDK 17
+
+---
 
 ## Getting Started
 
@@ -72,9 +111,11 @@ Switch anytime between instant **Fast DSP** and the full **Neural AI** engine po
 
 > **Signing note:** `debug.keystore` is excluded via `.gitignore`. For release builds, configure `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` as environment variables.
 
+---
+
 ## Project Website (GitHub Pages)
 
-The responsive English showcase website (with interactive Before/After editing recipes, Neural AI pipeline breakdown, live Frame Studio playground, and Privacy Policy) lives in [`docs/`](docs/):
+The responsive English showcase website — with interactive Before/After editing recipes, **live Sky & Clouds mood preview**, Neural AI pipeline breakdown, **24-backdrop & photorealistic sticker Frame Studio playground**, and Privacy Policy — lives in [`docs/`](docs/):
 
 - `docs/index.html` — main landing page
 - `docs/privacy.html` — privacy policy
@@ -87,7 +128,7 @@ To enable it on GitHub:
 
 ## Privacy
 
-All photo processing and AI inference run locally on the device. See [`docs/privacy.html`](docs/privacy.html) for full details.
+All photo processing, Sky & Clouds enhancement, and Neural AI inference run locally on your device. No `INTERNET` permission, no accounts, no trackers, no cloud uploads. See [`docs/privacy.html`](docs/privacy.html) for full details.
 
 ## License
 

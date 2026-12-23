@@ -1,8 +1,11 @@
 package com.example.ui
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -37,11 +40,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FilterFrames
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -101,8 +107,10 @@ import com.example.data.CreativeFrameTemplate
 import com.example.data.FrameBackdrop
 import com.example.data.FrameCanvasAspect
 import com.example.data.FrameCaptionFont
+import com.example.data.FrameCarouselCount
 import com.example.data.FrameCornerAccent
 import com.example.data.FrameCreativeEffect
+import com.example.data.FrameSticker
 import com.example.data.FrameToneFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -116,7 +124,8 @@ import kotlin.math.roundToInt
 
 private enum class FrameEditorTab(val label: String, val icon: ImageVector) {
     TEMPLATE("Frame", Icons.Rounded.FilterFrames),
-    BACKDROP_ASPECT("Backdrop", Icons.Rounded.Style),
+    BACKDROP_ASPECT("Layout", Icons.Rounded.Style),
+    STICKERS("Stickers", Icons.Rounded.AutoAwesome),
     CAPTION("Caption", Icons.Rounded.TextFields),
     TONE("Effects", Icons.Rounded.Palette),
 }
@@ -146,7 +155,10 @@ fun CreativeFrameEditorScreen(
     var activeTab by rememberSaveable { mutableStateOf(FrameEditorTab.TEMPLATE) }
     var stageSize by remember { mutableStateOf(IntSize.Zero) }
     var isPhotoGesturing by remember { mutableStateOf(false) }
+    var isStickerDragging by remember { mutableStateOf(false) }
+    var selectedStickerId by rememberSaveable { mutableStateOf<String?>(null) }
     var isScrubbingCardParam by remember { mutableStateOf(false) }
+    var isPreviewFullscreen by rememberSaveable { mutableStateOf(false) }
     var showCaptionDialog by remember { mutableStateOf(false) }
     var draftCaption by remember { mutableStateOf("") }
 
@@ -154,21 +166,46 @@ fun CreativeFrameEditorScreen(
 
     val currentConfig by rememberUpdatedState(config)
     val currentOnConfigChange by rememberUpdatedState(onConfigChange)
+    val currentIsStickerDragging by rememberUpdatedState(isStickerDragging)
+    val currentIsFullscreen by rememberUpdatedState(isPreviewFullscreen)
+
+    BackHandler(enabled = isPreviewFullscreen) {
+        isPreviewFullscreen = false
+    }
+
+    val previewTopPad by animateDpAsState(
+        targetValue = if (isPreviewFullscreen) 14.dp else 72.dp,
+        animationSpec = tween(durationMillis = 220),
+        label = "frame_preview_top_pad",
+    )
+    val previewBottomPad by animateDpAsState(
+        targetValue = if (isPreviewFullscreen) 14.dp else 224.dp,
+        animationSpec = tween(durationMillis = 220),
+        label = "frame_preview_bottom_pad",
+    )
+    val previewSidePad by animateDpAsState(
+        targetValue = if (isPreviewFullscreen) 8.dp else 10.dp,
+        animationSpec = tween(durationMillis = 220),
+        label = "frame_preview_side_pad",
+    )
 
     val dockAlpha by animateFloatAsState(
-        targetValue = if (isScrubbingCardParam) 0.56f else 0.92f,
+        targetValue = if (isScrubbingCardParam) 0.84f else 0.94f,
         label = "frame_editor_dock_alpha",
     )
 
-    // Progressive fast-scrub -> crisp preview renderer
-    LaunchedEffect(activePhotos, config) {
+    // Progressive fast-scrub -> crisp base preview renderer (stickers render live at 120fps in FrameStickerOverlay!)
+    val baseFrameConfig = remember(config) {
+        if (config.stickers.isEmpty()) config else config.copy(stickers = emptyList())
+    }
+    LaunchedEffect(activePhotos, baseFrameConfig) {
         val fastMode = isPhotoGesturing || isScrubbingCardParam
-        val fastDim = if (fastMode) 640 else 1180
+        val fastDim = if (fastMode) 720 else 1280
         val renderedFast = withContext(Dispatchers.Default) {
             CreativeFrameRenderer.renderFramedBitmap(
                 context = context,
                 photos = activePhotos,
-                config = config,
+                config = baseFrameConfig,
                 targetMaxDimension = fastDim,
             )
         }
@@ -179,7 +216,7 @@ fun CreativeFrameEditorScreen(
                 CreativeFrameRenderer.renderFramedBitmap(
                     context = context,
                     photos = activePhotos,
-                    config = config,
+                    config = baseFrameConfig,
                     targetMaxDimension = 1260,
                 )
             }
@@ -220,7 +257,16 @@ fun CreativeFrameEditorScreen(
                 .onSizeChanged { stageSize = it }
                 .pointerInput(Unit) {
                     detectTapGestures(
+                        onTap = {
+                            if (currentIsFullscreen) {
+                                isPreviewFullscreen = false
+                            }
+                        },
                         onDoubleTap = {
+                            if (currentIsFullscreen) {
+                                isPreviewFullscreen = false
+                                return@detectTapGestures
+                            }
                             val c = currentConfig
                             if (abs(c.photoScale - 1f) > 0.02f ||
                                 abs(c.photoOffsetX) > 0.01f ||
@@ -236,7 +282,8 @@ fun CreativeFrameEditorScreen(
                 }
                 .pointerInput(stageSize) {
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (down.isConsumed || currentIsStickerDragging || currentIsFullscreen) return@awaitEachGesture
                         var moved = false
                         var twoFinger = false
                         try {
@@ -244,6 +291,8 @@ fun CreativeFrameEditorScreen(
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.filter { it.pressed }
                                 if (pressed.isEmpty()) break
+                                // Never pan/zoom the photo while a sticker owns the gesture
+                                if (currentIsStickerDragging || pressed.any { it.isConsumed }) break
 
                                 val c = currentConfig
                                 val wF = stageSize.width.toFloat().coerceAtLeast(240f)
@@ -271,7 +320,8 @@ fun CreativeFrameEditorScreen(
                                 } else if (!twoFinger) {
                                     val change = pressed.first()
                                     val pan = change.position - change.previousPosition
-                                    if (pan.getDistance() > 1.5f) {
+                                    val threshold = if (moved) 1.5f else 8f
+                                    if (pan.getDistance() > threshold) {
                                         moved = true
                                         isPhotoGesturing = true
                                         change.consume()
@@ -296,32 +346,62 @@ fun CreativeFrameEditorScreen(
         ) {
             val bmp = previewBitmap
             if (bmp != null) {
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = "Framed photo preview",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(
-                            top = if (isPhotoGesturing) 16.dp else 72.dp,
-                            bottom = if (isPhotoGesturing) 16.dp else 198.dp,
-                            start = 10.dp,
-                            end = 10.dp,
-                        )
-                        .testTag("creative_frame_preview_image"),
-                )
+                // Padding only animates on explicit Fullscreen Preview toggle — never during editing drags
+                val previewPaddingModifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isPreviewFullscreen) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier
+                    )
+                    .padding(
+                        top = previewTopPad,
+                        bottom = previewBottomPad,
+                        start = previewSidePad,
+                        end = previewSidePad,
+                    )
+                Box(modifier = previewPaddingModifier) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "Framed photo preview",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("creative_frame_preview_image"),
+                    )
+                    FrameStickerOverlay(
+                        previewWidth = bmp.width,
+                        previewHeight = bmp.height,
+                        carouselCount = config.carouselCount,
+                        stickers = config.stickers,
+                        selectedStickerId = selectedStickerId,
+                        onSelectSticker = { selectedStickerId = it },
+                        onMoveSticker = { id, cx, cy ->
+                            val latest = currentConfig
+                            currentOnConfigChange(
+                                latest.copy(
+                                    stickers = latest.stickers.map { st ->
+                                        if (st.id == id) st.copy(centerX = cx, centerY = cy) else st
+                                    }
+                                )
+                            )
+                        },
+                        onDraggingChange = { isStickerDragging = it },
+                        showGuides = !isPreviewFullscreen,
+                        interactive = !isPreviewFullscreen,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             } else {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.tertiary)
             }
 
             AnimatedVisibility(
-                visible = isPhotoGesturing,
+                visible = isPhotoGesturing && !isStickerDragging,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 14.dp),
+                    .padding(top = 64.dp),
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -343,9 +423,9 @@ fun CreativeFrameEditorScreen(
             }
         }
 
-        // 2. Top Bar (auto-hides while moving inner photo)
+        // 2. Top Bar (only hides when user taps Fullscreen Preview)
         AnimatedVisibility(
-            visible = !isPhotoGesturing,
+            visible = !isPreviewFullscreen,
             enter = fadeIn() + slideInVertically { -it / 2 },
             exit = fadeOut() + slideOutVertically { -it / 2 },
             modifier = Modifier.align(Alignment.TopCenter),
@@ -429,6 +509,24 @@ fun CreativeFrameEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         IconButton(
+                            onClick = { isPreviewFullscreen = true },
+                            enabled = !isSaving,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = Color(0xFF141418).copy(alpha = 0.84f),
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                .testTag("frame_editor_fullscreen_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Fullscreen,
+                                contentDescription = "Fullscreen preview",
+                            )
+                        }
+
+                        IconButton(
                             onClick = onPickPhoto,
                             enabled = !isSaving,
                             colors = IconButtonDefaults.iconButtonColors(
@@ -480,7 +578,11 @@ fun CreativeFrameEditorScreen(
                                         modifier = Modifier.size(17.dp),
                                     )
                                     Text(
-                                        text = "Save",
+                                        text = if (config.carouselCount == FrameCarouselCount.SINGLE) {
+                                            "Save"
+                                        } else {
+                                            "Save ${config.carouselCount.slideCount}"
+                                        },
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF101012),
@@ -495,9 +597,52 @@ fun CreativeFrameEditorScreen(
             }
         }
 
-        // 3. Compact Bottom Dock (auto-hides while moving inner photo)
+        // Floating exit button shown only during Fullscreen Preview
         AnimatedVisibility(
-            visible = !isPhotoGesturing,
+            visible = isPreviewFullscreen,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 18.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFF141418).copy(alpha = 0.82f),
+                modifier = Modifier
+                    .height(48.dp)
+                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .clickable(role = Role.Button) { isPreviewFullscreen = false }
+                    .testTag("frame_editor_exit_fullscreen_button"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FullscreenExit,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = "Show Controls",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+
+        // 3. Compact Bottom Dock (only hides when user taps Fullscreen Preview)
+        AnimatedVisibility(
+            visible = !isPreviewFullscreen,
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -531,9 +676,11 @@ fun CreativeFrameEditorScreen(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        // Row 1: Category tabs
+                        // Row 1: Category tabs (scrollable so all 5 stay crisp on compact phones)
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             FrameEditorTab.entries.forEach { tab ->
@@ -542,7 +689,6 @@ fun CreativeFrameEditorScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center,
                                     modifier = Modifier
-                                        .weight(1f)
                                         .minimumInteractiveComponentSize()
                                         .height(38.dp)
                                         .clip(RoundedCornerShape(10.dp))
@@ -559,7 +705,7 @@ fun CreativeFrameEditorScreen(
                                             role = Role.Tab,
                                             onClick = { activeTab = tab },
                                         )
-                                        .padding(horizontal = 6.dp)
+                                        .padding(horizontal = 10.dp)
                                         .testTag("frame_tab_${tab.name.lowercase()}"),
                                 ) {
                                     Icon(
@@ -609,73 +755,23 @@ fun CreativeFrameEditorScreen(
                                         }
                                     }
 
-                                    if (config.template.requiredPhotoCount > 1) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .horizontalScroll(rememberScrollState()),
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
-                                                    .height(34.dp)
-                                                    .clip(RoundedCornerShape(50))
-                                                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f))
-                                                    .border(
-                                                        1.dp,
-                                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
-                                                        RoundedCornerShape(50),
-                                                    )
-                                                    .clickable(role = Role.Button, onClick = onPickMultiplePhotos)
-                                                    .padding(horizontal = 12.dp)
-                                                    .testTag("collage_pick_multiple_button"),
-                                            ) {
-                                                Text(
-                                                    text = "Pick ${config.template.requiredPhotoCount}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.tertiary,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                )
-                                            }
-                                            for (slotIdx in 0 until config.template.requiredPhotoCount) {
-                                                val filled = slotIdx < activePhotos.size
-                                                Box(
-                                                    contentAlignment = Alignment.Center,
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .height(34.dp)
-                                                        .clip(RoundedCornerShape(50))
-                                                        .background(
-                                                            if (filled) Color.White.copy(alpha = 0.14f)
-                                                            else Color(0xFF1A1A20)
-                                                        )
-                                                        .border(
-                                                            1.dp,
-                                                            if (filled) Color.White.copy(alpha = 0.28f)
-                                                            else Color.White.copy(alpha = 0.12f),
-                                                            RoundedCornerShape(50),
-                                                        )
-                                                        .clickable(role = Role.Button) {
-                                                            onReplaceSlotPhoto(slotIdx)
-                                                        }
-                                                        .padding(horizontal = 11.dp)
-                                                        .testTag("collage_slot_button_$slotIdx"),
-                                                ) {
-                                                    Text(
-                                                        text = "Slot ${slotIdx + 1}",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = if (filled) Color.White else Color.White.copy(alpha = 0.62f),
-                                                        maxLines = 1,
-                                                        softWrap = false,
-                                                    )
-                                                }
-                                            }
-                                        }
+                                    val styleSlotCount = if (config.carouselCount != FrameCarouselCount.SINGLE) {
+                                        config.carouselCount.cardSlotCount
+                                    } else {
+                                        config.template.requiredPhotoCount
+                                    }
+                                    if (styleSlotCount > 1) {
+                                        MultiPhotoSlotRow(
+                                            slotCount = styleSlotCount,
+                                            filledCount = activePhotos.size,
+                                            testTagPrefix = if (config.carouselCount != FrameCarouselCount.SINGLE) {
+                                                "style_carousel"
+                                            } else {
+                                                "collage"
+                                            },
+                                            onPickMultiplePhotos = onPickMultiplePhotos,
+                                            onReplaceSlotPhoto = onReplaceSlotPhoto,
+                                        )
                                     }
 
                                     Row(
@@ -741,7 +837,60 @@ fun CreativeFrameEditorScreen(
 
                             FrameEditorTab.BACKDROP_ASPECT -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    // Format / Aspect Ratio
+                                    // Multi-slide Carousel Builder row (Single / 2 Slides / 3 Slides + Add photos)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        FrameCarouselCount.entries.forEach { countMode ->
+                                            val isSel = config.carouselCount == countMode
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(32.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(
+                                                        if (isSel) MaterialTheme.colorScheme.primary else Color(0xFF1A1A20)
+                                                    )
+                                                    .border(
+                                                        1.dp,
+                                                        if (isSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.12f),
+                                                        RoundedCornerShape(50),
+                                                    )
+                                                    .clickable(
+                                                        role = Role.Tab,
+                                                        onClick = { onConfigChange(config.copy(carouselCount = countMode)) },
+                                                    )
+                                                    .padding(horizontal = 6.dp)
+                                                    .testTag("frame_carousel_${countMode.name.lowercase()}"),
+                                            ) {
+                                                Text(
+                                                    text = countMode.label,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSel) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.86f),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    if (config.carouselCount != FrameCarouselCount.SINGLE) {
+                                        MultiPhotoSlotRow(
+                                            slotCount = config.carouselCount.cardSlotCount,
+                                            filledCount = activePhotos.size,
+                                            testTagPrefix = "carousel",
+                                            onPickMultiplePhotos = onPickMultiplePhotos,
+                                            onReplaceSlotPhoto = onReplaceSlotPhoto,
+                                        )
+                                    }
+
+                                    // Format / Aspect Ratio (only applies in Single mode)
+                                    if (config.carouselCount == FrameCarouselCount.SINGLE) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -780,6 +929,7 @@ fun CreativeFrameEditorScreen(
                                                 )
                                             }
                                         }
+                                    }
                                     }
 
                                     // Visual Surface & Scenic Thematic Backdrop swatches
@@ -844,6 +994,49 @@ fun CreativeFrameEditorScreen(
                                         )
                                     }
                                 }
+                            }
+
+                            FrameEditorTab.STICKERS -> {
+                                FrameStickersPanel(
+                                    stickers = config.stickers,
+                                    selectedStickerId = selectedStickerId,
+                                    onAddSticker = { kind, customText ->
+                                        val offset = (config.stickers.size % 5) * 0.04f
+                                        val added = FrameSticker(
+                                            kind = kind,
+                                            centerX = (0.5f + offset - 0.08f).coerceIn(0.15f, 0.85f),
+                                            centerY = (0.28f + offset * 0.8f).coerceIn(0.15f, 0.82f),
+                                            customText = customText,
+                                        )
+                                        onConfigChange(config.copy(stickers = config.stickers + added))
+                                        selectedStickerId = added.id
+                                    },
+                                    onUpdateSticker = { updated ->
+                                        onConfigChange(
+                                            config.copy(
+                                                stickers = config.stickers.map { if (it.id == updated.id) updated else it }
+                                            )
+                                        )
+                                    },
+                                    onDuplicateSticker = { original ->
+                                        val dup = original.copy(
+                                            id = java.util.UUID.randomUUID().toString(),
+                                            centerX = (original.centerX + 0.06f).coerceIn(0.08f, 0.92f),
+                                            centerY = (original.centerY + 0.06f).coerceIn(0.08f, 0.92f),
+                                        )
+                                        onConfigChange(config.copy(stickers = config.stickers + dup))
+                                        selectedStickerId = dup.id
+                                    },
+                                    onDeleteSticker = { id ->
+                                        onConfigChange(config.copy(stickers = config.stickers.filterNot { it.id == id }))
+                                        if (selectedStickerId == id) selectedStickerId = null
+                                    },
+                                    onClearAll = {
+                                        onConfigChange(config.copy(stickers = emptyList()))
+                                        selectedStickerId = null
+                                    },
+                                    onScrubbingChange = { isScrubbingCardParam = it },
+                                )
                             }
 
                             FrameEditorTab.CAPTION -> {
@@ -1392,5 +1585,81 @@ private fun CompactEffectChip(
             maxLines = 1,
             softWrap = false,
         )
+    }
+}
+
+@Composable
+private fun MultiPhotoSlotRow(
+    slotCount: Int,
+    filledCount: Int,
+    testTagPrefix: String,
+    onPickMultiplePhotos: () -> Unit,
+    onReplaceSlotPhoto: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .height(34.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f))
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.65f),
+                    RoundedCornerShape(50),
+                )
+                .clickable(role = Role.Button, onClick = onPickMultiplePhotos)
+                .padding(horizontal = 12.dp)
+                .testTag("${testTagPrefix}_pick_multiple_button"),
+        ) {
+            Text(
+                text = "Pick $slotCount",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.tertiary,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        for (slotIdx in 0 until slotCount) {
+            val filled = slotIdx < filledCount
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (filled) Color.White.copy(alpha = 0.14f)
+                        else Color(0xFF1A1A20)
+                    )
+                    .border(
+                        1.dp,
+                        if (filled) Color.White.copy(alpha = 0.28f)
+                        else Color.White.copy(alpha = 0.12f),
+                        RoundedCornerShape(50),
+                    )
+                    .clickable(role = Role.Button) {
+                        onReplaceSlotPhoto(slotIdx)
+                    }
+                    .padding(horizontal = 11.dp)
+                    .testTag("${testTagPrefix}_slot_button_$slotIdx"),
+            ) {
+                Text(
+                    text = "Slot ${slotIdx + 1}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (filled) Color.White else Color.White.copy(alpha = 0.62f),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
