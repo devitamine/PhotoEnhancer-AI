@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/<YOUR-USER>/<REPO>/releases"><strong>Download Latest APK</strong></a> ·
+    <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/latest"><strong>Download Latest APK</strong></a> ·
     <a href="#sky--clouds-enhancer">Sky Enhancer</a> ·
     <a href="#on-device-neural-ai-pipeline">Neural AI</a> ·
     <a href="#creative-frame-studio">Frame Studio</a> ·
@@ -97,8 +97,8 @@ Turn edited photos into tactile prints, story slides, and multi-photo carousels:
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/<YOUR-USER>/<REPO>.git
-   cd <REPO>
+   git clone https://github.com/devitamine/PhotoEnhancer-AI.git
+   cd PhotoEnhancer-AI
    ```
 2. Open in **Android Studio** or build from the command line:
    ```bash
