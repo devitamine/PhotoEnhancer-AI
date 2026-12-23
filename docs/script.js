@@ -499,22 +499,18 @@
     });
   }
 
-  // Single place to replace placeholder donation links & wallet addresses on the website.
+  // Live crypto donation addresses; replace buyMeACoffeeUrl when ready.
   // QR codes regenerate automatically from these values.
   const SUPPORT_CONFIG = {
     buyMeACoffeeUrl: 'https://buymeacoffee.com/your-handle-placeholder',
     wallets: {
-      btc: {
-        label: 'Bitcoin (BTC · SegWit)',
-        address: 'bc1qplaceholder0000000000000000000000000000',
-      },
       eth: {
-        label: 'Ethereum (ETH · ERC-20 / USDC)',
-        address: '0x000000000000000000000000000000PLACEHOLDER',
+        label: 'Ethereum (ETH · EVM / USDC)',
+        address: '0x9025342E6B56b8B166A2b29E13DdEBEd8113C6d5',
       },
       algo: {
         label: 'Algorand (ALGO · Mainnet / USDC)',
-        address: 'PLACEHOLDERALGO000000000000000000000000000000000000000000',
+        address: 'YLBLU2VRN6LVWDIZ6GD5ZVAUG55I275TVIYAXCTKEBHDSPMLYICV7RIGQE',
       },
     },
   };

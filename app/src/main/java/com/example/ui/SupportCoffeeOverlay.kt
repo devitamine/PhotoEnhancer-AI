@@ -64,13 +64,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * Single place to replace placeholder donation links and wallet addresses before release.
+ * Real crypto donation addresses configured. Replace BUY_ME_A_COFFEE_URL when ready.
  */
 object SupportConfig {
     const val BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/your-handle-placeholder"
-    const val BTC_ADDRESS = "bc1qplaceholder0000000000000000000000000000"
-    const val ETH_ADDRESS = "0x000000000000000000000000000000PLACEHOLDER"
-    const val ALGO_ADDRESS = "PLACEHOLDERALGO000000000000000000000000000000000000000000"
+    const val ETH_ADDRESS = "0x9025342E6B56b8B166A2b29E13DdEBEd8113C6d5"
+    const val ALGO_ADDRESS = "YLBLU2VRN6LVWDIZ6GD5ZVAUG55I275TVIYAXCTKEBHDSPMLYICV7RIGQE"
 }
 
 private data class CryptoWallet(
@@ -85,19 +84,11 @@ private data class CryptoWallet(
 
 private val CRYPTO_WALLETS = listOf(
     CryptoWallet(
-        id = "btc",
-        symbol = "₿",
-        name = "Bitcoin",
-        network = "BTC · SegWit",
-        address = SupportConfig.BTC_ADDRESS,
-        accent = Color(0xFFF7931A),
-    ),
-    CryptoWallet(
         id = "eth",
         symbol = "Ξ",
         name = "Ethereum",
-        network = "ETH · ERC-20 / USDC",
-        usdcNote = "Also accepts USDC on Ethereum (ERC-20)",
+        network = "ETH · EVM / USDC",
+        usdcNote = "EVM network — also accepts USDC",
         address = SupportConfig.ETH_ADDRESS,
         accent = Color(0xFF8C9EFF),
     ),
@@ -106,7 +97,7 @@ private val CRYPTO_WALLETS = listOf(
         symbol = "Ⱥ",
         name = "Algorand",
         network = "ALGO · Mainnet / USDC",
-        usdcNote = "Also accepts USDC on Algorand (ASA)",
+        usdcNote = "Algorand network — also accepts USDC (ASA)",
         address = SupportConfig.ALGO_ADDRESS,
         accent = Color(0xFF6EE7B7),
     ),
@@ -324,7 +315,7 @@ fun SupportCoffeeOverlay(
                     }
                 }
 
-                // BTC / ETH / ALGO cards
+                // ETH / ALGO cards
                 items(CRYPTO_WALLETS, key = { it.id }) { wallet ->
                     val isCopied = copiedWalletId == wallet.id
                     CryptoWalletCard(
@@ -334,7 +325,7 @@ fun SupportCoffeeOverlay(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             copyWalletAddress(context, wallet.name, wallet.address)
                             copiedWalletId = wallet.id
-                            onFeedback("${wallet.name} placeholder address copied.")
+                            onFeedback("${wallet.name} address copied.")
                         },
                     )
                 }
@@ -366,7 +357,7 @@ fun SupportCoffeeOverlay(
                                     .size(18.dp),
                             )
                             Text(
-                                text = "Placeholder addresses shown for testing. Replace SupportConfig values (Buy Me a Coffee URL, BTC, ETH, ALGO) with your real links before publishing.",
+                                text = "ETH (EVM) and Algorand addresses are live and also accept USDC on their networks. Replace the Buy Me a Coffee link in SupportConfig when ready.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.72f),
                             )

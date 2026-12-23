@@ -867,35 +867,20 @@ cd &lt;REPO&gt;
         </div>
 
         <div class="wallet-grid reveal" id="support-wallet-grid">
-          <article class="wallet-card wallet-btc">
-            <div class="wallet-head">
-              <div class="wallet-identity">
-                <span class="wallet-symbol" aria-hidden="true">₿</span>
-                <div>
-                  <h3>Bitcoin</h3>
-                  <span class="wallet-network">BTC · SegWit</span>
-                </div>
-              </div>
-              <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="btc">Copy</button>
-            </div>
-            <div class="wallet-qr-box" id="qr-btc" aria-label="Bitcoin wallet QR code"></div>
-            <div class="wallet-address" id="addr-btc">bc1qplaceholder0000000000000000000000000000</div>
-          </article>
-
           <article class="wallet-card wallet-eth">
             <div class="wallet-head">
               <div class="wallet-identity">
                 <span class="wallet-symbol" aria-hidden="true">Ξ</span>
                 <div>
                   <h3>Ethereum</h3>
-                  <span class="wallet-network">ETH · ERC-20 / USDC</span>
+                  <span class="wallet-network">ETH · EVM / USDC</span>
                 </div>
               </div>
               <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="eth">Copy</button>
             </div>
-            <div class="wallet-qr-box" id="qr-eth" aria-label="Ethereum wallet QR code"></div>
-            <div class="wallet-address" id="addr-eth">0x000000000000000000000000000000PLACEHOLDER</div>
-            <div class="wallet-usdc-note">Also accepts USDC on Ethereum (ERC-20)</div>
+            <div class="wallet-qr-box" id="qr-eth" aria-label="Ethereum EVM wallet QR code"></div>
+            <div class="wallet-address" id="addr-eth">0x9025342E6B56b8B166A2b29E13DdEBEd8113C6d5</div>
+            <div class="wallet-usdc-note">EVM network — also accepts USDC</div>
           </article>
 
           <article class="wallet-card wallet-algo">
@@ -910,13 +895,13 @@ cd &lt;REPO&gt;
               <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="algo">Copy</button>
             </div>
             <div class="wallet-qr-box" id="qr-algo" aria-label="Algorand wallet QR code"></div>
-            <div class="wallet-address" id="addr-algo">PLACEHOLDERALGO000000000000000000000000000000000000000000</div>
-            <div class="wallet-usdc-note">Also accepts USDC on Algorand (ASA)</div>
+            <div class="wallet-address" id="addr-algo">YLBLU2VRN6LVWDIZ6GD5ZVAUG55I275TVIYAXCTKEBHDSPMLYICV7RIGQE</div>
+            <div class="wallet-usdc-note">Algorand network — also accepts USDC (ASA)</div>
           </article>
         </div>
 
         <p class="support-placeholder-note reveal">
-          Placeholder links &amp; addresses are shown for testing. Update <code>SUPPORT_CONFIG</code> in <code>docs/script.js</code> with your real Buy Me a Coffee URL and BTC / ETH / ALGO addresses — QR codes update automatically.
+          ETH (EVM) and Algorand wallet addresses &amp; QR codes are live. Replace <code>buyMeACoffeeUrl</code> in <code>SUPPORT_CONFIG</code> (<code>docs/script.js</code>) once your Buy Me a Coffee link is ready.
         </p>
       </div>
     </section>
