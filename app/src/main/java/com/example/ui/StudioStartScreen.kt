@@ -86,14 +86,17 @@ fun StudioStartScreen(
                 ),
         )
 
-        // Top-right Support / Buy Me a Coffee shortcut
-        Box(
+        // Top bar: PL/EN language switcher (top-start) + Support shortcut (top-end)
+        Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            contentAlignment = Alignment.TopEnd,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            LanguageTogglePill()
+
             Surface(
                 onClick = onOpenSupport,
                 shape = RoundedCornerShape(50),
@@ -110,12 +113,12 @@ fun StudioStartScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.LocalCafe,
-                        contentDescription = "Buy Me a Coffee",
+                        contentDescription = tr("Support", "Wesprzyj"),
                         tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(17.dp),
                     )
                     Text(
-                        text = "Support",
+                        text = tr("Support", "Wesprzyj"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White.copy(alpha = 0.92f),
@@ -147,7 +150,10 @@ fun StudioStartScreen(
                 )
 
                 Text(
-                    text = "On-device AI studio — natural retouching, film & B&W looks, zero cloud.",
+                    text = tr(
+                        en = "On-device AI studio — natural retouching, film & B&W looks, zero cloud.",
+                        pl = "Studio AI na urządzeniu — naturalny retusz, filtry filmowe i C&B, bez chmury.",
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.88f),
                 )
@@ -160,19 +166,19 @@ fun StudioStartScreen(
                 ) {
                     StartFeaturePill(
                         icon = Icons.Rounded.AutoAwesome,
-                        label = "AI Retouch",
+                        label = tr("AI Retouch", "Retusz AI"),
                     )
                     StartFeaturePill(
                         icon = Icons.Rounded.Filter,
-                        label = "Color & B&W Looks",
+                        label = tr("Color & B&W Looks", "Filtry kolor i C&B"),
                     )
                     StartFeaturePill(
                         icon = Icons.Rounded.FilterFrames,
-                        label = "Polaroid Frames",
+                        label = tr("Polaroid Frames", "Ramki Polaroid"),
                     )
                     StartFeaturePill(
                         icon = Icons.Rounded.Hd,
-                        label = "4K Export",
+                        label = tr("4K Export", "Eksport 4K"),
                     )
                 }
 
@@ -198,7 +204,7 @@ fun StudioStartScreen(
                     )
                     Spacer(modifier = Modifier.size(10.dp))
                     Text(
-                        text = "Choose from Gallery",
+                        text = tr("Choose from Gallery", "Wybierz z galerii"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
@@ -225,7 +231,7 @@ fun StudioStartScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Creative Frames",
+                        text = tr("Creative Frames", "Kreatywne ramki"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,

@@ -3,8 +3,6 @@ package com.example.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,14 +26,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -64,10 +59,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * Real crypto donation addresses configured. Replace BUY_ME_A_COFFEE_URL when ready.
+ * Live crypto donation addresses configured (ETH / ALGO + USDC).
  */
 object SupportConfig {
-    const val BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/your-handle-placeholder"
     const val ETH_ADDRESS = "0x9025342E6B56b8B166A2b29E13DdEBEd8113C6d5"
     const val ALGO_ADDRESS = "YLBLU2VRN6LVWDIZ6GD5ZVAUG55I275TVIYAXCTKEBHDSPMLYICV7RIGQE"
 }
@@ -77,7 +71,8 @@ private data class CryptoWallet(
     val symbol: String,
     val name: String,
     val network: String,
-    val usdcNote: String? = null,
+    val usdcNoteEn: String? = null,
+    val usdcNotePl: String? = null,
     val address: String,
     val accent: Color,
 )
@@ -88,7 +83,8 @@ private val CRYPTO_WALLETS = listOf(
         symbol = "Ξ",
         name = "Ethereum",
         network = "ETH · EVM / USDC",
-        usdcNote = "EVM network — also accepts USDC",
+        usdcNoteEn = "EVM network — also accepts USDC",
+        usdcNotePl = "Sieć EVM — przyjmuje też USDC",
         address = SupportConfig.ETH_ADDRESS,
         accent = Color(0xFF8C9EFF),
     ),
@@ -97,7 +93,8 @@ private val CRYPTO_WALLETS = listOf(
         symbol = "Ⱥ",
         name = "Algorand",
         network = "ALGO · Mainnet / USDC",
-        usdcNote = "Algorand network — also accepts USDC (ASA)",
+        usdcNoteEn = "Algorand network — also accepts USDC (ASA)",
+        usdcNotePl = "Sieć Algorand — przyjmuje też USDC (ASA)",
         address = SupportConfig.ALGO_ADDRESS,
         accent = Color(0xFF6EE7B7),
     ),
@@ -175,7 +172,7 @@ fun SupportCoffeeOverlay(
                     }
                     Column {
                         Text(
-                            text = "Buy Me a Coffee",
+                            text = tr("Support Project", "Wesprzyj projekt"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -183,7 +180,10 @@ fun SupportCoffeeOverlay(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Support independent offline development",
+                            text = tr(
+                                en = "Support independent offline development",
+                                pl = "Wesprzyj niezależny rozwój aplikacji offline",
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.65f),
                             maxLines = 1,
@@ -204,7 +204,7 @@ fun SupportCoffeeOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close support screen",
+                        contentDescription = tr("Close support screen", "Zamknij ekran wsparcia"),
                     )
                 }
             }
@@ -214,7 +214,7 @@ fun SupportCoffeeOverlay(
                 contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Hero Buy Me a Coffee Card
+                // Intro Card
                 item {
                     Surface(
                         shape = RoundedCornerShape(22.dp),
@@ -229,67 +229,24 @@ fun SupportCoffeeOverlay(
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                text = "Free forever. Zero ads. 100% offline.",
+                                text = tr(
+                                    en = "Free forever. Zero ads. 100% offline.",
+                                    pl = "Zawsze za darmo. Zero reklam. 100% offline.",
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
                             Text(
-                                text = "PhotoEnhancer AI runs real on-device Neural AI without subscriptions, cloud uploads, or tracking. If it helps your photography, buying a coffee keeps new updates coming.",
+                                text = tr(
+                                    en = "PhotoEnhancer AI runs real on-device Neural AI without subscriptions, cloud uploads, or tracking. If it helps your photography, you can optionally support future updates via crypto below.",
+                                    pl = "PhotoEnhancer AI działa w pełni na Twoim telefonie — bez abonamentu, chmury i śledzenia. Jeśli pomaga Ci w obróbce zdjęć, możesz dobrowolnie wesprzeć rozwój projektu poniżej.",
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White.copy(alpha = 0.84f),
-                            )
-
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val opened = openExternalSupportUrl(
-                                        context = context,
-                                        url = SupportConfig.BUY_ME_A_COFFEE_URL,
-                                    )
-                                    if (!opened) {
-                                        onFeedback("No browser available to open Buy Me a Coffee.")
-                                    }
-                                },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.tertiary,
-                                    contentColor = Color(0xFF14110C),
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                                    .testTag("open_buy_me_a_coffee_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.LocalCafe,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Support on Buy Me a Coffee",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-
-                            Text(
-                                text = SupportConfig.BUY_ME_A_COFFEE_URL,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = Color.White.copy(alpha = 0.56f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -302,13 +259,16 @@ fun SupportCoffeeOverlay(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
-                            text = "CRYPTO DONATIONS",
+                            text = tr("CRYPTO DONATIONS", "WSPARCIE KRYPTO"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White.copy(alpha = 0.85f),
                         )
                         Text(
-                            text = "Tap Copy to place a wallet address on your clipboard. ETH and ALGO addresses also accept USDC on their networks.",
+                            text = tr(
+                                en = "Tap Copy to place a wallet address on your clipboard. ETH and ALGO addresses also accept USDC on their networks.",
+                                pl = "Stuknij Kopiuj, aby skopiować adres portfela. Adresy ETH i ALGO przyjmują również USDC w swoich sieciach.",
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.58f),
                         )
@@ -325,12 +285,17 @@ fun SupportCoffeeOverlay(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             copyWalletAddress(context, wallet.name, wallet.address)
                             copiedWalletId = wallet.id
-                            onFeedback("${wallet.name} address copied.")
+                            onFeedback(
+                                tr(
+                                    en = "${wallet.name} address copied.",
+                                    pl = "Skopiowano adres ${wallet.name}.",
+                                )
+                            )
                         },
                     )
                 }
 
-                // Clear placeholder notice so nobody mistakes demo addresses for real ones
+                // Active wallet notice
                 item {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -357,7 +322,10 @@ fun SupportCoffeeOverlay(
                                     .size(18.dp),
                             )
                             Text(
-                                text = "ETH (EVM) and Algorand addresses are live and also accept USDC on their networks. Replace the Buy Me a Coffee link in SupportConfig when ready.",
+                                text = tr(
+                                    en = "ETH (EVM) and Algorand addresses are live and also accept USDC on their respective networks.",
+                                    pl = "Adresy ETH (EVM) i Algorand są aktywne i przyjmują również USDC w swoich sieciach.",
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.72f),
                             )
@@ -451,12 +419,12 @@ private fun CryptoWalletCard(
                     ) {
                         Icon(
                             imageVector = if (isCopied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy ${wallet.name} address",
+                            contentDescription = tr("Copy ${wallet.name} address", "Kopiuj adres ${wallet.name}"),
                             tint = if (isCopied) wallet.accent else Color.White.copy(alpha = 0.88f),
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = if (isCopied) "Copied" else "Copy",
+                            text = if (isCopied) tr("Copied", "Skopiowano") else tr("Copy", "Kopiuj"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isCopied) wallet.accent else Color.White.copy(alpha = 0.90f),
@@ -481,9 +449,11 @@ private fun CryptoWalletCard(
                 )
             }
 
-            if (wallet.usdcNote != null) {
+            val noteEn = wallet.usdcNoteEn
+            val notePl = wallet.usdcNotePl
+            if (noteEn != null && notePl != null) {
                 Text(
-                    text = wallet.usdcNote,
+                    text = tr(noteEn, notePl),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = wallet.accent.copy(alpha = 0.90f),
@@ -496,14 +466,4 @@ private fun CryptoWalletCard(
 private fun copyWalletAddress(context: Context, label: String, address: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText(label, address))
-}
-
-private fun openExternalSupportUrl(context: Context, url: String): Boolean {
-    return runCatching {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-        true
-    }.getOrDefault(false)
 }

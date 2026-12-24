@@ -149,13 +149,13 @@ fun CreativeFrameCatalogScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = tr("Back", "Wstecz"),
                         )
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
-                            text = "Creative Frames",
+                            text = tr("Creative Frames", "Kreatywne ramki"),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -164,9 +164,9 @@ fun CreativeFrameCatalogScreen(
                         )
                         Text(
                             text = if (userPhoto == null) {
-                                "Choose a template, then pick a photo"
+                                tr("Choose a template, then pick a photo", "Wybierz szablon, a potem zdjęcie")
                             } else {
-                                "Tap any frame to apply it"
+                                tr("Tap any frame to apply it", "Stuknij ramkę, aby ją zastosować")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.78f),
@@ -198,7 +198,7 @@ fun CreativeFrameCatalogScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = if (userPhoto == null) "Photo" else "Change",
+                        text = if (userPhoto == null) tr("Photo", "Zdjęcie") else tr("Change", "Zmień"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary,

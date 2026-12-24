@@ -66,7 +66,7 @@ fun openSavedPhotoInViewer(context: Context, saved: SavedPhotoResult): Boolean {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     return try {
-        val chooser = Intent.createChooser(viewIntent, "Open photo")
+        val chooser = Intent.createChooser(viewIntent, tr("Open photo", "Otwórz zdjęcie"))
         context.startActivity(chooser)
         true
     } catch (_: Exception) {
@@ -125,7 +125,7 @@ fun shareSavedPhoto(context: Context, saved: SavedPhotoResult): Boolean {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     return try {
-        val chooser = Intent.createChooser(shareIntent, "Share photo")
+        val chooser = Intent.createChooser(shareIntent, tr("Share photo", "Udostępnij zdjęcie"))
         context.startActivity(chooser)
         true
     } catch (_: Exception) {
@@ -205,7 +205,7 @@ fun SavedPhotoDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Close saved dialog",
+                                contentDescription = tr("Close saved dialog", "Zamknij okno zapisu"),
                             )
                         }
                     }
@@ -213,7 +213,7 @@ fun SavedPhotoDialog(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Photo saved",
+                        text = tr("Photo saved", "Zdjęcie zapisane"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -266,7 +266,7 @@ fun SavedPhotoDialog(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Share to Story",
+                                text = tr("Share to Story", "Udostępnij na Relacji"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -304,7 +304,7 @@ fun SavedPhotoDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Open",
+                                text = tr("Open", "Otwórz"),
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 softWrap = false,
@@ -332,7 +332,7 @@ fun SavedPhotoDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Share",
+                                text = tr("Share", "Udostępnij"),
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 softWrap = false,

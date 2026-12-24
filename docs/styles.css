@@ -2505,61 +2505,7 @@ h1, h2, h3 {
   }
 }
 
-/* Support / Buy Me a Coffee & Crypto QR section */
-.support-bmc-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 20px 24px;
-  border-radius: var(--radius-md);
-  background:
-    radial-gradient(ellipse 60% 100% at 10% 0%, rgba(234, 184, 102, 0.14), transparent 65%),
-    linear-gradient(135deg, rgba(24, 20, 16, 0.94), rgba(14, 14, 19, 0.96));
-  border: 1px solid var(--amber-border);
-  margin-bottom: 18px;
-}
-
-.support-bmc-copy {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.support-bmc-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--amber-soft);
-  border: 1px solid var(--amber-border);
-  color: var(--amber-bright);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.support-bmc-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.support-bmc-copy strong {
-  display: block;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 1.08rem;
-  color: var(--text);
-}
-
-.support-bmc-copy span {
-  display: block;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  word-break: break-all;
-}
+/* Support / Crypto QR section */
 
 .wallet-grid {
   display: grid;
@@ -2702,12 +2648,41 @@ h1, h2, h3 {
   .wallet-grid {
     grid-template-columns: 1fr;
   }
-  .support-bmc-bar {
-    padding: 18px;
-  }
-  .support-bmc-bar .btn {
-    width: 100%;
-  }
 }
 
+/* PL / EN Language Toggle */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+}
 
+.lang-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 10px;
+  min-height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.lang-btn:hover {
+  color: #fff;
+}
+
+.lang-btn.active {
+  background: var(--amber);
+  color: #14110c;
+}

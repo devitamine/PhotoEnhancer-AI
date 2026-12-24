@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.example.ui.tr
 import com.example.data.LinearMaskState
 import com.example.data.LocalMaskKind
 import com.example.data.RadialMaskState
@@ -522,8 +523,8 @@ fun PhotoComparisonViewer(
                             .padding(top = badgeTopOffset + 4.dp, start = 14.dp, end = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SplitLabelChip("BEFORE", accent = MaterialTheme.colorScheme.tertiary)
-                        SplitLabelChip("AFTER", accent = MaterialTheme.colorScheme.primary)
+                        SplitLabelChip(tr("BEFORE", "PRZED"), accent = MaterialTheme.colorScheme.tertiary)
+                        SplitLabelChip(tr("AFTER", "PO"), accent = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -636,7 +637,7 @@ fun PhotoComparisonViewer(
                             .border(1.dp, accentColor.copy(alpha = 0.60f), RoundedCornerShape(50)),
                     ) {
                         Text(
-                            text = "Horizon $horizonPct%",
+                            text = tr("Horizon $horizonPct%", "Horyzont $horizonPct%"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = accentColor,
@@ -709,7 +710,7 @@ private fun ComparisonHoldBadge(
     modifier: Modifier = Modifier,
 ) {
     val accent = if (showingBefore) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
-    val text = if (showingBefore) "BEFORE" else "AFTER • Hold"
+    val text = if (showingBefore) tr("BEFORE", "PRZED") else tr("AFTER • Hold", "PO • Przytrzymaj")
 
     Row(
         modifier = modifier
@@ -763,12 +764,12 @@ private fun ZoomResetBadge(
     ) {
         Icon(
             imageVector = Icons.Rounded.ZoomOutMap,
-            contentDescription = "Reset zoom",
+            contentDescription = tr("Reset zoom", "Resetuj powiększenie"),
             tint = Color.White,
             modifier = Modifier.size(14.dp),
         )
         Text(
-            text = "$formatted • Reset",
+            text = tr("$formatted • Reset", "$formatted • Reset"),
             style = MaterialTheme.typography.labelSmall,
             color = Color.White,
         )

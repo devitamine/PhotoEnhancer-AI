@@ -69,11 +69,13 @@ import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private enum class LookFilterCategory(val label: String) {
-    ALL("All"),
-    COLOR("Color"),
-    BW("Black & White"),
-    ACTIONS("Actions"),
+private enum class LookFilterCategory(val labelEn: String, val labelPl: String) {
+    ALL("All", "Wszystkie"),
+    COLOR("Color", "Kolor"),
+    BW("Black & White", "Czarno-białe"),
+    ACTIONS("Actions", "Akcje"),
+    ;
+    val label: String get() = tr(labelEn, labelPl)
 }
 
 @Composable
@@ -313,7 +315,7 @@ fun LooksDrawer(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.RestartAlt,
-                                contentDescription = "Reset look",
+                                contentDescription = tr("Reset look", "Resetuj filtr"),
                                 tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(17.dp),
                             )
@@ -380,7 +382,7 @@ fun LooksDrawer(
                             if (thumb != null) {
                                 Image(
                                     bitmap = thumb,
-                                    contentDescription = look.label,
+                                    contentDescription = look.localizedLabel(),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -395,7 +397,7 @@ fun LooksDrawer(
                                         .padding(horizontal = 4.dp, vertical = 2.dp),
                                 ) {
                                     Text(
-                                        text = "BW",
+                                        text = tr("BW", "C&B"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
@@ -405,7 +407,7 @@ fun LooksDrawer(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = look.label,
+                            text = look.localizedLabel(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = when {
@@ -432,7 +434,10 @@ fun LooksDrawer(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Intensity • ${uiState.filmLook.label}",
+                            text = tr(
+                                en = "Intensity • ${uiState.filmLook.localizedLabel()}",
+                                pl = "Intensywność • ${uiState.filmLook.localizedLabel()}",
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White.copy(alpha = 0.90f),
                         )
@@ -478,7 +483,7 @@ fun LooksDrawer(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.RestartAlt,
-                                            contentDescription = "Reset look opacity",
+                                            contentDescription = tr("Reset look opacity", "Resetuj siłę filtra"),
                                             tint = Color.White.copy(alpha = 0.90f),
                                             modifier = Modifier.size(14.dp),
                                         )

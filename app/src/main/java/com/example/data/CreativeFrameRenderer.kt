@@ -326,6 +326,11 @@ object CreativeFrameRenderer {
             FrameBackdrop.PLUSH_FUR,
             FrameBackdrop.COLOR_ABSTRACT,
             FrameBackdrop.PASTEL_AURORA,
+            FrameBackdrop.MILKY_WAY,
+            FrameBackdrop.FRUITS_VEGGIES,
+            FrameBackdrop.BABY_DUCKS,
+            FrameBackdrop.BABY_PINK,
+            FrameBackdrop.BABY_BLUE_CARS,
             FrameBackdrop.EMERALD_VELVET -> {
                 val resId = backdrop.previewDrawableRes
                 val tex = resId?.let { getScaledTextureBitmap(context, it, max(1080, min(1800, max(width, height)))) }
@@ -353,11 +358,15 @@ object CreativeFrameRenderer {
                     FrameBackdrop.CARRARA_MARBLE,
                     FrameBackdrop.CAKE_FROSTING,
                     FrameBackdrop.PLUSH_FUR,
-                    FrameBackdrop.PASTEL_AURORA -> 20
+                    FrameBackdrop.PASTEL_AURORA,
+                    FrameBackdrop.BABY_DUCKS,
+                    FrameBackdrop.BABY_PINK,
+                    FrameBackdrop.BABY_BLUE_CARS -> 20
                     FrameBackdrop.WINTER_KNIT,
                     FrameBackdrop.BEACH_SAND_WAVE,
                     FrameBackdrop.STUDIO_CONCRETE,
                     FrameBackdrop.COLOR_ABSTRACT,
+                    FrameBackdrop.FRUITS_VEGGIES,
                     FrameBackdrop.VINTAGE_PAPER -> 28
                     FrameBackdrop.WILDFLOWERS,
                     FrameBackdrop.AUTUMN_WOOD,
@@ -366,6 +375,7 @@ object CreativeFrameRenderer {
                     FrameBackdrop.TERRACOTTA_PLASTER -> 34
                     FrameBackdrop.AUTUMN_LEAVES,
                     FrameBackdrop.DARK_ASPHALT,
+                    FrameBackdrop.MILKY_WAY,
                     FrameBackdrop.EMERALD_VELVET -> 48
                     else -> 44
                 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PhotoEnhancer AI — Free, 100% Offline Neural AI Photo Editor &amp; Frame Studio</title>
-  <meta name="description" content="Free forever, zero ads, 100% offline Android photo editor with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro tools, RGB Tone Curve, Spot Healing, 28 backdrops, 23 photorealistic stickers, and multi-photo carousels.">
+  <meta name="description" content="Free forever, zero ads, 100% offline Android photo editor with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro tools, RGB Tone Curve, Spot Healing, 33 backdrops, 23 photorealistic stickers, and multi-photo carousels.">
   <meta property="og:title" content="PhotoEnhancer AI — Free Offline Neural AI Photo Editor">
   <meta property="og:description" content="Real on-device Neural AI (Real-ESRGAN x4 + Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro tools &amp; Polaroid/carousel studio. Free forever, zero ads, zero cloud.">
   <meta property="og:image" content="assets/images/edit-landscape.jpg">
@@ -20,21 +20,25 @@
       </a>
 
       <nav id="nav-links" class="nav-links" aria-label="Primary navigation">
-        <a href="#neural-ai">Neural AI</a>
-        <a href="#sky-enhancer">Sky Enhancer</a>
-        <a href="#examples">Examples</a>
-        <a href="#features">29 Tools</a>
-        <a href="#studio">Frame Studio</a>
-        <a href="#support">Support</a>
+        <a href="#neural-ai" data-i18n="nav.neural">Neural AI</a>
+        <a href="#sky-enhancer" data-i18n="nav.sky">Sky Enhancer</a>
+        <a href="#examples" data-i18n="nav.examples">Examples</a>
+        <a href="#features" data-i18n="nav.features">29 Tools</a>
+        <a href="#studio" data-i18n="nav.studio">Frame Studio</a>
+        <a href="#support" data-i18n="nav.support">Support</a>
       </nav>
 
       <div class="nav-actions">
-        <a href="privacy.html" class="btn btn-ghost btn-sm">Privacy</a>
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-lang-btn="pl" aria-pressed="false">PL</button>
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+        </div>
+        <a href="privacy.html" class="btn btn-ghost btn-sm" data-i18n="nav.privacy">Privacy</a>
         <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/download/v1.0.0/PhotoEnhancerAI-v1.0.0.apk" class="btn btn-primary btn-sm" download="PhotoEnhancerAI-v1.0.0.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
           </svg>
-          Free APK
+          <span data-i18n="nav.freeApk">Free APK</span>
         </a>
         <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -55,10 +59,10 @@
         <div>
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            100% Free · Zero Ads · Neural AI Offline · Open Source
+            <span data-i18n="hero.eyebrow">100% Free · Zero Ads · Neural AI Offline · Open Source</span>
           </div>
-          <h1>Real <span>Neural AI</span> photo editing — offline &amp; free forever</h1>
-          <p class="hero-lead">
+          <h1 data-i18n-html="hero.title">Real <span>Neural AI</span> photo editing — offline &amp; free forever</h1>
+          <p class="hero-lead" data-i18n-html="hero.lead">
             Ditch $60/year photo subscriptions and cloud queues. Run <strong>Real-ESRGAN x4v3</strong>, <strong>Zero-DCE HDR</strong>, an optical <strong>Sky &amp; Clouds Enhancer</strong>, <strong>RGB Tone Curve</strong>, <strong>Spot Healing</strong>, and a full Polaroid &amp; multi-slide carousel studio — right on your Android phone with <strong>zero internet permission</strong>.
           </p>
           <div class="hero-cta">
@@ -66,31 +70,31 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                 <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
               </svg>
-              Download Free APK
+              <span data-i18n="hero.ctaDownload">Download Free APK</span>
             </a>
-            <a href="#sky-enhancer" class="btn btn-ghost btn-lg">Try Sky Enhancer</a>
+            <a href="#sky-enhancer" class="btn btn-ghost btn-lg" data-i18n="hero.ctaSky">Try Sky Enhancer</a>
           </div>
           <div class="hero-trust">
-            <span>✓ <strong>$0 forever</strong> — no paywalls</span>
-            <span>✓ <strong>No INTERNET</strong> permission</span>
-            <span>✓ <strong>No watermark</strong> · 4K export</span>
+            <span data-i18n-html="hero.trust1">✓ <strong>$0 forever</strong> — no paywalls</span>
+            <span data-i18n-html="hero.trust2">✓ <strong>No INTERNET</strong> permission</span>
+            <span data-i18n-html="hero.trust3">✓ <strong>No watermark</strong> · 4K export</span>
           </div>
           <div class="hero-stats" aria-label="Key specifications">
             <div class="stat-pill">
               <div class="stat-value">4× AI</div>
-              <div class="stat-label">offline super-res</div>
+              <div class="stat-label" data-i18n="hero.stat1">offline super-res</div>
             </div>
             <div class="stat-pill">
               <div class="stat-value">29</div>
-              <div class="stat-label">pro editing tools</div>
+              <div class="stat-label" data-i18n="hero.stat2">pro editing tools</div>
             </div>
             <div class="stat-pill">
-              <div class="stat-value">28 / 23</div>
-              <div class="stat-label">backdrops / stickers</div>
+              <div class="stat-value">33 / 23</div>
+              <div class="stat-label" data-i18n="hero.stat3">backdrops / stickers</div>
             </div>
             <div class="stat-pill">
               <div class="stat-value">0 MB</div>
-              <div class="stat-label">uploaded to cloud</div>
+              <div class="stat-label" data-i18n="hero.stat4">uploaded to cloud</div>
             </div>
           </div>
         </div>
@@ -108,9 +112,9 @@
           </div>
           <div class="hero-float-chip hero-chip-top">
             <span class="hero-chip-dot" aria-hidden="true"></span>
-            Free · Offline Neural AI · No Ads
+            <span data-i18n="hero.chipTop">Free · Offline Neural AI · No Ads</span>
           </div>
-          <div class="hero-float-chip hero-chip-bottom">Sky · Curves · Heal · 5-Photo Carousels</div>
+          <div class="hero-float-chip hero-chip-bottom" data-i18n="hero.chipBottom">Sky · Curves · Heal · 5-Photo Carousels</div>
         </div>
       </div>
 
@@ -119,29 +123,29 @@
           <div class="free-pill-card">
             <div class="free-pill-icon">$0</div>
             <div>
-              <strong>Free Forever</strong>
-              <span>No subscriptions, credits, or locked tools</span>
+              <strong data-i18n="ribbon.1.title">Free Forever</strong>
+              <span data-i18n="ribbon.1.desc">No subscriptions, credits, or locked tools</span>
             </div>
           </div>
           <div class="free-pill-card">
             <div class="free-pill-icon gold">AI</div>
             <div>
-              <strong>Neural AI Offline</strong>
-              <span>Real-ESRGAN &amp; Zero-DCE in airplane mode</span>
+              <strong data-i18n="ribbon.2.title">Neural AI Offline</strong>
+              <span data-i18n="ribbon.2.desc">Real-ESRGAN &amp; Zero-DCE in airplane mode</span>
             </div>
           </div>
           <div class="free-pill-card">
             <div class="free-pill-icon">0%</div>
             <div>
-              <strong>Zero Tracking</strong>
-              <span>No accounts, analytics, or ads</span>
+              <strong data-i18n="ribbon.3.title">Zero Tracking</strong>
+              <span data-i18n="ribbon.3.desc">No accounts, analytics, or ads</span>
             </div>
           </div>
           <div class="free-pill-card">
             <div class="free-pill-icon gold">4K</div>
             <div>
-              <strong>No Watermarks</strong>
-              <span>Full-resolution exports straight to gallery</span>
+              <strong data-i18n="ribbon.4.title">No Watermarks</strong>
+              <span data-i18n="ribbon.4.desc">Full-resolution exports straight to gallery</span>
             </div>
           </div>
         </div>
@@ -152,9 +156,9 @@
     <section id="neural-ai" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">On-Device Neural AI Engine</div>
-          <h2>Four real AI stages running directly on your phone</h2>
-          <p>Switch anytime between instant <strong>Fast DSP</strong> and the full <strong>Neural AI</strong> pipeline powered by <strong>Google AI Edge LiteRT</strong> and <strong>ML Kit</strong> — 100% free, offline, and free of cloud queues or API limits.</p>
+          <div class="section-kicker" data-i18n="neural.kicker">On-Device Neural AI Engine</div>
+          <h2 data-i18n="neural.title">Four real AI stages running directly on your phone</h2>
+          <p data-i18n-html="neural.desc">Switch anytime between instant <strong>Fast DSP</strong> and the full <strong>Neural AI</strong> pipeline powered by <strong>Google AI Edge LiteRT</strong> and <strong>ML Kit</strong> — 100% free, offline, and free of cloud queues or API limits.</p>
         </div>
 
         <div class="neural-pipeline reveal">
@@ -163,8 +167,8 @@
               <span class="neural-step-num">STAGE 01</span>
               <span class="neural-model-pill">ML Kit</span>
             </div>
-            <h3>Face &amp; Subject Mapping</h3>
-            <p>Analyzes scene exposure and detects faces, landmarks, contours, and subject silhouettes to protect eyes, brows, lips, and hair during retouching and recognize backlit shots.</p>
+            <h3 data-i18n="neural.s1.title">Face &amp; Subject Mapping</h3>
+            <p data-i18n="neural.s1.desc">Analyzes scene exposure and detects faces, landmarks, contours, and subject silhouettes to protect eyes, brows, lips, and hair during retouching and recognize backlit shots.</p>
             <div class="neural-spec">FaceDetection · SelfieSegmentation</div>
           </article>
 
@@ -173,8 +177,8 @@
               <span class="neural-step-num">STAGE 02</span>
               <span class="neural-model-pill">LiteRT FP16</span>
             </div>
-            <h3>Zero-DCE HDR Recovery</h3>
-            <p>A neural low-light and dynamic range model builds a smooth shadow-rescue gain map guided by your subject mask, lifting dark detail with natural highlight taper.</p>
+            <h3 data-i18n="neural.s2.title">Zero-DCE HDR Recovery</h3>
+            <p data-i18n="neural.s2.desc">A neural low-light and dynamic range model builds a smooth shadow-rescue gain map guided by your subject mask, lifting dark detail with natural highlight taper.</p>
             <div class="neural-spec">zerodce_512_fp16.tflite</div>
           </article>
 
@@ -183,8 +187,8 @@
               <span class="neural-step-num">STAGE 03</span>
               <span class="neural-model-pill">LiteRT x4</span>
             </div>
-            <h3>Real-ESRGAN x4v3 Upscaling</h3>
-            <p>Runs tiled 4× neural super-resolution with feathered overlap blending to remove color noise in smooth areas and upscale low-res crops cleanly up to full 4K output.</p>
+            <h3 data-i18n="neural.s3.title">Real-ESRGAN x4v3 Upscaling</h3>
+            <p data-i18n="neural.s3.desc">Runs tiled 4× neural super-resolution with feathered overlap blending to remove color noise in smooth areas and upscale low-res crops cleanly up to full 4K output.</p>
             <div class="neural-spec">realesr_general_x4v3.tflite · 128→512px tiles</div>
           </article>
 
@@ -193,21 +197,21 @@
               <span class="neural-step-num">STAGE 04</span>
               <span class="neural-model-pill">Frequency Fusion</span>
             </div>
-            <h3>Native Detail Protection</h3>
-            <p>Frequency-Separated Neural Fusion locks 100% native luminance sharpness for eyelashes, pores, and fabric on high-res shots (≥ 1100 px) while borrowing clean shadow denoise from AI.</p>
+            <h3 data-i18n="neural.s4.title">Native Detail Protection</h3>
+            <p data-i18n="neural.s4.desc">Frequency-Separated Neural Fusion locks 100% native luminance sharpness for eyelashes, pores, and fabric on high-res shots (≥ 1100 px) while borrowing clean shadow denoise from AI.</p>
             <div class="neural-spec">High-res native lock · Low-res synthesis</div>
           </article>
         </div>
 
         <div class="neural-runtime-bar reveal">
           <div class="neural-runtime-copy">
-            <strong>Built for flagship &amp; mid-range reliability — works with Wi-Fi off</strong>
-            <span>Models execute via LiteRT <strong>CompiledModel</strong> with the deterministic <strong>XNNPACK CPU</strong> accelerator — zero GPU driver crashes and zero server bills.</span>
+            <strong data-i18n="neural.bar.title">Built for flagship &amp; mid-range reliability — works with Wi-Fi off</strong>
+            <span data-i18n-html="neural.bar.desc">Models execute via LiteRT <strong>CompiledModel</strong> with the deterministic <strong>XNNPACK CPU</strong> accelerator — zero GPU driver crashes and zero server bills.</span>
           </div>
           <div class="neural-metrics">
-            <span class="neural-metric"><strong>Up to 4608 px</strong> working res</span>
-            <span class="neural-metric"><strong>6</strong> scene profiles</span>
-            <span class="neural-metric"><strong>Fast / Neural</strong> toggle</span>
+            <span class="neural-metric" data-i18n-html="neural.metric1"><strong>Up to 4608 px</strong> working res</span>
+            <span class="neural-metric" data-i18n-html="neural.metric2"><strong>6</strong> scene profiles</span>
+            <span class="neural-metric" data-i18n-html="neural.metric3"><strong>Fast / Neural</strong> toggle</span>
           </div>
         </div>
       </div>
@@ -217,9 +221,9 @@
     <section id="sky-enhancer" class="section">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">New · Sky &amp; Clouds Enhancer</div>
-          <h2>Turn flat skies into dramatic golden hours — offline</h2>
-          <p>Tap a mood below to preview our 5 optical sky looks. Inside the app, top-down horizon contour detection keeps mountains, trees, lakes, and snow naturally protected with zero halos.</p>
+          <div class="section-kicker" data-i18n="sky.kicker">New · Sky &amp; Clouds Enhancer</div>
+          <h2 data-i18n="sky.title">Turn flat skies into dramatic golden hours — offline</h2>
+          <p data-i18n="sky.desc">Tap a mood below to preview our 5 optical sky looks. Inside the app, top-down horizon contour detection keeps mountains, trees, lakes, and snow naturally protected with zero halos.</p>
         </div>
 
         <div class="sky-showcase reveal">
@@ -236,40 +240,40 @@
           <div class="sky-panel">
             <div>
               <div class="control-label" style="margin-bottom: 10px;">
-                Choose Sky Mood
-                <span>5 optical presets</span>
+                <span data-i18n="sky.choose">Choose Sky Mood</span>
+                <span data-i18n="sky.presetsCount">5 optical presets</span>
               </div>
               <div class="sky-mood-grid" role="group" aria-label="Choose sky mood preview">
                 <button type="button" class="sky-mood-btn active" data-sky-mood="off">
                   <span class="sky-swatch" style="background: linear-gradient(135deg, #3a3c42, #23252a);"></span>
-                  Off
+                  <span data-i18n="sky.mood.off">Off</span>
                 </button>
                 <button type="button" class="sky-mood-btn" data-sky-mood="day">
                   <span class="sky-swatch" style="background: linear-gradient(135deg, #1f6fd6, #c5e3ff);"></span>
-                  Day Sky
+                  <span data-i18n="sky.mood.day">Day Sky</span>
                 </button>
                 <button type="button" class="sky-mood-btn" data-sky-mood="drama">
                   <span class="sky-swatch" style="background: linear-gradient(135deg, #223044, #8c9eb4);"></span>
-                  Drama
+                  <span data-i18n="sky.mood.drama">Drama</span>
                 </button>
                 <button type="button" class="sky-mood-btn" data-sky-mood="sunset">
                   <span class="sky-swatch" style="background: linear-gradient(135deg, #f58534, #7e3a64);"></span>
-                  Sunset
+                  <span data-i18n="sky.mood.sunset">Sunset</span>
                 </button>
                 <button type="button" class="sky-mood-btn" data-sky-mood="sunrise">
                   <span class="sky-swatch" style="background: linear-gradient(135deg, #ffb48a, #7ea0e8);"></span>
-                  Sunrise
+                  <span data-i18n="sky.mood.sunrise">Sunrise</span>
                 </button>
                 <button type="button" class="sky-mood-btn" data-sky-mood="evening">
                   <span class="sky-swatch" style="background: linear-gradient(135deg, #162768, #5d4d91);"></span>
-                  Evening
+                  <span data-i18n="sky.mood.evening">Evening</span>
                 </button>
               </div>
             </div>
 
             <div class="sky-control-row">
               <label class="sky-control-label" for="sky-strength-slider">
-                <span>Strength (Str)</span>
+                <span data-i18n="sky.strength">Strength (Str)</span>
                 <strong id="sky-strength-val">68%</strong>
               </label>
               <input id="sky-strength-slider" class="sky-range" type="range" min="0" max="100" value="68">
@@ -277,7 +281,7 @@
 
             <div class="sky-control-row">
               <label class="sky-control-label" for="sky-horizon-slider">
-                <span>Horizon Limit (Hrz)</span>
+                <span data-i18n="sky.horizonLimit">Horizon Limit (Hrz)</span>
                 <strong id="sky-horizon-val">66%</strong>
               </label>
               <input id="sky-horizon-slider" class="sky-range" type="range" min="15" max="92" value="66">
@@ -286,7 +290,7 @@
               </div>
             </div>
 
-            <p style="margin: 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
+            <p data-i18n-html="sky.note" style="margin: 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
               Compact single-row UI in <strong>Fine-Tune → Detail → Sky</strong> keeps the bottom-third horizon unobstructed. Includes 2-scale cloud sculpting, blown-highlight recovery, and a translucent drawer while dragging.
             </p>
           </div>
@@ -298,38 +302,38 @@
     <section id="examples" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">Interactive Before / After</div>
-          <h2>See how Neural AI &amp; pro grading transform real shots</h2>
-          <p>Select a recipe below, drag the Before / After divider, and inspect the exact slider values you can dial in — free, offline, and non-destructively.</p>
+          <div class="section-kicker" data-i18n="examples.kicker">Interactive Before / After</div>
+          <h2 data-i18n="examples.title">See how Neural AI &amp; pro grading transform real shots</h2>
+          <p data-i18n="examples.desc">Select a recipe below, drag the Before / After divider, and inspect the exact slider values you can dial in — free, offline, and non-destructively.</p>
         </div>
 
         <div class="example-tabs reveal" role="tablist" aria-label="Choose an editing example">
           <button type="button" class="example-tab active" data-example="portrait" role="tab">
             <img src="assets/images/edit-portrait.jpg" alt="Cafe portrait thumbnail">
             <span class="example-tab-text">
-              <span class="example-tab-title">Cafe Portrait</span>
-              <span class="example-tab-sub">Neural AI · WB Picker</span>
+              <span class="example-tab-title" data-i18n="examples.tab1.title">Cafe Portrait</span>
+              <span class="example-tab-sub" data-i18n="examples.tab1.sub">Neural AI · WB Picker</span>
             </span>
           </button>
           <button type="button" class="example-tab" data-example="landscape" role="tab">
             <img src="assets/images/edit-landscape.jpg" alt="Alpine lake thumbnail">
             <span class="example-tab-text">
-              <span class="example-tab-title">Alpine Lake HDR</span>
-              <span class="example-tab-sub">Sky Sunset · Zero-DCE</span>
+              <span class="example-tab-title" data-i18n="examples.tab2.title">Alpine Lake HDR</span>
+              <span class="example-tab-sub" data-i18n="examples.tab2.sub">Sky Sunset · Zero-DCE</span>
             </span>
           </button>
           <button type="button" class="example-tab" data-example="night" role="tab">
             <img src="assets/images/edit-night.jpg" alt="Rainy night street thumbnail">
             <span class="example-tab-text">
-              <span class="example-tab-title">Night Street 35mm</span>
-              <span class="example-tab-sub">Halation · Film Grain</span>
+              <span class="example-tab-title" data-i18n="examples.tab3.title">Night Street 35mm</span>
+              <span class="example-tab-sub" data-i18n="examples.tab3.sub">Halation · Film Grain</span>
             </span>
           </button>
           <button type="button" class="example-tab" data-example="vintage" role="tab">
             <img src="assets/images/sample-photo.jpg" alt="Vintage film thumbnail">
             <span class="example-tab-text">
-              <span class="example-tab-title">’78 Film Stock</span>
-              <span class="example-tab-sub">Tone Curve · Analog</span>
+              <span class="example-tab-title" data-i18n="examples.tab4.title">’78 Film Stock</span>
+              <span class="example-tab-sub" data-i18n="examples.tab4.sub">Tone Curve · Analog</span>
             </span>
           </button>
         </div>
@@ -341,11 +345,11 @@
               <img id="compare-after-img" src="assets/images/edit-portrait.jpg" alt="Photo after editing" class="compare-img look-after-portrait">
               <div id="compare-halation" class="compare-halation" aria-hidden="true"></div>
             </div>
-            <span class="compare-badge left">Before</span>
-            <span class="compare-badge right">After</span>
+            <span class="compare-badge left" data-i18n="examples.before">Before</span>
+            <span class="compare-badge right" data-i18n="examples.after">After</span>
             <div id="compare-divider" class="compare-divider" aria-hidden="true"></div>
             <div id="compare-handle" class="compare-handle" aria-hidden="true">↔</div>
-            <span class="compare-hint">Drag the slider left or right</span>
+            <span class="compare-hint" data-i18n="examples.hint">Drag the slider left or right</span>
             <input id="compare-range" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Before and after comparison slider">
           </div>
 
@@ -361,8 +365,8 @@
             <ul id="recipe-steps" class="recipe-steps"></ul>
 
             <div class="recipe-actions">
-              <button id="try-in-studio-btn" type="button" class="btn btn-primary btn-sm">Open in Frame Studio →</button>
-              <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/download/v1.0.0/PhotoEnhancerAI-v1.0.0.apk" class="btn btn-ghost btn-sm" download="PhotoEnhancerAI-v1.0.0.apk">Get Free APK</a>
+              <button id="try-in-studio-btn" type="button" class="btn btn-primary btn-sm" data-i18n="examples.openStudio">Open in Frame Studio →</button>
+              <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/download/v1.0.0/PhotoEnhancerAI-v1.0.0.apk" class="btn btn-ghost btn-sm" download="PhotoEnhancerAI-v1.0.0.apk" data-i18n="examples.getApk">Get Free APK</a>
             </div>
           </aside>
         </div>
@@ -373,9 +377,9 @@
     <section id="features" class="section">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">29 Pro Editing Tools</div>
-          <h2>Everything photographers expect — without a paywall</h2>
-          <p>Organized cleanly into <strong>Portrait</strong>, <strong>Light</strong>, <strong>Color</strong>, and <strong>Detail</strong> drawers — plus live RGB histogram, double-tap reset, and saved JSON recipes.</p>
+          <div class="section-kicker" data-i18n="features.kicker">29 Pro Editing Tools</div>
+          <h2 data-i18n="features.title">Everything photographers expect — without a paywall</h2>
+          <p data-i18n-html="features.desc">Organized cleanly into <strong>Portrait</strong>, <strong>Light</strong>, <strong>Color</strong>, and <strong>Detail</strong> drawers — plus live RGB histogram, double-tap reset, and saved JSON recipes.</p>
         </div>
 
         <div class="bento-grid reveal">
@@ -383,8 +387,8 @@
             <div class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
             </div>
-            <h3>Portrait Studio (7 AI-Guided Tools)</h3>
-            <p>Pick between <strong>Natural</strong>, <strong>Dramatic</strong>, and <strong>Editorial B&amp;W</strong> styles while ML Kit contours keep eyes, brows, lashes, lips, and hair razor-sharp.</p>
+            <h3 data-i18n="features.f1.title">Portrait Studio (7 AI-Guided Tools)</h3>
+            <p data-i18n-html="features.f1.desc">Pick between <strong>Natural</strong>, <strong>Dramatic</strong>, and <strong>Editorial B&amp;W</strong> styles while ML Kit contours keep eyes, brows, lashes, lips, and hair razor-sharp.</p>
             <div class="editing-pill-row">
               <span class="edit-mini-pill warm">Skin Smoothing</span>
               <span class="edit-mini-pill">3D Dodge &amp; Burn</span>
@@ -401,8 +405,8 @@
             <div class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>
             </div>
-            <h3>RGB Tone Curve, 3-Way Grading &amp; 8-Channel HSL</h3>
-            <p>Shape contrast smoothly inside the full-screen non-blocking <strong>RGB Tone Curve</strong> editor, push <strong>Shadows / Midtones / Highlights</strong> color wheels, and tune Hue, Saturation &amp; Luminance across 8 color bands.</p>
+            <h3 data-i18n="features.f2.title">RGB Tone Curve, 3-Way Grading &amp; 8-Channel HSL</h3>
+            <p data-i18n-html="features.f2.desc">Shape contrast smoothly inside the full-screen non-blocking <strong>RGB Tone Curve</strong> editor, push <strong>Shadows / Midtones / Highlights</strong> color wheels, and tune Hue, Saturation &amp; Luminance across 8 color bands.</p>
             <div class="editing-pill-row">
               <span class="edit-mini-pill warm">RGB / R / G / B Curves</span>
               <span class="edit-mini-pill warm">3-Way Color Wheels</span>
@@ -416,8 +420,8 @@
             <div class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
             </div>
-            <h3>Sky &amp; Clouds Enhancer</h3>
-            <p>5 optical moods (<strong>Day</strong>, <strong>Drama</strong>, <strong>Sunset</strong>, <strong>Sunrise</strong>, <strong>Evening</strong>) with auto horizon detection, 2-scale cloud sculpting, and zero-halo masking.</p>
+            <h3 data-i18n="features.f3.title">Sky &amp; Clouds Enhancer</h3>
+            <p data-i18n-html="features.f3.desc">5 optical moods (<strong>Day</strong>, <strong>Drama</strong>, <strong>Sunset</strong>, <strong>Sunrise</strong>, <strong>Evening</strong>) with auto horizon detection, 2-scale cloud sculpting, and zero-halo masking.</p>
             <div class="feature-tag">Str · Cld · Hrz 15–92%</div>
           </article>
 
@@ -425,8 +429,8 @@
             <div class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14.5 4.5 5 5-9.5 9.5H5v-5l9.5-9.5Z"/><path d="M12 7l5 5"/></svg>
             </div>
-            <h3>Spot Healing Brush</h3>
-            <p>Remove sensor dust, blemishes, or tiny distractions with non-destructive healing stamps that you can adjust or undo anytime.</p>
+            <h3 data-i18n="features.f4.title">Spot Healing Brush</h3>
+            <p data-i18n="features.f4.desc">Remove sensor dust, blemishes, or tiny distractions with non-destructive healing stamps that you can adjust or undo anytime.</p>
             <div class="feature-tag">Non-destructive Stamps</div>
           </article>
 
@@ -434,8 +438,8 @@
             <div class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="5"/><path d="M3 12h18"/></svg>
             </div>
-            <h3>Linear (ND) &amp; Radial Masks</h3>
-            <p>Selective local adjustments with 2-finger rotate &amp; pinch gestures, mask inversion, and guide toggling — plus WB eyedropper.</p>
+            <h3 data-i18n="features.f5.title">Linear (ND) &amp; Radial Masks</h3>
+            <p data-i18n="features.f5.desc">Selective local adjustments with 2-finger rotate &amp; pinch gestures, mask inversion, and guide toggling — plus WB eyedropper.</p>
             <div class="feature-tag">Gradient · Radial · Invert</div>
           </article>
 
@@ -443,16 +447,16 @@
             <div class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
             </div>
-            <h3>Analog &amp; Precision Framing</h3>
-            <p><strong>Halation Glow</strong>, organic <strong>Film Grain</strong>, <strong>Clarity</strong>, <strong>Dehaze</strong>, Crop, Rotate 90°, Horizon Straighten ±25°, and Before / After split.</p>
+            <h3 data-i18n="features.f6.title">Analog &amp; Precision Framing</h3>
+            <p data-i18n-html="features.f6.desc"><strong>Halation Glow</strong>, organic <strong>Film Grain</strong>, <strong>Clarity</strong>, <strong>Dehaze</strong>, Crop, Rotate 90°, Horizon Straighten ±25°, and Before / After split.</p>
             <div class="feature-tag">Halation · Straighten ±25°</div>
           </article>
         </div>
 
         <div class="looks-strip-card reveal">
           <div class="looks-strip-head">
-            <h3>12 Color &amp; B&amp;W Film Looks with Opacity Control</h3>
-            <p>One-tap film emulations tuned to stack cleanly on top of Neural AI enhancement, Sky Enhancer, and local adjustments.</p>
+            <h3 data-i18n="features.looks.title">12 Color &amp; B&amp;W Film Looks with Opacity Control</h3>
+            <p data-i18n="features.looks.desc">One-tap film emulations tuned to stack cleanly on top of Neural AI enhancement, Sky Enhancer, and local adjustments.</p>
           </div>
           <div class="editing-pill-row" aria-label="Included film looks">
             <span class="edit-mini-pill warm">Warm Film</span>
@@ -476,9 +480,9 @@
     <section id="studio" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">Interactive Frame Studio</div>
-          <h2>28 backdrops, 23 real stickers &amp; 8 fonts — preview live</h2>
-          <p>Test our actual app backdrops (including <strong>Travel Map</strong>, <strong>Marble</strong>, <strong>Reef Dive</strong>, <strong>Fluid Art</strong> &amp; <strong>Aurora</strong>), toggle real transparent cutout stickers, and preview all 8 bundled caption fonts.</p>
+          <div class="section-kicker" data-i18n="studio.kicker">Interactive Frame Studio</div>
+          <h2 data-i18n="studio.title">33 backdrops, 23 real stickers &amp; 8 fonts — preview live</h2>
+          <p data-i18n-html="studio.desc">Test our actual app backdrops (including <strong>Travel Map</strong>, <strong>Marble</strong>, <strong>Reef Dive</strong>, <strong>Fluid Art</strong> &amp; <strong>Aurora</strong>), toggle real transparent cutout stickers, and preview all 8 bundled caption fonts.</p>
         </div>
 
         <div class="studio-grid reveal">
@@ -511,8 +515,8 @@
           <div class="studio-controls">
             <div class="control-block">
               <div class="control-label">
-                Sample photo
-                <span>4 shots</span>
+                <span data-i18n="studio.samplePhoto">Sample photo</span>
+                <span data-i18n="studio.shotsCount">4 shots</span>
               </div>
               <div class="photo-pick-row" role="group" aria-label="Choose sample photo">
                 <button type="button" class="photo-pick active" data-photo-src="assets/images/edit-landscape.jpg" aria-label="Landscape">
@@ -532,7 +536,7 @@
 
             <div class="control-block">
               <div class="control-label">
-                Frame template (17 in app)
+                <span data-i18n="studio.templateLabel">Frame template (17 in app)</span>
                 <span id="active-tpl-name">Polaroid</span>
               </div>
               <div class="preset-group" role="group" aria-label="Choose frame template">
@@ -547,10 +551,25 @@
 
             <div class="control-block">
               <div class="control-label">
-                Photorealistic backdrops (24 photos · 28 total)
+                <span data-i18n="studio.backdropsLabel">Photorealistic backdrops (29 photos · 33 total)</span>
                 <span id="active-bg-name">Travel Map</span>
               </div>
               <div class="backdrop-grid backdrop-grid-scroll" role="group" aria-label="Choose backdrop surface">
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-milky-way.jpg" data-bg-label="Milky Way">
+                  <img src="assets/images/bg-milky-way.jpg" alt="Milky Way starry sky backdrop"><span>Milky Way</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-fruits-veggies.jpg" data-bg-label="Fruits &amp; Veg">
+                  <img src="assets/images/bg-fruits-veggies.jpg" alt="Colorful fruits and vegetables backdrop"><span>Fruits</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-baby-ducks.jpg" data-bg-label="Duck Blanket">
+                  <img src="assets/images/bg-baby-ducks.jpg" alt="Yellow duckies baby blanket backdrop"><span>Ducks</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-baby-pink.jpg" data-bg-label="Baby Pink">
+                  <img src="assets/images/bg-baby-pink.jpg" alt="Pink baby blanket backdrop"><span>Baby Pink</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-baby-blue-cars.jpg" data-bg-label="Blue Cars">
+                  <img src="assets/images/bg-baby-blue-cars.jpg" alt="Blue toy cars baby blanket backdrop"><span>Blue Cars</span>
+                </button>
                 <button type="button" class="backdrop-swatch active" data-bg-src="assets/images/bg-travel-map.jpg" data-bg-label="Travel Map">
                   <img src="assets/images/bg-travel-map.jpg" alt="Travel map backdrop"><span>Map</span>
                 </button>
@@ -628,86 +647,86 @@
 
             <div class="control-block">
               <div class="control-label">
-                Real cutout stickers (23 draggable in app)
-                <span>Tap to toggle</span>
+                <span data-i18n="studio.stickersLabel">Real cutout stickers (23 draggable in app)</span>
+                <span data-i18n="studio.tapToggle">Tap to toggle</span>
               </div>
               <div class="sticker-chip-grid">
                 <button type="button" class="sticker-chip active" data-sticker="drink">
-                  <img src="assets/images/sticker-drink.png" alt="">Drink
+                  <img src="assets/images/sticker-drink.png" alt=""><span data-i18n="studio.stk.drink">Drink</span>
                 </button>
                 <button type="button" class="sticker-chip" data-sticker="champagne">
-                  <img src="assets/images/sticker-champagne.png" alt="">Champagne
+                  <img src="assets/images/sticker-champagne.png" alt=""><span data-i18n="studio.stk.champagne">Champagne</span>
                 </button>
                 <button type="button" class="sticker-chip active" data-sticker="scallop">
-                  <img src="assets/images/sticker-scallop.png" alt="">Scallop
+                  <img src="assets/images/sticker-scallop.png" alt=""><span data-i18n="studio.stk.scallop">Scallop</span>
                 </button>
                 <button type="button" class="sticker-chip" data-sticker="starfish">
-                  <img src="assets/images/sticker-starfish.png" alt="">Starfish
+                  <img src="assets/images/sticker-starfish.png" alt=""><span data-i18n="studio.stk.starfish">Starfish</span>
                 </button>
                 <button type="button" class="sticker-chip" data-sticker="conch">
-                  <img src="assets/images/sticker-conch.png" alt="">Spiral Shell
+                  <img src="assets/images/sticker-conch.png" alt=""><span data-i18n="studio.stk.conch">Spiral Shell</span>
                 </button>
               </div>
             </div>
 
             <div class="control-block">
               <label class="control-label" for="studio-caption-input">
-                Your caption
-                <span>Works on all templates</span>
+                <span data-i18n="studio.captionLabel">Your caption</span>
+                <span data-i18n="studio.captionMeta">Works on all templates</span>
               </label>
-              <input id="studio-caption-input" class="caption-input" type="text" maxlength="44" value="Summer Escape ’26" placeholder="Type a custom caption below the photo...">
+              <input id="studio-caption-input" class="caption-input" type="text" maxlength="44" value="Summer Escape ’26" data-i18n-placeholder="studio.captionPlaceholder" placeholder="Type a custom caption below the photo...">
             </div>
 
             <div class="control-block">
               <div class="control-label">
-                Caption font (8 bundled)
+                <span data-i18n="studio.fontLabel">Caption font (8 bundled)</span>
                 <span id="active-font-name">Caveat</span>
               </div>
               <div class="font-grid" role="group" aria-label="Choose caption font">
                 <button type="button" class="font-btn active" data-font-family="'Caveat', cursive" data-font-size="1.55rem" data-font-label="Caveat">
                   <span class="font-btn-sample" style="font-family: 'Caveat', cursive;">Caveat</span>
-                  <span class="font-btn-meta">Handwritten</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.hand">Handwritten</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'Dancing Script', cursive" data-font-size="1.45rem" data-font-label="Dancing Script">
                   <span class="font-btn-sample" style="font-family: 'Dancing Script', cursive;">Dancing Script</span>
-                  <span class="font-btn-meta">Handwritten</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.hand">Handwritten</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'Patrick Hand', cursive" data-font-size="1.32rem" data-font-label="Patrick Hand">
                   <span class="font-btn-sample" style="font-family: 'Patrick Hand', cursive;">Patrick Hand</span>
-                  <span class="font-btn-meta">Handwritten</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.hand">Handwritten</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'JetBrains Mono', monospace" data-font-size="1.0rem" data-font-label="JetBrains Mono">
                   <span class="font-btn-sample" style="font-family: 'JetBrains Mono', monospace; font-size: 0.96rem;">JetBrains Mono</span>
-                  <span class="font-btn-meta">Typewriter</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.type">Typewriter</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'Special Elite', monospace" data-font-size="1.15rem" data-font-label="Special Elite">
                   <span class="font-btn-sample" style="font-family: 'Special Elite', monospace; font-size: 1.02rem;">Special Elite</span>
-                  <span class="font-btn-meta">Typewriter</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.type">Typewriter</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'Courier Prime', monospace" data-font-size="1.1rem" data-font-label="Courier Prime">
                   <span class="font-btn-sample" style="font-family: 'Courier Prime', monospace; font-size: 1.02rem;">Courier Prime</span>
-                  <span class="font-btn-meta">Typewriter</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.type">Typewriter</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'Playfair Display', serif" data-font-size="1.28rem" data-font-label="Playfair Display">
                   <span class="font-btn-sample" style="font-family: 'Playfair Display', serif; font-size: 1.08rem;">Playfair Display</span>
-                  <span class="font-btn-meta">Display</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.disp">Display</span>
                 </button>
                 <button type="button" class="font-btn" data-font-family="'Lobster', cursive" data-font-size="1.35rem" data-font-label="Lobster">
                   <span class="font-btn-sample" style="font-family: 'Lobster', cursive;">Lobster</span>
-                  <span class="font-btn-meta">Display</span>
+                  <span class="font-btn-meta" data-i18n="studio.font.disp">Display</span>
                 </button>
               </div>
             </div>
 
             <div class="control-block">
               <div class="control-label">
-                Light effects &amp; tape
-                <span>Optional</span>
+                <span data-i18n="studio.fxLabel">Light effects &amp; tape</span>
+                <span data-i18n="studio.fxOptional">Optional</span>
               </div>
               <div class="preset-group">
-                <button type="button" class="chip" data-fx="tape">Washi Tape</button>
-                <button type="button" class="chip" data-fx="leak">Light Leak</button>
-                <button type="button" class="chip" data-fx="bokeh">Golden Bokeh</button>
+                <button type="button" class="chip" data-fx="tape" data-i18n="studio.fx.tape">Washi Tape</button>
+                <button type="button" class="chip" data-fx="leak" data-i18n="studio.fx.leak">Light Leak</button>
+                <button type="button" class="chip" data-fx="bokeh" data-i18n="studio.fx.bokeh">Golden Bokeh</button>
               </div>
             </div>
           </div>
@@ -719,9 +738,9 @@
     <section id="collages" class="section">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">Carousels &amp; Collages</div>
-          <h2>Up to 5 unique photos in one seamless carousel</h2>
-          <p>Build <strong>Single (1×)</strong>, <strong>2-Slide (3 frames)</strong>, or <strong>3-Slide (5 frames)</strong> story carousels with independent photo pickers per slot, full-screen preview mode, and pinch/rotate sticker placement.</p>
+          <div class="section-kicker" data-i18n="collages.kicker">Carousels &amp; Collages</div>
+          <h2 data-i18n="collages.title">Up to 5 unique photos in one seamless carousel</h2>
+          <p data-i18n-html="collages.desc">Build <strong>Single (1×)</strong>, <strong>2-Slide (3 frames)</strong>, or <strong>3-Slide (5 frames)</strong> story carousels with independent photo pickers per slot, full-screen preview mode, and pinch/rotate sticker placement.</p>
         </div>
 
         <div class="collage-grid reveal">
@@ -733,8 +752,8 @@
                 <div class="mini-slot"><img src="assets/images/bg-beach-wave.jpg" alt=""></div>
               </div>
             </div>
-            <h3>2- &amp; 3-Slide Carousels</h3>
-            <p>Fill every frame slot with its own distinct photo via Android Photo Picker — up to 5 photos stitched cleanly across swipeable slides.</p>
+            <h3 data-i18n="collages.c1.title">2- &amp; 3-Slide Carousels</h3>
+            <p data-i18n="collages.c1.desc">Fill every frame slot with its own distinct photo via Android Photo Picker — up to 5 photos stitched cleanly across swipeable slides.</p>
           </article>
 
           <article class="collage-card">
@@ -746,8 +765,8 @@
                 <div class="mini-slot"><img src="assets/images/bg-wildflowers.jpg" alt=""></div>
               </div>
             </div>
-            <h3>Triptych 3× &amp; 4-Shot Grid</h3>
-            <p>Asymmetric editorial layouts paired with Travel Map, Fluid Art, Aurora, Terracotta, Cake, Plush Fur, or Asphalt backdrops.</p>
+            <h3 data-i18n="collages.c2.title">Triptych 3× &amp; 4-Shot Grid</h3>
+            <p data-i18n="collages.c2.desc">Asymmetric editorial layouts paired with Travel Map, Fluid Art, Aurora, Terracotta, Cake, Plush Fur, or Asphalt backdrops.</p>
           </article>
 
           <article class="collage-card">
@@ -760,8 +779,8 @@
                 <div class="mini-slot"><img src="assets/images/sample-photo.jpg" alt=""></div>
               </div>
             </div>
-            <h3>Photo Booth 4× &amp; Contact Sheet</h3>
-            <p>Classic four-frame strip and 35 mm film contact sheet with custom fonts, wax seals, barcode tags, and photorealistic cutouts.</p>
+            <h3 data-i18n="collages.c3.title">Photo Booth 4× &amp; Contact Sheet</h3>
+            <p data-i18n="collages.c3.desc">Classic four-frame strip and 35 mm film contact sheet with custom fonts, wax seals, barcode tags, and photorealistic cutouts.</p>
           </article>
         </div>
       </div>
@@ -771,16 +790,16 @@
     <section id="privacy" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">Zero-Compromise Privacy</div>
-          <h2>Your photos never leave your device</h2>
-          <p>Verifiable straight from the source code and Android manifest — free, open-source, zero servers, zero trackers, zero ads.</p>
+          <div class="section-kicker" data-i18n="privacy.kicker">Zero-Compromise Privacy</div>
+          <h2 data-i18n="privacy.title">Your photos never leave your device</h2>
+          <p data-i18n="privacy.desc">Verifiable straight from the source code and Android manifest — free, open-source, zero servers, zero trackers, zero ads.</p>
         </div>
 
         <ul class="check-list reveal">
-          <li><span class="check-dot" aria-hidden="true">✓</span> No <code>INTERNET</code> permission in AndroidManifest</li>
-          <li><span class="check-dot" aria-hidden="true">✓</span> System Android Photo Picker (up to 5 photos) — no broad storage access</li>
-          <li><span class="check-dot" aria-hidden="true">✓</span> 100% local LiteRT, ML Kit, Sky Enhancer, EXIF &amp; MediaStore save</li>
-          <li><span class="check-dot" aria-hidden="true">✓</span> Open-source Kotlin &amp; Jetpack Compose codebase (MIT License)</li>
+          <li data-i18n-html="privacy.li1"><span class="check-dot" aria-hidden="true">✓</span> No <code>INTERNET</code> permission in AndroidManifest</li>
+          <li data-i18n-html="privacy.li2"><span class="check-dot" aria-hidden="true">✓</span> System Android Photo Picker (up to 5 photos) — no broad storage access</li>
+          <li data-i18n-html="privacy.li3"><span class="check-dot" aria-hidden="true">✓</span> 100% local LiteRT, ML Kit, Sky Enhancer, EXIF &amp; MediaStore save</li>
+          <li data-i18n-html="privacy.li4"><span class="check-dot" aria-hidden="true">✓</span> Open-source Kotlin &amp; Jetpack Compose codebase (MIT License)</li>
         </ul>
       </div>
     </section>
@@ -793,33 +812,33 @@
             <div class="download-brand-row">
               <img src="assets/images/app-icon.png" alt="PhotoEnhancer AI icon">
               <div>
-                <span class="download-version">v1.0 · Free Forever · Android 7.0+ (SDK 24–36)</span>
+                <span class="download-version" data-i18n="download.version">v1.0 · Free Forever · Android 7.0+ (SDK 24–36)</span>
                 <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.08rem;">PhotoEnhancer AI</div>
               </div>
             </div>
-            <h2>Get pro AI editing — without paying a cent</h2>
-            <p>Download the APK from GitHub Releases or build it from source in one command. No accounts, no subscriptions, no ads — ever.</p>
+            <h2 data-i18n="download.title">Get pro AI editing — without paying a cent</h2>
+            <p data-i18n="download.desc">Download the APK from GitHub Releases or build it from source in one command. No accounts, no subscriptions, no ads — ever.</p>
             <div style="display: flex; flex-wrap: wrap; gap: 12px;">
               <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/download/v1.0.0/PhotoEnhancerAI-v1.0.0.apk" class="btn btn-primary btn-lg" download="PhotoEnhancerAI-v1.0.0.apk">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                   <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
                 </svg>
-                Download APK v1.0.0
+                <span data-i18n="download.apkBtn">Download APK v1.0.0</span>
               </a>
-              <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases" class="btn btn-ghost btn-lg">All Releases</a>
-              <a href="privacy.html" class="btn btn-ghost btn-lg">Privacy Policy</a>
+              <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases" class="btn btn-ghost btn-lg" data-i18n="download.releasesBtn">All Releases</a>
+              <a href="privacy.html" class="btn btn-ghost btn-lg" data-i18n="download.privacyBtn">Privacy Policy</a>
             </div>
             <div class="trust-row">
-              <span class="trust-chip"><strong>✓</strong> 100% Free</span>
-              <span class="trust-chip"><strong>✓</strong> Neural AI Offline</span>
-              <span class="trust-chip"><strong>✓</strong> Zero Ads &amp; Watermarks</span>
+              <span class="trust-chip" data-i18n-html="download.chip1"><strong>✓</strong> 100% Free</span>
+              <span class="trust-chip" data-i18n-html="download.chip2"><strong>✓</strong> Neural AI Offline</span>
+              <span class="trust-chip" data-i18n-html="download.chip3"><strong>✓</strong> Zero Ads &amp; Watermarks</span>
             </div>
           </div>
 
           <div class="build-box">
             <div class="build-box-head">
-              <span class="build-box-title">Build from source</span>
-              <button id="copy-build-btn" type="button" class="copy-btn">Copy</button>
+              <span class="build-box-title" data-i18n="download.buildTitle">Build from source</span>
+              <button id="copy-build-btn" type="button" class="copy-btn" data-i18n="download.copy">Copy</button>
             </div>
             <pre class="code-block" id="build-cmd-text"><code><span class="cm"># Clone and build debug APK</span>
 git clone https://github.com/devitamine/PhotoEnhancer-AI.git
@@ -837,34 +856,13 @@ cd PhotoEnhancer-AI
         </div>
       </div>
     </section>
-    <!-- Support / Buy Me a Coffee -->
+    <!-- Support / Crypto Donations -->
     <section id="support" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
-          <div class="section-kicker">Support Independent Development</div>
-          <h2>Buy Me a Coffee — keep it free forever</h2>
-          <p>PhotoEnhancer AI is 100% free with zero ads, zero tracking, and zero cloud costs. If you enjoy it, you can support future updates via Buy Me a Coffee or crypto. <strong>ETH</strong> and <strong>ALGO</strong> addresses also accept <strong>USDC</strong>.</p>
-        </div>
-
-        <div class="support-bmc-bar reveal">
-          <div class="support-bmc-copy">
-            <div class="support-bmc-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-                <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-                <line x1="6" y1="2" x2="6" y2="4"/>
-                <line x1="10" y1="2" x2="10" y2="4"/>
-                <line x1="14" y1="2" x2="14" y2="4"/>
-              </svg>
-            </div>
-            <div>
-              <strong>Buy Me a Coffee</strong>
-              <span id="support-bmc-url-text">https://buymeacoffee.com/your-handle-placeholder</span>
-            </div>
-          </div>
-          <a id="support-bmc-link" href="https://buymeacoffee.com/your-handle-placeholder" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-            Support on Buy Me a Coffee ↗
-          </a>
+          <div class="section-kicker" data-i18n="support.kicker">Support Independent Development</div>
+          <h2 data-i18n="support.title">Support the project — keep it free forever</h2>
+          <p data-i18n-html="support.desc">PhotoEnhancer AI is 100% free with zero ads, zero tracking, and zero cloud costs. If you enjoy it, you can optionally support future updates via crypto below. <strong>ETH</strong> and <strong>ALGO</strong> addresses also accept <strong>USDC</strong>.</p>
         </div>
 
         <div class="wallet-grid reveal" id="support-wallet-grid">
@@ -877,11 +875,11 @@ cd PhotoEnhancer-AI
                   <span class="wallet-network">ETH · EVM / USDC</span>
                 </div>
               </div>
-              <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="eth">Copy</button>
+              <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="eth" data-i18n="download.copy">Copy</button>
             </div>
             <div class="wallet-qr-box" id="qr-eth" aria-label="Ethereum EVM wallet QR code"></div>
             <div class="wallet-address" id="addr-eth">0x9025342E6B56b8B166A2b29E13DdEBEd8113C6d5</div>
-            <div class="wallet-usdc-note">EVM network — also accepts USDC</div>
+            <div class="wallet-usdc-note" data-i18n="support.ethNote">EVM network — also accepts USDC</div>
           </article>
 
           <article class="wallet-card wallet-algo">
@@ -893,16 +891,16 @@ cd PhotoEnhancer-AI
                   <span class="wallet-network">ALGO · Mainnet / USDC</span>
                 </div>
               </div>
-              <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="algo">Copy</button>
+              <button type="button" class="copy-btn wallet-copy-btn" data-copy-wallet="algo" data-i18n="download.copy">Copy</button>
             </div>
             <div class="wallet-qr-box" id="qr-algo" aria-label="Algorand wallet QR code"></div>
             <div class="wallet-address" id="addr-algo">YLBLU2VRN6LVWDIZ6GD5ZVAUG55I275TVIYAXCTKEBHDSPMLYICV7RIGQE</div>
-            <div class="wallet-usdc-note">Algorand network — also accepts USDC (ASA)</div>
+            <div class="wallet-usdc-note" data-i18n="support.algoNote">Algorand network — also accepts USDC (ASA)</div>
           </article>
         </div>
 
-        <p class="support-placeholder-note reveal">
-          ETH (EVM) and Algorand wallet addresses &amp; QR codes are live. Replace <code>buyMeACoffeeUrl</code> in <code>SUPPORT_CONFIG</code> (<code>docs/script.js</code>) once your Buy Me a Coffee link is ready.
+        <p class="support-placeholder-note reveal" data-i18n="support.footerNote">
+          ETH (EVM) and Algorand wallet addresses &amp; QR codes are live and also accept USDC on their respective networks.
         </p>
       </div>
     </section>
@@ -912,29 +910,30 @@ cd PhotoEnhancer-AI
   <div class="mobile-cta-bar" aria-label="Quick download">
     <div class="mobile-cta-info">
       <strong>PhotoEnhancer AI</strong>
-      <span>Free · Neural AI Offline · Zero Ads</span>
+      <span data-i18n="mobile.sub">Free · Neural AI Offline · Zero Ads</span>
     </div>
-    <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/download/v1.0.0/PhotoEnhancerAI-v1.0.0.apk" class="btn btn-primary btn-sm" download="PhotoEnhancerAI-v1.0.0.apk">Free APK</a>
+    <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/download/v1.0.0/PhotoEnhancerAI-v1.0.0.apk" class="btn btn-primary btn-sm" download="PhotoEnhancerAI-v1.0.0.apk" data-i18n="nav.freeApk">Free APK</a>
   </div>
 
   <footer class="site-footer">
     <div class="container footer-inner">
       <div style="display: flex; align-items: center; gap: 10px;">
         <img src="assets/images/app-icon.png" alt="" style="width: 24px; height: 24px; border-radius: 6px;">
-        <span>© 2026 PhotoEnhancer AI · Free &amp; Open Source (MIT)</span>
+        <span data-i18n="footer.copy">© 2026 PhotoEnhancer AI · Free &amp; Open Source (MIT)</span>
       </div>
       <div class="footer-links">
-        <a href="#neural-ai">Neural AI</a>
-        <a href="#sky-enhancer">Sky Enhancer</a>
-        <a href="#studio">Frame Studio</a>
-        <a href="#support">Support</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="mailto:kujawamario@gmail.com">Contact</a>
+        <a href="#neural-ai" data-i18n="nav.neural">Neural AI</a>
+        <a href="#sky-enhancer" data-i18n="nav.sky">Sky Enhancer</a>
+        <a href="#studio" data-i18n="nav.studio">Frame Studio</a>
+        <a href="#support" data-i18n="nav.support">Support</a>
+        <a href="privacy.html" data-i18n="download.privacyBtn">Privacy Policy</a>
+        <a href="mailto:kujawamario@gmail.com" data-i18n="footer.contact">Contact</a>
       </div>
     </div>
   </footer>
 
   <script src="qr.js"></script>
+  <script src="i18n.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

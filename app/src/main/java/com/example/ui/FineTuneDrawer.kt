@@ -96,53 +96,61 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class FineTuneGroup(
-    val label: String,
+    val labelEn: String,
+    val labelPl: String,
     val icon: ImageVector,
 ) {
-    PORTRAIT("Portrait", Icons.Rounded.Portrait),
-    LIGHT("Light", Icons.Rounded.Brightness6),
-    COLOR("Color", Icons.Rounded.Palette),
-    DETAIL("Detail", Icons.Rounded.Details),
+    PORTRAIT("Portrait", "Portret", Icons.Rounded.Portrait),
+    LIGHT("Light", "Światło", Icons.Rounded.Brightness6),
+    COLOR("Color", "Kolor", Icons.Rounded.Palette),
+    DETAIL("Detail", "Detale", Icons.Rounded.Details),
+    ;
+    val label: String get() = tr(labelEn, labelPl)
 }
 
 private enum class FineTuneTool(
     val group: FineTuneGroup,
-    val shortLabel: String,
-    val fullLabel: String,
+    val shortLabelEn: String,
+    val shortLabelPl: String,
+    val fullLabelEn: String,
+    val fullLabelPl: String,
     val icon: ImageVector,
 ) {
-    PORTRAIT_STYLE(FineTuneGroup.PORTRAIT, "Style", "Portrait Style", Icons.Rounded.Portrait),
-    SKIN(FineTuneGroup.PORTRAIT, "Skin", "Skin Smoothing", Icons.Rounded.Face),
-    DODGE_BURN(FineTuneGroup.PORTRAIT, "3D Sculpt", "3D Dodge & Burn", Icons.Rounded.Contrast),
-    DESHINE(FineTuneGroup.PORTRAIT, "Matte", "De-Shine Matte", Icons.Rounded.AutoFixHigh),
-    PORTRAIT_EYE(FineTuneGroup.PORTRAIT, "Eyes", "Eye Brighten", Icons.Rounded.Visibility),
-    LIPS_TEETH(FineTuneGroup.PORTRAIT, "Lips/Teeth", "Lips & Teeth", Icons.Rounded.AutoAwesome),
-    PORTRAIT_BOKEH(FineTuneGroup.PORTRAIT, "Bokeh", "Background Bokeh (f/1.4)", Icons.Rounded.BlurOn),
-    PORTRAIT_LENS(FineTuneGroup.PORTRAIT, "Lens", "Focal Length (24–85 mm)", Icons.Rounded.Camera),
+    PORTRAIT_STYLE(FineTuneGroup.PORTRAIT, "Style", "Styl", "Portrait Style", "Styl portretu", Icons.Rounded.Portrait),
+    SKIN(FineTuneGroup.PORTRAIT, "Skin", "Skóra", "Skin Smoothing", "Wygładzanie skóry", Icons.Rounded.Face),
+    DODGE_BURN(FineTuneGroup.PORTRAIT, "3D Sculpt", "Rzeźba 3D", "3D Dodge & Burn", "Rzeźbienie 3D (D&B)", Icons.Rounded.Contrast),
+    DESHINE(FineTuneGroup.PORTRAIT, "Matte", "Mat", "De-Shine Matte", "Redukcja błysku", Icons.Rounded.AutoFixHigh),
+    PORTRAIT_EYE(FineTuneGroup.PORTRAIT, "Eyes", "Oczy", "Eye Brighten", "Rozjaśnienie oczu", Icons.Rounded.Visibility),
+    LIPS_TEETH(FineTuneGroup.PORTRAIT, "Lips/Teeth", "Usta/Zęby", "Lips & Teeth", "Usta i zęby", Icons.Rounded.AutoAwesome),
+    PORTRAIT_BOKEH(FineTuneGroup.PORTRAIT, "Bokeh", "Bokeh", "Background Bokeh (f/1.4)", "Rozmycie tła (f/1.4)", Icons.Rounded.BlurOn),
+    PORTRAIT_LENS(FineTuneGroup.PORTRAIT, "Lens", "Obiektyw", "Focal Length (24–85 mm)", "Ogniskowa (24–85 mm)", Icons.Rounded.Camera),
 
-    MIX(FineTuneGroup.LIGHT, "Strength", "Enhancement Strength", Icons.Rounded.Tune),
-    NEURAL_HDR(FineTuneGroup.LIGHT, "Neural HDR", "Neural HDR (Zero-DCE)", Icons.Rounded.HdrOn),
-    RELIGHT(FineTuneGroup.LIGHT, "Relight", "Subject Relight", Icons.Rounded.WbSunny),
-    HIGHLIGHTS(FineTuneGroup.LIGHT, "Highlights", "Highlights", Icons.Rounded.WbTwilight),
-    SHADOWS(FineTuneGroup.LIGHT, "Shadows", "Shadows", Icons.Rounded.Brightness6),
-    BLACKS(FineTuneGroup.LIGHT, "Blacks", "Black Level", Icons.Rounded.Contrast),
-    LOCAL_MASK(FineTuneGroup.LIGHT, "Masks", "Linear & Radial Masks", Icons.Rounded.Gradient),
+    MIX(FineTuneGroup.LIGHT, "Strength", "Moc", "Enhancement Strength", "Siła ulepszenia", Icons.Rounded.Tune),
+    NEURAL_HDR(FineTuneGroup.LIGHT, "Neural HDR", "Neural HDR", "Neural HDR (Zero-DCE)", "Neural HDR (Zero-DCE)", Icons.Rounded.HdrOn),
+    RELIGHT(FineTuneGroup.LIGHT, "Relight", "Doświetl.", "Subject Relight", "Doświetlenie motywu", Icons.Rounded.WbSunny),
+    HIGHLIGHTS(FineTuneGroup.LIGHT, "Highlights", "Światła", "Highlights", "Jasne partie", Icons.Rounded.WbTwilight),
+    SHADOWS(FineTuneGroup.LIGHT, "Shadows", "Cienie", "Shadows", "Cienie", Icons.Rounded.Brightness6),
+    BLACKS(FineTuneGroup.LIGHT, "Blacks", "Czerń", "Black Level", "Poziom czerni", Icons.Rounded.Contrast),
+    LOCAL_MASK(FineTuneGroup.LIGHT, "Masks", "Maski", "Linear & Radial Masks", "Maski liniowe i radialne", Icons.Rounded.Gradient),
 
-    TEMP(FineTuneGroup.COLOR, "Temp", "Color Temperature", Icons.Rounded.Thermostat),
-    TINT(FineTuneGroup.COLOR, "Tint", "Tint (Green ↔ Magenta)", Icons.Rounded.Tonality),
-    SAT(FineTuneGroup.COLOR, "Saturation", "Color Saturation", Icons.Rounded.Palette),
-    HSL(FineTuneGroup.COLOR, "HSL", "HSL Color Mixer", Icons.Rounded.Tune),
-    GRADING(FineTuneGroup.COLOR, "Grading", "Color Grading (3-Way)", Icons.Rounded.LensBlur),
-    CURVES(FineTuneGroup.COLOR, "Curves", "RGB Tone Curve", Icons.Rounded.ShowChart),
+    TEMP(FineTuneGroup.COLOR, "Temp", "Temp.", "Color Temperature", "Temperatura barwowa", Icons.Rounded.Thermostat),
+    TINT(FineTuneGroup.COLOR, "Tint", "Odcień", "Tint (Green ↔ Magenta)", "Odcień (Zieleń ↔ Magenta)", Icons.Rounded.Tonality),
+    SAT(FineTuneGroup.COLOR, "Saturation", "Nasyc.", "Color Saturation", "Nasycenie kolorów", Icons.Rounded.Palette),
+    HSL(FineTuneGroup.COLOR, "HSL", "HSL", "HSL Color Mixer", "Mikser kolorów HSL", Icons.Rounded.Tune),
+    GRADING(FineTuneGroup.COLOR, "Grading", "Grading", "Color Grading (3-Way)", "Gradacja kolorów (3-way)", Icons.Rounded.LensBlur),
+    CURVES(FineTuneGroup.COLOR, "Curves", "Krzywe", "RGB Tone Curve", "Krzywa tonalna RGB", Icons.Rounded.ShowChart),
 
-    CLARITY(FineTuneGroup.DETAIL, "Clarity", "Micro-Contrast", Icons.Rounded.AutoFixHigh),
-    DEHAZE(FineTuneGroup.DETAIL, "Dehaze", "Haze Removal", Icons.Rounded.Landscape),
-    SKY(FineTuneGroup.DETAIL, "Sky", "Sky & Clouds", Icons.Rounded.WbTwilight),
-    SHARP(FineTuneGroup.DETAIL, "Sharpness", "Detail Sharpness", Icons.Rounded.Details),
-    SPOT_HEAL(FineTuneGroup.DETAIL, "Heal", "Spot Healing Brush", Icons.Rounded.Healing),
-    VIGNETTE(FineTuneGroup.DETAIL, "Vignette", "Optical Vignette", Icons.Rounded.LensBlur),
-    GRAIN(FineTuneGroup.DETAIL, "Grain", "Analog Film Grain", Icons.Rounded.Grain),
-    HALATION(FineTuneGroup.DETAIL, "Halation", "Film Halation Glow", Icons.Rounded.WbSunny),
+    CLARITY(FineTuneGroup.DETAIL, "Clarity", "Przejrz.", "Micro-Contrast", "Mikrokontrast", Icons.Rounded.AutoFixHigh),
+    DEHAZE(FineTuneGroup.DETAIL, "Dehaze", "Usuń mgłę", "Haze Removal", "Usuwanie zamglenia", Icons.Rounded.Landscape),
+    SKY(FineTuneGroup.DETAIL, "Sky", "Niebo", "Sky & Clouds", "Niebo i chmury", Icons.Rounded.WbTwilight),
+    SHARP(FineTuneGroup.DETAIL, "Sharpness", "Ostrość", "Detail Sharpness", "Ostrość detali", Icons.Rounded.Details),
+    SPOT_HEAL(FineTuneGroup.DETAIL, "Heal", "Retusz", "Spot Healing Brush", "Pędzel korygujący", Icons.Rounded.Healing),
+    VIGNETTE(FineTuneGroup.DETAIL, "Vignette", "Winieta", "Optical Vignette", "Winieta optyczna", Icons.Rounded.LensBlur),
+    GRAIN(FineTuneGroup.DETAIL, "Grain", "Ziarno", "Analog Film Grain", "Ziarno filmowe", Icons.Rounded.Grain),
+    HALATION(FineTuneGroup.DETAIL, "Halation", "Halacja", "Film Halation Glow", "Poświata filmowa (Halacja)", Icons.Rounded.WbSunny),
+    ;
+    val shortLabel: String get() = tr(shortLabelEn, shortLabelPl)
+    val fullLabel: String get() = tr(fullLabelEn, fullLabelPl)
 }
 
 @Composable
@@ -331,10 +339,10 @@ fun FineTuneDrawer(
         FineTuneTool.PORTRAIT_STYLE -> {
             activeValue = 0f
             activeRange = 0f..1f
-            activeValueLabel = uiState.portraitStyle.label
+            activeValueLabel = uiState.portraitStyle.localizedLabel()
             activeIsModified = uiState.portraitStyle != PortraitStyle.NATURAL
             activeAccentColor = MaterialTheme.colorScheme.tertiary
-            activeResetDescription = "Reset portrait style"
+            activeResetDescription = tr("Reset portrait style", "Resetuj styl portretu")
             activeResetTestTag = "reset_portrait_style_button"
             activeSliderTestTag = "drawer_portrait_style_strip"
             onActiveChange = {}
@@ -625,10 +633,13 @@ fun FineTuneDrawer(
             }
             activeValue = compVal
             activeRange = -1f..1f
-            activeValueLabel = "${selectedHslChannel.fullLabel}: ${signedPctLabel(compVal)}"
+            activeValueLabel = "${selectedHslChannel.localizedFullLabel()}: ${signedPctLabel(compVal)}"
             activeIsModified = adj.isModified || uiState.isHslModified
             activeAccentColor = selectedHslChannel.swatchColor
-            activeResetDescription = "Reset ${selectedHslChannel.fullLabel} channel or entire HSL mixer"
+            activeResetDescription = tr(
+                en = "Reset ${selectedHslChannel.localizedFullLabel()} channel or entire HSL mixer",
+                pl = "Resetuj kanał ${selectedHslChannel.localizedFullLabel()} lub cały mikser HSL",
+            )
             activeResetTestTag = "reset_hsl_button"
             activeSliderTestTag = "hsl_slider"
             onActiveChange = { v ->
@@ -1054,7 +1065,7 @@ fun FineTuneDrawer(
                                     .testTag("sky_param_${param.name.lowercase()}"),
                             ) {
                                 Text(
-                                    text = param.shortLabel,
+                                    text = param.localizedShortLabel(),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isParamSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isParamSelected) Color.White else Color.White.copy(alpha = 0.78f),
@@ -1101,7 +1112,11 @@ fun FineTuneDrawer(
                         ) {
                             Icon(
                                 imageVector = if (showSkyHorizonLine) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                                contentDescription = if (showSkyHorizonLine) "Hide horizon line" else "Show horizon line",
+                                contentDescription = if (showSkyHorizonLine) {
+                                    tr("Hide horizon line", "Ukryj linię horyzontu")
+                                } else {
+                                    tr("Show horizon line", "Pokaż linię horyzontu")
+                                },
                                 tint = if (showSkyHorizonLine) Color.White else Color.White.copy(alpha = 0.62f),
                                 modifier = Modifier.size(14.dp),
                             )
@@ -1219,7 +1234,7 @@ fun FineTuneDrawer(
                             ) {
                                 Icon(
                                     imageVector = styleIcon,
-                                    contentDescription = style.label,
+                                    contentDescription = style.localizedLabel(),
                                     tint = if (isStyleSelected) {
                                         Color(0xFF101012)
                                     } else {
@@ -1229,7 +1244,7 @@ fun FineTuneDrawer(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = style.label,
+                                    text = style.localizedLabel(),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isStyleSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isStyleSelected) {
@@ -1459,7 +1474,7 @@ fun FineTuneDrawer(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = mood.shortLabel,
+                                    text = mood.localizedShortLabel(),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) Color.White else Color.White.copy(alpha = 0.80f),
@@ -1506,7 +1521,7 @@ fun FineTuneDrawer(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = sky.mood.shortLabel,
+                                text = sky.mood.localizedShortLabel(),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -1515,7 +1530,7 @@ fun FineTuneDrawer(
                             )
                             Icon(
                                 imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = "Change sky mood",
+                                contentDescription = tr("Change sky mood", "Zmień nastrój nieba"),
                                 tint = Color.White.copy(alpha = 0.85f),
                                 modifier = Modifier.size(16.dp),
                             )
@@ -1635,7 +1650,7 @@ fun FineTuneDrawer(
                                     .testTag("hsl_component_${comp.name.lowercase()}"),
                             ) {
                                 Text(
-                                    text = comp.label,
+                                    text = comp.localizedLabel(),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isCompSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isCompSelected) Color.White else Color.White.copy(alpha = 0.80f),

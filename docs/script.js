@@ -88,14 +88,26 @@
   const skyHorizonLine = document.getElementById('sky-horizon-line');
   const skyHorizonToggle = document.getElementById('sky-horizon-toggle');
 
+  const tr = (en, pl) => (window.PhotoEnhancerI18n ? window.PhotoEnhancerI18n.t(en, pl) : en);
+
+  const skyMoodLabelsPl = {
+    off: 'Wył. · Oryginał',
+    day: 'Dzień · Błękit polaryzacyjny',
+    drama: 'Dramat · Burzowe chmury',
+    sunset: 'Zachód · Złoty horyzont',
+    sunrise: 'Wschód · Pastelowy świt',
+    evening: 'Wieczór · Niebieska godzina',
+  };
+
   const updateSkyDemo = () => {
     const cfg = skyMoods[activeSkyMood] || skyMoods.off;
     const strPct = skyStrength ? Number(skyStrength.value) : 68;
     const hrzPct = skyHorizon ? Number(skyHorizon.value) : 66;
+    const moodLabel = tr(cfg.label, skyMoodLabelsPl[activeSkyMood] || cfg.label);
 
     if (skyStrengthVal) skyStrengthVal.textContent = `${strPct}%`;
     if (skyHorizonVal) skyHorizonVal.textContent = `${hrzPct}%`;
-    if (skyBadge) skyBadge.textContent = `Sky: ${cfg.label}`;
+    if (skyBadge) skyBadge.textContent = `${tr('Sky', 'Niebo')}: ${moodLabel}`;
 
     if (skyImg) {
       skyImg.style.filter = activeSkyMood === 'off' ? 'none' : cfg.filter;
@@ -113,13 +125,15 @@
     if (skyHorizonLine) {
       skyHorizonLine.style.top = `${hrzPct}%`;
       const span = skyHorizonLine.querySelector('span');
-      if (span) span.textContent = `Horizon ${hrzPct}%`;
+      if (span) span.textContent = `${tr('Horizon', 'Horyzont')} ${hrzPct}%`;
       skyHorizonLine.classList.toggle('show', showSkyHorizonLine && activeSkyMood !== 'off');
     }
     if (skyHorizonToggle) {
       skyHorizonToggle.classList.toggle('active', showSkyHorizonLine);
       skyHorizonToggle.setAttribute('aria-pressed', String(showSkyHorizonLine));
-      skyHorizonToggle.textContent = showSkyHorizonLine ? 'Horizon line: On' : 'Horizon line: Off';
+      skyHorizonToggle.textContent = showSkyHorizonLine
+        ? tr('Horizon line: On', 'Linia horyzontu: Wł.')
+        : tr('Horizon line: Off', 'Linia horyzontu: Wył.');
     }
 
     document.querySelectorAll('[data-sky-mood]').forEach((btn) => {
@@ -292,9 +306,58 @@
     updateCompare(compareRange.value);
   }
 
+  const examplesPl = {
+    portrait: {
+      title: 'Portret w świetle okna',
+      badge: 'Neural AI · Portret',
+      desc: 'Naturalny odcień skóry, błysk w oku i delikatne ciepło bez efektu plastiku — prowadzone przez kontury twarzy ML Kit.',
+      sliders: ['Temperatura', 'Odcień (Z↔M)', 'Cienie', 'Przejrzystość', 'Poświata halacji'],
+      steps: [
+        'Stuknij pipetę balansu bieli w neutralną ścianę lub filiżankę.',
+        'Ustaw scenę Portret, uruchom Neural AI i podnieś Cienie (+28).',
+        'Dobierz Wygładzanie skóry, Rozjaśnienie oczu, Temp. (+14) i Odcień (+6).',
+      ],
+    },
+    landscape: {
+      title: 'Górskie jezioro — złota godzina',
+      badge: 'Niebo Zachód · Zero-DCE HDR',
+      desc: 'Czyste światła w chmurach i detale w cieniach sosen odzyskane przez Zero-DCE HDR, złote niebo przy grani oraz prosty horyzont.',
+      sliders: ['Niebo (Zachód)', 'Chmury', 'Horyzont (Hory.)', 'Jasne partie', 'Cienie'],
+      steps: [
+        'Otwórz Edycja → Detale → Niebo i wybierz Zachód (horyzont domyślnie 66%).',
+        'Uruchom Neural AI (Zero-DCE HDR) i ściągnij Jasne partie (-32).',
+        'Wyrównaj taflę jeziora narzędziem Prostowanie (±25°).',
+      ],
+    },
+    night: {
+      title: 'Deszczowa ulica nocą',
+      badge: 'Scena Noc · Halacja 35 mm',
+      desc: 'Filmowa poświata halacji wokół latarni i neonów, czyste głębokie cienie dzięki odszumianiu Real-ESRGAN oraz organiczne ziarno.',
+      sliders: ['Poświata halacji', 'Ziarno filmowe', 'Cienie', 'Winieta', 'Temperatura'],
+      steps: [
+        'Wybierz scenę Noc i uruchom Neural AI, aby wyczyścić szum z bruku.',
+        'Podnieś Poświatę halacji (+58) dla miękkiej łuny przy lampach.',
+        'Dodaj Ziarno (+34) i subtelną Winietę (+26) w klimacie Night Neon 800.',
+      ],
+    },
+    vintage: {
+      title: 'Klasyczna klisza ’78',
+      badge: 'Krzywa tonalna · Ciepły film',
+      desc: 'Miękkie złote tony, lekko uniesione czernie na krzywej tonalnej RGB, subtelna halacja i drobne ziarno do ramki Vintage ’78.',
+      sliders: ['Krzywa tonalna', 'Temperatura', 'Ziarno filmowe', 'Winieta', 'Poświata halacji'],
+      steps: [
+        'Zastosuj filtr Ciepły film w zakładce Filtry i dopasuj intensywność.',
+        'Unieś delikatnie punkt czerni w edytorze Krzywej tonalnej RGB.',
+        'Prześlij do Studia ramek, wybierz Vintage ’78 i dodaj taśmę lub pieczęć.',
+      ],
+    },
+  };
+
   const renderRecipe = (key) => {
     const ex = examples[key];
     if (!ex) return;
+    const isPl = window.PhotoEnhancerI18n && window.PhotoEnhancerI18n.getLang() === 'pl';
+    const plEx = isPl ? examplesPl[key] : null;
     currentExampleKey = key;
 
     document.querySelectorAll('[data-example]').forEach((btn) => {
@@ -314,19 +377,19 @@
     if (compareHalation) {
       compareHalation.classList.toggle('on', Boolean(ex.halation));
     }
-    if (recipeTitle) recipeTitle.textContent = ex.title;
-    if (recipeBadge) recipeBadge.textContent = ex.badge;
-    if (recipeDesc) recipeDesc.textContent = ex.desc;
+    if (recipeTitle) recipeTitle.textContent = plEx ? plEx.title : ex.title;
+    if (recipeBadge) recipeBadge.textContent = plEx ? plEx.badge : ex.badge;
+    if (recipeDesc) recipeDesc.textContent = plEx ? plEx.desc : ex.desc;
 
     if (recipeSliders) {
       recipeSliders.replaceChildren();
-      ex.sliders.forEach((s) => {
+      ex.sliders.forEach((s, idx) => {
         const row = document.createElement('div');
         row.className = 'slider-row';
 
         const name = document.createElement('span');
         name.className = 'slider-row-name';
-        name.textContent = s.name;
+        name.textContent = plEx && plEx.sliders[idx] ? plEx.sliders[idx] : s.name;
 
         const track = document.createElement('div');
         track.className = 'slider-track';
@@ -347,7 +410,8 @@
 
     if (recipeSteps) {
       recipeSteps.replaceChildren();
-      ex.steps.forEach((stepText, idx) => {
+      const stepsList = plEx ? plEx.steps : ex.steps;
+      stepsList.forEach((stepText, idx) => {
         const li = document.createElement('li');
         const num = document.createElement('span');
         num.className = 'step-num';
@@ -370,6 +434,11 @@
   });
 
   renderRecipe('portrait');
+
+  window.addEventListener('pe-lang-change', () => {
+    updateSkyDemo();
+    renderRecipe(currentExampleKey);
+  });
 
   // Interactive Creative Frame Studio playground
   const stageBg = document.getElementById('stage-bg-img');
@@ -490,19 +559,16 @@
       const raw = buildCmd.innerText || buildCmd.textContent || '';
       try {
         await navigator.clipboard.writeText(raw.trim());
-        const oldText = copyBtn.textContent;
-        copyBtn.textContent = 'Copied ✓';
-        setTimeout(() => { copyBtn.textContent = oldText; }, 1800);
+        copyBtn.textContent = tr('Copied ✓', 'Skopiowano ✓');
+        setTimeout(() => { copyBtn.textContent = tr('Copy', 'Kopiuj'); }, 1800);
       } catch {
-        copyBtn.textContent = 'Select manually';
+        copyBtn.textContent = tr('Select manually', 'Zaznacz ręcznie');
       }
     });
   }
 
-  // Live crypto donation addresses; replace buyMeACoffeeUrl when ready.
-  // QR codes regenerate automatically from these values.
+  // Live crypto donation addresses (QR codes regenerate automatically from these values).
   const SUPPORT_CONFIG = {
-    buyMeACoffeeUrl: 'https://buymeacoffee.com/your-handle-placeholder',
     wallets: {
       eth: {
         label: 'Ethereum (ETH · EVM / USDC)',
@@ -514,11 +580,6 @@
       },
     },
   };
-
-  const bmcLink = document.getElementById('support-bmc-link');
-  const bmcUrlText = document.getElementById('support-bmc-url-text');
-  if (bmcLink) bmcLink.href = SUPPORT_CONFIG.buyMeACoffeeUrl;
-  if (bmcUrlText) bmcUrlText.textContent = SUPPORT_CONFIG.buyMeACoffeeUrl;
 
   const copyTextSafe = async (text) => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -562,14 +623,14 @@
       if (!wallet) return;
       try {
         await copyTextSafe(wallet.address);
-        btn.textContent = 'Copied ✓';
+        btn.textContent = tr('Copied ✓', 'Skopiowano ✓');
         btn.classList.add('copied');
         setTimeout(() => {
-          btn.textContent = 'Copy';
+          btn.textContent = tr('Copy', 'Kopiuj');
           btn.classList.remove('copied');
         }, 2000);
       } catch {
-        btn.textContent = 'Select address';
+        btn.textContent = tr('Select address', 'Zaznacz adres');
       }
     });
   });

@@ -157,12 +157,14 @@ import com.example.data.SpotHealStamp
 import com.example.data.StudioAction
 import com.example.data.ToneCurveChannel
 import com.example.data.ToneCurveState
+import com.example.ui.AppStrings
 import com.example.ui.CreativeFrameCatalogScreen
 import com.example.ui.CreativeFrameEditorScreen
 import com.example.ui.CropMarqueeOverlay
 import com.example.ui.FineTuneDrawer
 import com.example.ui.HistogramOverlay
 import com.example.ui.InstagramStoryLaunchResult
+import com.example.ui.LanguageTogglePill
 import com.example.ui.LooksDrawer
 import com.example.ui.MaskEditorBar
 import com.example.ui.NeuralThinkingOverlay
@@ -173,9 +175,11 @@ import com.example.ui.ToneCurveBar
 import com.example.ui.StudioHelpOverlay
 import com.example.ui.StudioStartScreen
 import com.example.ui.SupportCoffeeOverlay
+import com.example.ui.localizedLabel
 import com.example.ui.openSavedPhotoInViewer
 import com.example.ui.shareSavedPhoto
 import com.example.ui.shareToInstagramStory
+import com.example.ui.tr
 import com.example.ui.theme.PhotoEnhancerTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,6 +190,7 @@ import kotlin.math.sin
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppStrings.init(this)
         val isRestoringFromSystemState = savedInstanceState != null
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -1565,9 +1570,9 @@ private fun FloatingTopOverlay(
                         else -> MaterialTheme.colorScheme.primary
                     }
                     val badgeLabel = when {
-                        isHoldingBefore -> "Original"
-                        isSplitComparisonEnabled -> "Split ✓"
-                        else -> "Before / After"
+                        isHoldingBefore -> tr("Original", "Oryginał")
+                        isSplitComparisonEnabled -> tr("Split ✓", "Podział ✓")
+                        else -> tr("Before / After", "Przed / Po")
                     }
                     Surface(
                         shape = RoundedCornerShape(50),
@@ -1730,7 +1735,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Re-run AI enhancement") },
+                            text = { Text(tr("Re-run AI enhancement", "Ulepsz ponownie (AI)")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.AutoAwesome,
@@ -1744,7 +1749,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Add Creative Frame (Polaroid)") },
+                            text = { Text(tr("Add Creative Frame (Polaroid)", "Dodaj kreatywną ramkę")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.FilterFrames,
@@ -1758,7 +1763,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Take Photo (Camera)") },
+                            text = { Text(tr("Take Photo (Camera)", "Zrób zdjęcie (Aparat)")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.PhotoCamera,
@@ -1772,7 +1777,13 @@ private fun FloatingTopOverlay(
 
                         DropdownMenuItem(
                             text = {
-                                Text(if (uiState.showHistogram) "Hide RGB histogram" else "Show RGB histogram")
+                                Text(
+                                    if (uiState.showHistogram) {
+                                        tr("Hide RGB histogram", "Ukryj histogram RGB")
+                                    } else {
+                                        tr("Show RGB histogram", "Pokaż histogram RGB")
+                                    }
+                                )
                             },
                             leadingIcon = {
                                 Icon(
@@ -1787,7 +1798,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Fullscreen preview") },
+                            text = { Text(tr("Fullscreen preview", "Podgląd pełnoekranowy")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Fullscreen,
@@ -1802,10 +1813,10 @@ private fun FloatingTopOverlay(
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text("Share saved")
+                                    Text(tr("Share saved", "Udostępnij zapisane"))
                                     if (!uiState.canShareSavedPhoto) {
                                         Text(
-                                            text = "Save photo first",
+                                            text = tr("Save photo first", "Najpierw zapisz zdjęcie"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color.White.copy(alpha = 0.46f),
                                         )
@@ -1829,7 +1840,7 @@ private fun FloatingTopOverlay(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Restore original",
+                                        text = tr("Restore original", "Przywróć oryginał"),
                                         color = MaterialTheme.colorScheme.tertiary,
                                     )
                                 },
@@ -1848,8 +1859,25 @@ private fun FloatingTopOverlay(
 
                         HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
 
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = tr("Language", "Język"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.90f),
+                            )
+                            LanguageTogglePill()
+                        }
+
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+
                         DropdownMenuItem(
-                            text = { Text("Buy Me a Coffee") },
+                            text = { Text(tr("Support", "Wesprzyj")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.LocalCafe,
@@ -1863,7 +1891,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Studio Guide") },
+                            text = { Text(tr("Studio Guide", "Przewodnik")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
@@ -1877,7 +1905,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Open Source Licenses") },
+                            text = { Text(tr("Open Source Licenses", "Licencje Open Source")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Gavel,
@@ -1891,7 +1919,7 @@ private fun FloatingTopOverlay(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Close photo") },
+                            text = { Text(tr("Close photo", "Zamknij zdjęcie")) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
@@ -2219,7 +2247,7 @@ private fun FloatingBottomStudioDock(
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = uiState.scenePreset.label,
+                                text = uiState.scenePreset.localizedLabel(),
                                 style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = contentTint,
@@ -2292,7 +2320,7 @@ private fun FloatingBottomStudioDock(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "Looks",
+                                    text = tr("Looks", "Filtry"),
                                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = contentTint,
@@ -2366,7 +2394,7 @@ private fun FloatingBottomStudioDock(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "Tune",
+                                    text = tr("Tune", "Edycja"),
                                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = contentTint,
@@ -2499,7 +2527,7 @@ private fun FloatingBottomStudioDock(
                                         modifier = Modifier.size(17.dp),
                                     )
                                     Text(
-                                        text = "Save",
+                                        text = tr("Save", "Zapisz"),
                                         style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
                                         color = tertiaryColor,
@@ -2539,7 +2567,7 @@ private fun FloatingBottomStudioDock(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = "Enhance",
+                                text = tr("Enhance", "Ulepsz"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -2588,7 +2616,7 @@ private fun SceneAndEngineDrawer(
                     val isFast = selectedEngine == EnhanceMode.FAST_DSP
                     val isNeural = selectedEngine == EnhanceMode.NEURAL_AI
                     EngineChoicePill(
-                        label = "Fast",
+                        label = tr("Fast", "Szybki"),
                         icon = Icons.Rounded.Bolt,
                         selected = isFast,
                         enabled = enabled,
@@ -2607,7 +2635,10 @@ private fun SceneAndEngineDrawer(
 
                 if (detectedRecommended != null) {
                     Text(
-                        text = "Detected: ${detectedRecommended.label}",
+                        text = tr(
+                            en = "Detected: ${detectedRecommended.localizedLabel()}",
+                            pl = "Wykryto: ${detectedRecommended.localizedLabel()}",
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.62f),
                         maxLines = 1,
@@ -2626,7 +2657,7 @@ private fun SceneAndEngineDrawer(
             ) {
                 ScenePreset.entries.forEach { preset ->
                     val isSelected = selectedPreset == preset
-                    val label = preset.label
+                    val label = preset.localizedLabel()
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = if (isSelected) {

@@ -16,7 +16,11 @@
         <span>PhotoEnhancer <span class="brand-accent">AI</span></span>
       </a>
       <div class="nav-actions">
-        <a href="index.html" class="btn btn-ghost btn-sm">← Back to home</a>
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-lang-btn="pl" aria-pressed="false">PL</button>
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+        </div>
+        <a href="index.html" class="btn btn-ghost btn-sm" data-i18n="nav.backHome">← Back to home</a>
       </div>
     </div>
   </header>
@@ -24,46 +28,47 @@
   <main class="doc-page">
     <div class="container">
       <article class="doc-card">
-        <h1>Privacy Policy</h1>
-        <div class="doc-meta">PhotoEnhancer AI · Updated: December 2026</div>
+        <h1 data-i18n="priv.title">Privacy Policy</h1>
+        <div class="doc-meta" data-i18n="priv.meta">PhotoEnhancer AI · Updated: December 2026</div>
 
-        <p>PhotoEnhancer AI is free and engineered for complete privacy. Every editing operation — Neural AI enhancement, Sky &amp; Clouds processing, RGB Tone Curve, Spot Healing, retouching, color grading, local masks, face &amp; subject detection, and creative frame/carousel rendering — runs exclusively on your Android device.</p>
+        <p data-i18n="priv.intro">PhotoEnhancer AI is free and engineered for complete privacy. Every editing operation — Neural AI enhancement, Sky &amp; Clouds processing, RGB Tone Curve, Spot Healing, retouching, color grading, local masks, face &amp; subject detection, and creative frame/carousel rendering — runs exclusively on your Android device.</p>
 
-        <h2>1. Data Collection &amp; Network Usage</h2>
+        <h2 data-i18n="priv.h1">1. Data Collection &amp; Network Usage</h2>
         <ul>
-          <li>The app is completely free, has no user accounts, and does not require sign-in or subscriptions.</li>
-          <li>No photos, EXIF metadata, edit recipes, or personal data are ever uploaded to external servers.</li>
-          <li>The Android manifest does <strong>not</strong> declare the <code>INTERNET</code> permission — all processing works 100% offline.</li>
-          <li>The app contains zero ads, analytics SDKs, or behavioral trackers.</li>
+          <li data-i18n="priv.s1.li1">The app is completely free, has no user accounts, and does not require sign-in or subscriptions.</li>
+          <li data-i18n="priv.s1.li2">No photos, EXIF metadata, edit recipes, or personal data are ever uploaded to external servers.</li>
+          <li data-i18n-html="priv.s1.li3">The Android manifest does <strong>not</strong> declare the <code>INTERNET</code> permission — all processing works 100% offline.</li>
+          <li data-i18n="priv.s1.li4">The app contains zero ads, analytics SDKs, or behavioral trackers.</li>
         </ul>
 
-        <h2>2. Android Permissions</h2>
+        <h2 data-i18n="priv.h2">2. Android Permissions</h2>
         <ul>
-          <li><strong>Android Photo Picker:</strong> images (including up to 5 photos for multi-photo collages &amp; carousels) are selected through the system picker without requesting broad gallery access permissions (<code>READ_MEDIA_IMAGES</code> / <code>READ_EXTERNAL_STORAGE</code>).</li>
-          <li><strong>Saving to Gallery:</strong> on Android 10 and newer, exports use the scoped <code>MediaStore</code> API. <code>WRITE_EXTERNAL_STORAGE</code> is restricted strictly to legacy devices (Android 9 and lower, <code>maxSdkVersion="28"</code>).</li>
-          <li><strong>FileProvider:</strong> sharing an exported photo to other apps uses a temporary, single-purpose content URI.</li>
+          <li data-i18n-html="priv.s2.li1"><strong>Android Photo Picker:</strong> images (including up to 5 photos for multi-photo collages &amp; carousels) are selected through the system picker without requesting broad gallery access permissions (<code>READ_MEDIA_IMAGES</code> / <code>READ_EXTERNAL_STORAGE</code>).</li>
+          <li data-i18n-html="priv.s2.li2"><strong>Saving to Gallery:</strong> on Android 10 and newer, exports use the scoped <code>MediaStore</code> API. <code>WRITE_EXTERNAL_STORAGE</code> is restricted strictly to legacy devices (Android 9 and lower, <code>maxSdkVersion="28"</code>).</li>
+          <li data-i18n-html="priv.s2.li3"><strong>FileProvider:</strong> sharing an exported photo to other apps uses a temporary, single-purpose content URI.</li>
         </ul>
 
-        <h2>3. On-Device Neural AI &amp; Local Features</h2>
-        <p><strong>Google AI Edge LiteRT</strong> (Real-ESRGAN x4v3 and Zero-DCE HDR models), <strong>Google ML Kit</strong> (Face Detection and Selfie Segmentation), and the custom optical <strong>Sky &amp; Clouds Enhancer</strong> execute entirely in local device memory via XNNPACK CPU. EXIF metadata read from your photo (such as focal length, aperture, shutter speed, and ISO) is used solely to render the optional EXIF Gallery Card and is never transmitted or stored outside the exported image.</p>
+        <h2 data-i18n="priv.h3">3. On-Device Neural AI &amp; Local Features</h2>
+        <p data-i18n-html="priv.s3.p"><strong>Google AI Edge LiteRT</strong> (Real-ESRGAN x4v3 and Zero-DCE HDR models), <strong>Google ML Kit</strong> (Face Detection and Selfie Segmentation), and the custom optical <strong>Sky &amp; Clouds Enhancer</strong> execute entirely in local device memory via XNNPACK CPU. EXIF metadata read from your photo (such as focal length, aperture, shutter speed, and ISO) is used solely to render the optional EXIF Gallery Card and is never transmitted or stored outside the exported image.</p>
 
-        <h2>4. File Storage, Actions &amp; Deletion</h2>
-        <p>Saved edit settings and custom Actions (recipes) stay inside private app storage unless you choose to export them as JSON. PhotoEnhancer AI saves finished images only when you explicitly tap Save; exported files are stored directly in your gallery and can be deleted anytime using your Photos / Gallery app or by uninstalling PhotoEnhancer AI.</p>
+        <h2 data-i18n="priv.h4">4. File Storage, Actions &amp; Deletion</h2>
+        <p data-i18n="priv.s4.p">Saved edit settings and custom Actions (recipes) stay inside private app storage unless you choose to export them as JSON. PhotoEnhancer AI saves finished images only when you explicitly tap Save; exported files are stored directly in your gallery and can be deleted anytime using your Photos / Gallery app or by uninstalling PhotoEnhancer AI.</p>
 
-        <h2>5. Contact</h2>
-        <p>For questions about privacy or the open-source code, contact: <a href="mailto:kujawamario@gmail.com" style="color: var(--amber-bright);">kujawamario@gmail.com</a>.</p>
+        <h2 data-i18n="priv.h5">5. Contact</h2>
+        <p data-i18n-html="priv.s5.p">For questions about privacy or the open-source code, contact: <a href="mailto:kujawamario@gmail.com" style="color: var(--amber-bright);">kujawamario@gmail.com</a>.</p>
       </article>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>© 2026 PhotoEnhancer AI · Free &amp; Open Source (MIT)</span>
+      <span data-i18n="footer.copy">© 2026 PhotoEnhancer AI · Free &amp; Open Source (MIT)</span>
       <div class="footer-links">
-        <a href="index.html">Home</a>
-        <a href="mailto:kujawamario@gmail.com">Contact</a>
+        <a href="index.html" data-i18n="nav.backHome">← Back to home</a>
+        <a href="mailto:kujawamario@gmail.com" data-i18n="footer.contact">Contact</a>
       </div>
     </div>
   </footer>
+  <script src="i18n.js"></script>
 </body>
 </html>
