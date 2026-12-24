@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/latest"><strong>Download Latest APK</strong></a> ·
+    <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/latest/download/PhotoEnhancerAI-latest.apk"><strong>Download Latest APK</strong></a> ·
     <a href="#sky--clouds-enhancer">Sky Enhancer</a> ·
     <a href="#on-device-neural-ai-pipeline">Neural AI</a> ·
     <a href="#creative-frame-studio">Frame Studio</a> ·

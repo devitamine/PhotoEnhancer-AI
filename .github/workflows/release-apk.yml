@@ -90,6 +90,4 @@ jobs:
           name: PhotoEnhancer AI ${{ steps.apk.outputs.tag }}
           generate_release_notes: true
           make_latest: "true"
-          files: |
-            ${{ steps.apk.outputs.file }}
-            release-assets/PhotoEnhancerAI-latest.apk
+          files: release-assets/PhotoEnhancerAI-latest.apk
