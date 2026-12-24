@@ -634,5 +634,68 @@
       }
     });
   });
+
+  // Dynamically wire all APK download buttons to the latest GitHub Release
+  const LATEST_RELEASE_API = 'https://api.github.com/repos/devitamine/PhotoEnhancer-AI/releases/latest';
+  const ALLOWED_DOWNLOAD_PREFIX = 'https://github.com/devitamine/PhotoEnhancer-AI/releases/download/';
+  const downloadApkLinks = document.querySelectorAll('a[data-latest-apk]');
+  const downloadApkLabel = document.getElementById('download-apk-label');
+  const downloadVersionBadge = document.getElementById('download-version-badge');
+  let latestReleaseTag = '';
+
+  const applyLatestReleaseLabels = () => {
+    if (!latestReleaseTag) return;
+    if (downloadApkLabel) {
+      downloadApkLabel.textContent = tr(
+        `Download APK ${latestReleaseTag}`,
+        `Pobierz APK ${latestReleaseTag}`
+      );
+    }
+    if (downloadVersionBadge) {
+      downloadVersionBadge.textContent = tr(
+        `${latestReleaseTag} · Free Forever · Android 7.0+ (SDK 24–36)`,
+        `${latestReleaseTag} · Zawsze za darmo · Android 7.0+ (SDK 24–36)`
+      );
+    }
+  };
+
+  window.addEventListener('pe-lang-change', applyLatestReleaseLabels);
+
+  if (downloadApkLinks.length > 0 && typeof fetch === 'function') {
+    fetch(LATEST_RELEASE_API, {
+      credentials: 'omit',
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((release) => {
+        if (!release || !Array.isArray(release.assets)) return;
+        const apkAssets = release.assets.filter(
+          (a) =>
+            a &&
+            typeof a.name === 'string' &&
+            a.name.toLowerCase().endsWith('.apk') &&
+            typeof a.browser_download_url === 'string' &&
+            a.browser_download_url.startsWith(ALLOWED_DOWNLOAD_PREFIX)
+        );
+        if (apkAssets.length === 0) return;
+
+        // Prefer the versioned APK filename so downloaded files keep their version number
+        const chosenAsset =
+          apkAssets.find((a) => !a.name.toLowerCase().endsWith('-latest.apk')) || apkAssets[0];
+
+        downloadApkLinks.forEach((link) => {
+          link.href = chosenAsset.browser_download_url;
+          link.setAttribute('download', chosenAsset.name);
+        });
+
+        if (typeof release.tag_name === 'string' && release.tag_name.trim()) {
+          latestReleaseTag = release.tag_name.trim();
+          applyLatestReleaseLabels();
+        }
+      })
+      .catch(() => {
+        // Keep static releases/latest fallback link if API is unavailable or rate-limited
+      });
+  }
 })();
 

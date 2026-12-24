@@ -168,10 +168,10 @@
       'privacy.li4': '<span class="check-dot" aria-hidden="true">✓</span> Otwarty kod Kotlin i Jetpack Compose (licencja MIT)',
 
       // Download CTA
-      'download.version': 'v1.0 · Zawsze za darmo · Android 7.0+ (SDK 24–36)',
+      'download.version': 'Zawsze za darmo · Android 7.0+ (SDK 24–36)',
       'download.title': 'Profesjonalna edycja AI — bez płacenia ani grosza',
       'download.desc': 'Pobierz plik APK prosto z GitHub Releases lub zbuduj aplikację ze źródeł jedną komendą. Bez kont, subskrypcji i reklam.',
-      'download.apkBtn': 'Pobierz APK v1.0.0',
+      'download.apkBtn': 'Pobierz najnowsze APK',
       'download.releasesBtn': 'Wszystkie wydania',
       'download.privacyBtn': 'Polityka prywatności',
       'download.chip1': '<strong>✓</strong> 100% za darmo',

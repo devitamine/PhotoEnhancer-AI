@@ -68,10 +68,12 @@ jobs:
           fi
           SAFE_TAG=$(echo "$TAG_NAME" | tr '/ ' '--')
           OUT_FILE="release-assets/PhotoEnhancerAI-${SAFE_TAG}.apk"
+          LATEST_FILE="release-assets/PhotoEnhancerAI-latest.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$OUT_FILE"
+          cp app/build/outputs/apk/debug/app-debug.apk "$LATEST_FILE"
           echo "file=$OUT_FILE" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
-          ls -lh "$OUT_FILE"
+          ls -lh release-assets/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -88,4 +90,6 @@ jobs:
           name: PhotoEnhancer AI ${{ steps.apk.outputs.tag }}
           generate_release_notes: true
           make_latest: "true"
-          files: ${{ steps.apk.outputs.file }}
+          files: |
+            ${{ steps.apk.outputs.file }}
+            release-assets/PhotoEnhancerAI-latest.apk
