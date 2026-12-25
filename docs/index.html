@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PhotoEnhancer AI — Free, 100% Offline Neural AI Photo Editor &amp; Frame Studio</title>
-  <meta name="description" content="Free forever, zero ads, 100% offline Android photo editor with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro tools, RGB Tone Curve, Spot Healing, 33 backdrops, 23 photorealistic stickers, and multi-photo carousels.">
+  <meta name="description" content="Free forever, zero ads, 100% offline Android photo editor with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro tools, RGB Tone Curve, Spot Healing, 38 backdrops, 29 photorealistic stickers, and multi-photo carousels.">
   <meta property="og:title" content="PhotoEnhancer AI — Free Offline Neural AI Photo Editor">
   <meta property="og:description" content="Real on-device Neural AI (Real-ESRGAN x4 + Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro tools &amp; Polaroid/carousel studio. Free forever, zero ads, zero cloud.">
   <meta property="og:image" content="assets/images/edit-landscape.jpg">
@@ -89,7 +89,7 @@
               <div class="stat-label" data-i18n="hero.stat2">pro editing tools</div>
             </div>
             <div class="stat-pill">
-              <div class="stat-value">33 / 23</div>
+              <div class="stat-value">38 / 29</div>
               <div class="stat-label" data-i18n="hero.stat3">backdrops / stickers</div>
             </div>
             <div class="stat-pill">
@@ -481,8 +481,8 @@
       <div class="container">
         <div class="section-head reveal">
           <div class="section-kicker" data-i18n="studio.kicker">Interactive Frame Studio</div>
-          <h2 data-i18n="studio.title">33 backdrops, 23 real stickers &amp; 8 fonts — preview live</h2>
-          <p data-i18n-html="studio.desc">Test our actual app backdrops (including <strong>Travel Map</strong>, <strong>Marble</strong>, <strong>Reef Dive</strong>, <strong>Fluid Art</strong> &amp; <strong>Aurora</strong>), toggle real transparent cutout stickers, and preview all 8 bundled caption fonts.</p>
+          <h2 data-i18n="studio.title">38 backdrops, 29 real stickers &amp; 8 fonts — preview live</h2>
+          <p data-i18n-html="studio.desc">Test our actual app backdrops (including <strong>Fireworks</strong>, <strong>Concert Lights</strong>, <strong>Milky Way</strong>, <strong>Travel Map</strong> &amp; <strong>Marble</strong>), toggle real transparent cutout stickers, and preview all 8 bundled caption fonts.</p>
         </div>
 
         <div class="studio-grid reveal">
@@ -494,6 +494,12 @@
             <!-- Real photorealistic cutout stickers from the Android app -->
             <img id="stk-drink" src="assets/images/sticker-drink.png" alt="" class="studio-sticker-img stk-drink on">
             <img id="stk-champagne" src="assets/images/sticker-champagne.png" alt="" class="studio-sticker-img stk-champagne">
+            <img id="stk-coffee" src="assets/images/sticker-coffee-heart.png" alt="" class="studio-sticker-img stk-coffee">
+            <img id="stk-rose-red" src="assets/images/sticker-rose-red.png" alt="" class="studio-sticker-img stk-rose-red">
+            <img id="stk-rose-blush" src="assets/images/sticker-rose-blush.png" alt="" class="studio-sticker-img stk-rose-blush">
+            <img id="stk-rose-bud" src="assets/images/sticker-rose-bud.png" alt="" class="studio-sticker-img stk-rose-bud">
+            <img id="stk-rose-petals" src="assets/images/sticker-rose-petals.png" alt="" class="studio-sticker-img stk-rose-petals">
+            <img id="stk-rose-petal" src="assets/images/sticker-rose-petal.png" alt="" class="studio-sticker-img stk-rose-petal">
             <img id="stk-scallop" src="assets/images/sticker-scallop.png" alt="" class="studio-sticker-img stk-scallop on">
             <img id="stk-starfish" src="assets/images/sticker-starfish.png" alt="" class="studio-sticker-img stk-starfish">
             <img id="stk-conch" src="assets/images/sticker-conch.png" alt="" class="studio-sticker-img stk-conch">
@@ -551,10 +557,25 @@
 
             <div class="control-block">
               <div class="control-label">
-                <span data-i18n="studio.backdropsLabel">Photorealistic backdrops (29 photos · 33 total)</span>
+                <span data-i18n="studio.backdropsLabel">Photorealistic backdrops (34 photos · 38 total)</span>
                 <span id="active-bg-name">Travel Map</span>
               </div>
               <div class="backdrop-grid backdrop-grid-scroll" role="group" aria-label="Choose backdrop surface">
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-fireworks.jpg" data-bg-label="Fireworks">
+                  <img src="assets/images/bg-fireworks.jpg" alt="Amazing colorful fireworks night sky backdrop"><span>Fireworks</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-concert-lasers.jpg" data-bg-label="Concert Lasers">
+                  <img src="assets/images/bg-concert-lasers.jpg" alt="Epic cyan and magenta concert lasers backdrop"><span>Lasers</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-concert-golden.jpg" data-bg-label="Gold Stage">
+                  <img src="assets/images/bg-concert-golden.jpg" alt="Golden stadium concert spotlights backdrop"><span>Gold Stage</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-concert-purple.jpg" data-bg-label="Purple Arena">
+                  <img src="assets/images/bg-concert-purple.jpg" alt="Purple arena concert stage lights backdrop"><span>Arena</span>
+                </button>
+                <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-concert-pyro.jpg" data-bg-label="Pyro Sparks">
+                  <img src="assets/images/bg-concert-pyro.jpg" alt="Concert pyrotechnic sparks backdrop"><span>Pyro</span>
+                </button>
                 <button type="button" class="backdrop-swatch" data-bg-src="assets/images/bg-milky-way.jpg" data-bg-label="Milky Way">
                   <img src="assets/images/bg-milky-way.jpg" alt="Milky Way starry sky backdrop"><span>Milky Way</span>
                 </button>
@@ -647,15 +668,33 @@
 
             <div class="control-block">
               <div class="control-label">
-                <span data-i18n="studio.stickersLabel">Real cutout stickers (23 draggable in app)</span>
+                <span data-i18n="studio.stickersLabel">Real cutout stickers (29 grouped in app)</span>
                 <span data-i18n="studio.tapToggle">Tap to toggle</span>
               </div>
               <div class="sticker-chip-grid">
+                <button type="button" class="sticker-chip" data-sticker="rose-red">
+                  <img src="assets/images/sticker-rose-red.png" alt=""><span data-i18n="studio.stk.roseRed">Red Rose</span>
+                </button>
+                <button type="button" class="sticker-chip" data-sticker="rose-blush">
+                  <img src="assets/images/sticker-rose-blush.png" alt=""><span data-i18n="studio.stk.roseBlush">Pink Rose</span>
+                </button>
+                <button type="button" class="sticker-chip" data-sticker="rose-bud">
+                  <img src="assets/images/sticker-rose-bud.png" alt=""><span data-i18n="studio.stk.roseBud">Rose Bud</span>
+                </button>
+                <button type="button" class="sticker-chip" data-sticker="rose-petals">
+                  <img src="assets/images/sticker-rose-petals.png" alt=""><span data-i18n="studio.stk.rosePetals">Petals</span>
+                </button>
+                <button type="button" class="sticker-chip" data-sticker="rose-petal">
+                  <img src="assets/images/sticker-rose-petal.png" alt=""><span data-i18n="studio.stk.rosePetal">Single Petal</span>
+                </button>
                 <button type="button" class="sticker-chip active" data-sticker="drink">
                   <img src="assets/images/sticker-drink.png" alt=""><span data-i18n="studio.stk.drink">Drink</span>
                 </button>
                 <button type="button" class="sticker-chip" data-sticker="champagne">
                   <img src="assets/images/sticker-champagne.png" alt=""><span data-i18n="studio.stk.champagne">Champagne</span>
+                </button>
+                <button type="button" class="sticker-chip" data-sticker="coffee">
+                  <img src="assets/images/sticker-coffee-heart.png" alt=""><span data-i18n="studio.stk.coffee">Latte Heart</span>
                 </button>
                 <button type="button" class="sticker-chip active" data-sticker="scallop">
                   <img src="assets/images/sticker-scallop.png" alt=""><span data-i18n="studio.stk.scallop">Scallop</span>

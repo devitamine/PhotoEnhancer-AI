@@ -1,6 +1,9 @@
 package com.example.ui
 
 import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -10,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +74,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -83,6 +88,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,6 +100,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -110,6 +118,7 @@ import com.example.data.FrameCaptionFont
 import com.example.data.FrameCarouselCount
 import com.example.data.FrameCornerAccent
 import com.example.data.FrameCreativeEffect
+import com.example.data.FramePreviewLayers
 import com.example.data.FrameSticker
 import com.example.data.FrameToneFilter
 import kotlinx.coroutines.Dispatchers
@@ -118,9 +127,13 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private enum class FrameEditorTab(val label: String, val icon: ImageVector) {
     TEMPLATE("Frame", Icons.Rounded.FilterFrames),
@@ -153,7 +166,7 @@ fun CreativeFrameEditorScreen(
     val haptic = LocalHapticFeedback.current
 
     var activeTab by rememberSaveable { mutableStateOf(FrameEditorTab.TEMPLATE) }
-    var stageSize by remember { mutableStateOf(IntSize.Zero) }
+    var previewBoxSize by remember { mutableStateOf(IntSize.Zero) }
     var isPhotoGesturing by remember { mutableStateOf(false) }
     var isStickerDragging by remember { mutableStateOf(false) }
     var selectedStickerId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -162,12 +175,27 @@ fun CreativeFrameEditorScreen(
     var showCaptionDialog by remember { mutableStateOf(false) }
     var draftCaption by remember { mutableStateOf("") }
 
-    var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var previewLayers by remember { mutableStateOf<FramePreviewLayers?>(null) }
+
+    // Live GPU-side pan/zoom state: updated at 60/120fps during gestures with ZERO re-rendering!
+    var livePhotoScale by remember { mutableFloatStateOf(config.photoScale) }
+    var livePhotoOffsetX by remember { mutableFloatStateOf(config.photoOffsetX) }
+    var livePhotoOffsetY by remember { mutableFloatStateOf(config.photoOffsetY) }
+
+    LaunchedEffect(config.photoScale, config.photoOffsetX, config.photoOffsetY, isPhotoGesturing) {
+        if (!isPhotoGesturing) {
+            livePhotoScale = config.photoScale
+            livePhotoOffsetX = config.photoOffsetX
+            livePhotoOffsetY = config.photoOffsetY
+        }
+    }
 
     val currentConfig by rememberUpdatedState(config)
     val currentOnConfigChange by rememberUpdatedState(onConfigChange)
     val currentIsStickerDragging by rememberUpdatedState(isStickerDragging)
     val currentIsFullscreen by rememberUpdatedState(isPreviewFullscreen)
+    val currentPreviewLayers by rememberUpdatedState(previewLayers)
+    val currentPreviewBoxSize by rememberUpdatedState(previewBoxSize)
 
     BackHandler(enabled = isPreviewFullscreen) {
         isPreviewFullscreen = false
@@ -194,33 +222,39 @@ fun CreativeFrameEditorScreen(
         label = "frame_editor_dock_alpha",
     )
 
-    // Progressive fast-scrub -> crisp base preview renderer (stickers render live at 120fps in FrameStickerOverlay!)
-    val baseFrameConfig = remember(config) {
-        if (config.stickers.isEmpty()) config else config.copy(stickers = emptyList())
+    // Render static frame layers ONCE per template/backdrop/tone/caption change.
+    // Panning/zooming the photo and dragging stickers NEVER trigger this effect!
+    val staticFrameConfig = remember(config) {
+        config.copy(
+            photoScale = 1f,
+            photoOffsetX = 0f,
+            photoOffsetY = 0f,
+            stickers = emptyList(),
+        )
     }
-    LaunchedEffect(activePhotos, baseFrameConfig) {
-        val fastMode = isPhotoGesturing || isScrubbingCardParam
-        val fastDim = if (fastMode) 720 else 1280
-        val renderedFast = withContext(Dispatchers.Default) {
-            CreativeFrameRenderer.renderFramedBitmap(
+    LaunchedEffect(activePhotos, staticFrameConfig, isScrubbingCardParam) {
+        val fastMode = isScrubbingCardParam
+        val targetDim = if (fastMode) 760 else 1280
+        val rendered = withContext(Dispatchers.Default) {
+            CreativeFrameRenderer.renderPreviewLayers(
                 context = context,
                 photos = activePhotos,
-                config = baseFrameConfig,
-                targetMaxDimension = fastDim,
+                config = staticFrameConfig,
+                targetMaxDimension = targetDim,
             )
         }
-        previewBitmap = renderedFast
+        previewLayers = rendered
         if (fastMode) {
-            delay(90L)
+            delay(110L)
             val crisp = withContext(Dispatchers.Default) {
-                CreativeFrameRenderer.renderFramedBitmap(
+                CreativeFrameRenderer.renderPreviewLayers(
                     context = context,
                     photos = activePhotos,
-                    config = baseFrameConfig,
-                    targetMaxDimension = 1260,
+                    config = staticFrameConfig,
+                    targetMaxDimension = 1280,
                 )
             }
-            previewBitmap = crisp
+            previewLayers = crisp
         }
     }
 
@@ -251,10 +285,19 @@ fun CreativeFrameEditorScreen(
             .testTag("creative_frame_editor_screen"),
     ) {
         // 1. Center Interactive Frame Stage (pan + pinch zoom inner photo + double-tap reset)
+        val overlayPaint = remember {
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        }
+        val mattePaint = remember {
+            Paint().apply { color = android.graphics.Color.rgb(22, 22, 24) }
+        }
+        val clipPathScratch = remember { Path() }
+        val destRectScratch = remember { RectF() }
+        val overlayDstScratch = remember { RectF() }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .onSizeChanged { stageSize = it }
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = {
@@ -268,11 +311,14 @@ fun CreativeFrameEditorScreen(
                                 return@detectTapGestures
                             }
                             val c = currentConfig
-                            if (abs(c.photoScale - 1f) > 0.02f ||
-                                abs(c.photoOffsetX) > 0.01f ||
-                                abs(c.photoOffsetY) > 0.01f
+                            if (abs(livePhotoScale - 1f) > 0.02f ||
+                                abs(livePhotoOffsetX) > 0.01f ||
+                                abs(livePhotoOffsetY) > 0.01f
                             ) {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                livePhotoScale = 1f
+                                livePhotoOffsetX = 0f
+                                livePhotoOffsetY = 0f
                                 currentOnConfigChange(
                                     c.copy(photoScale = 1f, photoOffsetX = 0f, photoOffsetY = 0f)
                                 )
@@ -280,12 +326,14 @@ fun CreativeFrameEditorScreen(
                         }
                     )
                 }
-                .pointerInput(stageSize) {
+                .pointerInput(Unit) {
+                    val touchSlop = viewConfiguration.touchSlop
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         if (down.isConsumed || currentIsStickerDragging || currentIsFullscreen) return@awaitEachGesture
                         var moved = false
                         var twoFinger = false
+                        var cumulativeDrag = Offset.Zero
                         try {
                             while (true) {
                                 val event = awaitPointerEvent()
@@ -294,42 +342,61 @@ fun CreativeFrameEditorScreen(
                                 // Never pan/zoom the photo while a sticker owns the gesture
                                 if (currentIsStickerDragging || pressed.any { it.isConsumed }) break
 
-                                val c = currentConfig
-                                val wF = stageSize.width.toFloat().coerceAtLeast(240f)
-                                val hF = stageSize.height.toFloat().coerceAtLeast(240f)
+                                val layers = currentPreviewLayers ?: continue
+                                val box = currentPreviewBoxSize
+                                val fitScale = if (box.width > 0 && box.height > 0 && layers.width > 0 && layers.height > 0) {
+                                    min(
+                                        box.width.toFloat() / layers.width.toFloat(),
+                                        box.height.toFloat() / layers.height.toFloat(),
+                                    ).coerceAtLeast(0.01f)
+                                } else {
+                                    1f
+                                }
+                                val rad = (-layers.primaryTiltDegrees) * (PI / 180.0)
+                                val cosA = cos(rad).toFloat()
+                                val sinA = sin(rad).toFloat()
+                                val apDenomX = (layers.primaryApertureWidthPx * 0.55f).coerceAtLeast(40f)
+                                val apDenomY = (layers.primaryApertureHeightPx * 0.55f).coerceAtLeast(40f)
+
+                                fun applyScreenPan(screenDelta: Offset) {
+                                    val bmpDx = screenDelta.x / fitScale
+                                    val bmpDy = screenDelta.y / fitScale
+                                    val localDx = bmpDx * cosA - bmpDy * sinA
+                                    val localDy = bmpDx * sinA + bmpDy * cosA
+                                    livePhotoOffsetX = (livePhotoOffsetX + localDx / apDenomX).coerceIn(-1.15f, 1.15f)
+                                    livePhotoOffsetY = (livePhotoOffsetY + localDy / apDenomY).coerceIn(-1.15f, 1.15f)
+                                }
 
                                 if (pressed.size >= 2) {
-                                    if (!twoFinger) twoFinger = true
+                                    if (!twoFinger) {
+                                        twoFinger = true
+                                        isPhotoGesturing = true
+                                    }
                                     val zoomDelta = event.calculateZoom()
                                     val panDelta = event.calculatePan()
-                                    if (abs(zoomDelta - 1f) > 0.002f || panDelta != Offset.Zero) {
+                                    if (zoomDelta != 1f || panDelta != Offset.Zero) {
                                         moved = true
                                         isPhotoGesturing = true
                                         pressed.forEach { if (it.positionChanged()) it.consume() }
-                                        val nextScale = (c.photoScale * zoomDelta).coerceIn(0.65f, 4.0f)
-                                        val nextOffX = (c.photoOffsetX + panDelta.x / (wF * 0.45f)).coerceIn(-1.15f, 1.15f)
-                                        val nextOffY = (c.photoOffsetY + panDelta.y / (hF * 0.45f)).coerceIn(-1.15f, 1.15f)
-                                        currentOnConfigChange(
-                                            c.copy(
-                                                photoScale = nextScale,
-                                                photoOffsetX = nextOffX,
-                                                photoOffsetY = nextOffY,
-                                            )
-                                        )
+                                        livePhotoScale = (livePhotoScale * zoomDelta).coerceIn(0.65f, 4.0f)
+                                        if (panDelta != Offset.Zero) {
+                                            applyScreenPan(panDelta)
+                                        }
                                     }
                                 } else if (!twoFinger) {
                                     val change = pressed.first()
                                     val pan = change.position - change.previousPosition
-                                    val threshold = if (moved) 1.5f else 8f
-                                    if (pan.getDistance() > threshold) {
-                                        moved = true
-                                        isPhotoGesturing = true
+                                    if (!moved) {
+                                        cumulativeDrag += pan
+                                        if (cumulativeDrag.getDistance() >= touchSlop) {
+                                            moved = true
+                                            isPhotoGesturing = true
+                                            change.consume()
+                                            applyScreenPan(cumulativeDrag)
+                                        }
+                                    } else if (pan != Offset.Zero) {
                                         change.consume()
-                                        val nextOffX = (c.photoOffsetX + pan.x / (wF * 0.42f)).coerceIn(-1.15f, 1.15f)
-                                        val nextOffY = (c.photoOffsetY + pan.y / (hF * 0.42f)).coerceIn(-1.15f, 1.15f)
-                                        currentOnConfigChange(
-                                            c.copy(photoOffsetX = nextOffX, photoOffsetY = nextOffY)
-                                        )
+                                        applyScreenPan(pan)
                                     }
                                 } else {
                                     pressed.forEach { it.consume() }
@@ -338,14 +405,32 @@ fun CreativeFrameEditorScreen(
                         } finally {
                             if (moved) {
                                 isPhotoGesturing = false
+                                val c = currentConfig
+                                if (abs(c.photoScale - livePhotoScale) > 0.0005f ||
+                                    abs(c.photoOffsetX - livePhotoOffsetX) > 0.0005f ||
+                                    abs(c.photoOffsetY - livePhotoOffsetY) > 0.0005f
+                                ) {
+                                    currentOnConfigChange(
+                                        c.copy(
+                                            photoScale = livePhotoScale,
+                                            photoOffsetX = livePhotoOffsetX,
+                                            photoOffsetY = livePhotoOffsetY,
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
                 },
             contentAlignment = Alignment.Center,
         ) {
-            val bmp = previewBitmap
-            if (bmp != null) {
+            val layers = previewLayers
+            if (layers != null) {
+                val livePhotoPaint = remember(layers.toneColorFilter) {
+                    Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                        colorFilter = layers.toneColorFilter
+                    }
+                }
                 // Padding only animates on explicit Fullscreen Preview toggle — never during editing drags
                 val previewPaddingModifier = Modifier
                     .fillMaxSize()
@@ -358,18 +443,51 @@ fun CreativeFrameEditorScreen(
                         start = previewSidePad,
                         end = previewSidePad,
                     )
-                Box(modifier = previewPaddingModifier) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Framed photo preview",
-                        contentScale = ContentScale.Fit,
+                Box(
+                    modifier = previewPaddingModifier.onSizeChanged { previewBoxSize = it },
+                ) {
+                    Canvas(
                         modifier = Modifier
                             .fillMaxSize()
+                            .semantics { contentDescription = "Framed photo preview" }
                             .testTag("creative_frame_preview_image"),
-                    )
+                    ) {
+                        val cw = size.width
+                        val ch = size.height
+                        if (cw <= 0f || ch <= 0f || layers.width <= 0 || layers.height <= 0) return@Canvas
+                        val fit = min(cw / layers.width.toFloat(), ch / layers.height.toFloat())
+                        val dw = layers.width * fit
+                        val dh = layers.height * fit
+                        val left = (cw - dw) * 0.5f
+                        val top = (ch - dh) * 0.5f
+                        val nativeCanvas = drawContext.canvas.nativeCanvas
+
+                        // 1. Draw live photos at 60/120fps directly in their recorded apertures
+                        nativeCanvas.save()
+                        nativeCanvas.translate(left, top)
+                        nativeCanvas.scale(fit, fit)
+                        layers.slots.forEach { slot ->
+                            CreativeFrameRenderer.drawLivePhotoInAperture(
+                                canvas = nativeCanvas,
+                                slot = slot,
+                                photoScale = livePhotoScale,
+                                photoOffsetX = livePhotoOffsetX,
+                                photoOffsetY = livePhotoOffsetY,
+                                bitmapPaint = livePhotoPaint,
+                                mattePaint = mattePaint,
+                                clipPathScratch = clipPathScratch,
+                                destRectScratch = destRectScratch,
+                            )
+                        }
+                        nativeCanvas.restore()
+
+                        // 2. Composite the cached static frame chrome & effects with transparent aperture holes
+                        overlayDstScratch.set(left, top, left + dw, top + dh)
+                        nativeCanvas.drawBitmap(layers.overlayBitmap, null, overlayDstScratch, overlayPaint)
+                    }
                     FrameStickerOverlay(
-                        previewWidth = bmp.width,
-                        previewHeight = bmp.height,
+                        previewWidth = layers.width,
+                        previewHeight = layers.height,
                         carouselCount = config.carouselCount,
                         stickers = config.stickers,
                         selectedStickerId = selectedStickerId,
@@ -413,7 +531,11 @@ fun CreativeFrameEditorScreen(
                     ),
                 ) {
                     Text(
-                        text = String.format(Locale.US, "Crop in frame • %.1f×", config.photoScale),
+                        text = String.format(
+                            Locale.US,
+                            "${tr("Crop in frame", "Kadr w ramce")} • %.1f×",
+                            livePhotoScale,
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,

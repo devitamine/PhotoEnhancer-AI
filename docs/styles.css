@@ -2427,6 +2427,48 @@ h1, h2, h3 {
   rotate: -10deg;
 }
 
+.stk-coffee {
+  width: 108px;
+  top: 44%;
+  left: 4%;
+  rotate: -8deg;
+}
+
+.stk-rose-red {
+  width: 112px;
+  top: 5%;
+  left: 5%;
+  rotate: -10deg;
+}
+
+.stk-rose-blush {
+  width: 102px;
+  bottom: 8%;
+  left: 20%;
+  rotate: 12deg;
+}
+
+.stk-rose-bud {
+  width: 58px;
+  top: 18%;
+  right: 18%;
+  rotate: 22deg;
+}
+
+.stk-rose-petals {
+  width: 118px;
+  bottom: 6%;
+  right: 14%;
+  rotate: -6deg;
+}
+
+.stk-rose-petal {
+  width: 52px;
+  top: 62%;
+  right: 6%;
+  rotate: 28deg;
+}
+
 .stk-scallop {
   width: 82px;
   bottom: 10%;

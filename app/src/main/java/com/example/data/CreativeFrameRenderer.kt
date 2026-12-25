@@ -15,6 +15,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -24,16 +25,135 @@ import com.example.R
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+data class LiveApertureSlot(
+    val matrix: Matrix,
+    val aperture: RectF,
+    val cornerRadius: Float,
+    val photo: Bitmap,
+)
+
+class FramePreviewLayers(
+    val width: Int,
+    val height: Int,
+    val overlayBitmap: Bitmap,
+    val slots: List<LiveApertureSlot>,
+    val toneColorFilter: ColorMatrixColorFilter?,
+    val primaryApertureWidthPx: Float,
+    val primaryApertureHeightPx: Float,
+    val primaryTiltDegrees: Float,
+)
+
 object CreativeFrameRenderer {
 
     private val textureCache = ConcurrentHashMap<Int, Bitmap>()
     private val fontCache = ConcurrentHashMap<Int, Typeface>()
+    private val apertureRecorder = ThreadLocal<MutableList<LiveApertureSlot>?>()
+
+    /**
+     * Renders the static frame chrome (backdrop, shadows, paper stock, borders, tape, captions,
+     * light leaks, etc.) with transparent cutouts at every photo aperture, so the editor can
+     * pan and pinch-zoom live photos directly on the GPU at 60/120fps without re-rendering.
+     */
+    fun renderPreviewLayers(
+        context: Context,
+        photos: List<Bitmap>,
+        config: CreativeFrameConfig,
+        targetMaxDimension: Int = 1280,
+    ): FramePreviewLayers {
+        val slots = mutableListOf<LiveApertureSlot>()
+        val staticConfig = if (config.stickers.isEmpty()) config else config.copy(stickers = emptyList())
+        val overlay = try {
+            apertureRecorder.set(slots)
+            renderFramedBitmap(
+                context = context,
+                photos = photos,
+                config = staticConfig,
+                targetMaxDimension = targetMaxDimension,
+            )
+        } finally {
+            apertureRecorder.remove()
+        }
+
+        val firstSlot = slots.firstOrNull()
+        val matrixVals = FloatArray(9)
+        var apW = overlay.width * 0.65f
+        var apH = overlay.height * 0.65f
+        var tiltDeg = config.cardTiltDegrees
+        if (firstSlot != null) {
+            firstSlot.matrix.getValues(matrixVals)
+            val scaleX = hypot(matrixVals[Matrix.MSCALE_X], matrixVals[Matrix.MSKEW_Y]).coerceAtLeast(0.01f)
+            val scaleY = hypot(matrixVals[Matrix.MSKEW_X], matrixVals[Matrix.MSCALE_Y]).coerceAtLeast(0.01f)
+            apW = (firstSlot.aperture.width() * scaleX).coerceAtLeast(40f)
+            apH = (firstSlot.aperture.height() * scaleY).coerceAtLeast(40f)
+            tiltDeg = Math.toDegrees(
+                atan2(matrixVals[Matrix.MSKEW_Y].toDouble(), matrixVals[Matrix.MSCALE_X].toDouble())
+            ).toFloat()
+        }
+
+        return FramePreviewLayers(
+            width = overlay.width,
+            height = overlay.height,
+            overlayBitmap = overlay,
+            slots = slots,
+            toneColorFilter = buildToneColorFilter(staticConfig.toneFilter),
+            primaryApertureWidthPx = apW,
+            primaryApertureHeightPx = apH,
+            primaryTiltDegrees = tiltDeg,
+        )
+    }
+
+    /**
+     * Draws one photo into its recorded aperture using the exact same cover-crop, zoom, and
+     * offset math as [drawCroppedPhotoInAperture], intended for zero-lag GPU Canvas previews.
+     */
+    fun drawLivePhotoInAperture(
+        canvas: Canvas,
+        slot: LiveApertureSlot,
+        photoScale: Float,
+        photoOffsetX: Float,
+        photoOffsetY: Float,
+        bitmapPaint: Paint,
+        mattePaint: Paint,
+        clipPathScratch: Path,
+        destRectScratch: RectF,
+    ) {
+        val aperture = slot.aperture
+        canvas.save()
+        canvas.concat(slot.matrix)
+        if (slot.cornerRadius > 0.5f) {
+            clipPathScratch.reset()
+            clipPathScratch.addRoundRect(aperture, slot.cornerRadius, slot.cornerRadius, Path.Direction.CW)
+            canvas.clipPath(clipPathScratch)
+        } else {
+            canvas.clipRect(aperture)
+        }
+
+        val apW = aperture.width().coerceAtLeast(1f)
+        val apH = aperture.height().coerceAtLeast(1f)
+        val srcW = slot.photo.width.toFloat().coerceAtLeast(1f)
+        val srcH = slot.photo.height.toFloat().coerceAtLeast(1f)
+
+        val baseCoverScale = max(apW / srcW, apH / srcH)
+        val zoom = photoScale.coerceIn(0.65f, 4.0f)
+        val finalScale = baseCoverScale * zoom
+        val drawW = srcW * finalScale
+        val drawH = srcH * finalScale
+        val cx = aperture.centerX() + photoOffsetX.coerceIn(-1.2f, 1.2f) * apW * 0.55f
+        val cy = aperture.centerY() + photoOffsetY.coerceIn(-1.2f, 1.2f) * apH * 0.55f
+        destRectScratch.set(cx - drawW * 0.5f, cy - drawH * 0.5f, cx + drawW * 0.5f, cy + drawH * 0.5f)
+
+        canvas.drawRect(aperture, mattePaint)
+        canvas.drawBitmap(slot.photo, null, destRectScratch, bitmapPaint)
+        canvas.restore()
+    }
 
     fun renderFramedBitmap(
         context: Context,
@@ -327,6 +447,11 @@ object CreativeFrameRenderer {
             FrameBackdrop.COLOR_ABSTRACT,
             FrameBackdrop.PASTEL_AURORA,
             FrameBackdrop.MILKY_WAY,
+            FrameBackdrop.CONCERT_LASERS,
+            FrameBackdrop.CONCERT_GOLDEN_BEAMS,
+            FrameBackdrop.CONCERT_PURPLE_STAGE,
+            FrameBackdrop.CONCERT_PYRO_SPARKS,
+            FrameBackdrop.FIREWORKS,
             FrameBackdrop.FRUITS_VEGGIES,
             FrameBackdrop.BABY_DUCKS,
             FrameBackdrop.BABY_PINK,
@@ -376,6 +501,11 @@ object CreativeFrameRenderer {
                     FrameBackdrop.AUTUMN_LEAVES,
                     FrameBackdrop.DARK_ASPHALT,
                     FrameBackdrop.MILKY_WAY,
+                    FrameBackdrop.CONCERT_LASERS,
+                    FrameBackdrop.CONCERT_GOLDEN_BEAMS,
+                    FrameBackdrop.CONCERT_PURPLE_STAGE,
+                    FrameBackdrop.CONCERT_PYRO_SPARKS,
+                    FrameBackdrop.FIREWORKS,
                     FrameBackdrop.EMERALD_VELVET -> 48
                     else -> 44
                 }
@@ -1006,6 +1136,38 @@ object CreativeFrameRenderer {
         cornerRadius: Float,
         clipOverride: Boolean = true,
     ) {
+        val recorder = apertureRecorder.get()
+        if (recorder != null) {
+            val currentMatrix = Matrix()
+            @Suppress("DEPRECATION")
+            canvas.getMatrix(currentMatrix)
+            recorder.add(
+                LiveApertureSlot(
+                    matrix = currentMatrix,
+                    aperture = RectF(aperture),
+                    cornerRadius = cornerRadius,
+                    photo = photo,
+                )
+            )
+            val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            }
+            if (clipOverride) {
+                canvas.save()
+                if (cornerRadius > 0.5f) {
+                    val clipPath = Path().apply { addRoundRect(aperture, cornerRadius, cornerRadius, Path.Direction.CW) }
+                    canvas.clipPath(clipPath)
+                } else {
+                    canvas.clipRect(aperture)
+                }
+                canvas.drawRect(aperture, clearPaint)
+                canvas.restore()
+            } else {
+                canvas.drawRect(aperture, clearPaint)
+            }
+            return
+        }
+
         if (clipOverride) {
             canvas.save()
             if (cornerRadius > 0.5f) {

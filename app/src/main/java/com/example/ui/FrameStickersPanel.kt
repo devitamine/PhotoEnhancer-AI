@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.CreativeStickerRenderer
 import com.example.data.FrameSticker
+import com.example.data.FrameStickerCategory
 import com.example.data.FrameStickerKind
 import kotlin.math.roundToInt
 
@@ -74,16 +76,65 @@ fun FrameStickersPanel(
     modifier: Modifier = Modifier,
 ) {
     val selected = stickers.firstOrNull { it.id == selectedStickerId }
+    var selectedCategory by rememberSaveable { mutableStateOf(FrameStickerCategory.ALL) }
     var showTextDialog by remember { mutableStateOf(false) }
     var editingExistingCustom by remember { mutableStateOf(false) }
     var draftStampText by remember { mutableStateOf("") }
+
+    val filteredKinds = remember(selectedCategory) {
+        if (selectedCategory == FrameStickerCategory.ALL) {
+            FrameStickerKind.entries
+        } else {
+            FrameStickerKind.entries.filter { it.category == selectedCategory }
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("frame_stickers_panel"),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        // Row 0: Category filter pills so 29+ stickers stay tidy and easy to browse
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FrameStickerCategory.entries.forEach { cat ->
+                val isSelected = selectedCategory == cat
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.tertiary else Color(0xFF1A1A22)
+                        )
+                        .border(
+                            1.dp,
+                            if (isSelected) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.12f),
+                            RoundedCornerShape(50),
+                        )
+                        .clickable(role = Role.Tab) { selectedCategory = cat }
+                        .padding(horizontal = 10.dp)
+                        .testTag("sticker_cat_${cat.name.lowercase()}"),
+                ) {
+                    Text(
+                        text = tr(cat.labelEn, cat.labelPl),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color(0xFF12100E) else Color.White.copy(alpha = 0.80f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+
         // Row 1: Sticker library picker with real miniature previews
         val context = LocalContext.current
         Row(
@@ -93,7 +144,7 @@ fun FrameStickersPanel(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FrameStickerKind.entries.forEach { kind ->
+            filteredKinds.forEach { kind ->
                 val thumbBmp = remember(kind) {
                     CreativeStickerRenderer.getPickerPreviewBitmap(context, kind, sizePx = 112)
                 }
@@ -146,7 +197,7 @@ fun FrameStickersPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "${selected.kind.label}  •  Drag on canvas",
+                        text = "${selected.kind.label}  •  ${tr("Drag on canvas", "Przeciągnij na zdjęciu")}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary,
@@ -197,17 +248,17 @@ fun FrameStickersPanel(
                     }
                 }
 
-                // Size slider
+                // Size slider (30%–260% for tiny delicate petals up to big roses)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Size",
+                        text = tr("Size", "Rozmiar"),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.72f),
-                        modifier = Modifier.width(42.dp),
+                        modifier = Modifier.width(50.dp),
                     )
                     Slider(
                         value = selected.scale,
@@ -216,7 +267,7 @@ fun FrameStickersPanel(
                             onUpdateSticker(selected.copy(scale = it))
                         },
                         onValueChangeFinished = { onScrubbingChange(false) },
-                        valueRange = 0.45f..2.2f,
+                        valueRange = 0.30f..2.6f,
                         colors = SliderDefaults.colors(
                             thumbColor = MaterialTheme.colorScheme.tertiary,
                             activeTrackColor = MaterialTheme.colorScheme.tertiary,
@@ -240,10 +291,10 @@ fun FrameStickersPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Angle",
+                        text = tr("Angle", "Kąt"),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.72f),
-                        modifier = Modifier.width(42.dp),
+                        modifier = Modifier.width(50.dp),
                     )
                     Slider(
                         value = selected.rotationDeg,
