@@ -34,6 +34,8 @@ import com.example.data.RadialMaskState
 import com.example.data.SceneAnalysis
 import com.example.data.SceneAnalyzer
 import com.example.data.ScenePreset
+import com.example.data.GoboLightState
+import com.example.data.GoboPattern
 import com.example.data.SkyEnhancerState
 import com.example.data.SkyMood
 import com.example.data.SpotHealStamp
@@ -126,6 +128,7 @@ data class EnhancerUiState(
     val toneCurve: ToneCurveState = ToneCurveState(),
     val spotHeals: List<SpotHealStamp> = emptyList(),
     val skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
+    val goboLight: GoboLightState = GoboLightState(),
     val savedActions: List<StudioAction> = emptyList(),
     val showHistogram: Boolean = false,
     val histogramData: HistogramData? = null,
@@ -220,6 +223,8 @@ data class EnhancerUiState(
         get() = spotHeals.isNotEmpty()
     val isSkyEnhancerModified: Boolean
         get() = skyEnhancer.isModified
+    val isGoboLightModified: Boolean
+        get() = goboLight.isModified
     val hasProFinishingModifications: Boolean
         get() = isTemperatureModified ||
             isTintModified ||
@@ -240,7 +245,8 @@ data class EnhancerUiState(
             isLocalMaskModified ||
             isToneCurveModified ||
             isSpotHealModified ||
-            isSkyEnhancerModified
+            isSkyEnhancerModified ||
+            isGoboLightModified
     val hasFineTuneModifications: Boolean
         get() = isEffectStrengthModified ||
             isNeuralHdrModified ||
@@ -311,6 +317,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         val toneCurve: ToneCurveState,
         val spotHeals: List<SpotHealStamp>,
         val skyEnhancer: SkyEnhancerState,
+        val goboLight: GoboLightState,
     )
 
     private data class PresetCacheKey(
@@ -440,6 +447,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 val toneCurve = state.toneCurve
                 val spotHeals = state.spotHeals
                 val skyEnhancer = state.skyEnhancer
+                val goboLight = state.goboLight
 
                 val fullRenderKey = buildRenderStateKey(
                     original = orig,
@@ -520,6 +528,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             toneCurve = toneCurve,
                             spotHeals = spotHeals,
                             skyEnhancer = skyEnhancer,
+                            goboLight = goboLight,
                         )
                         fastPreview.prepareToDraw()
                         _uiState.update { it.copy(enhancedBitmap = fastPreview) }
@@ -570,6 +579,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     toneCurve = toneCurve,
                     spotHeals = spotHeals,
                     skyEnhancer = skyEnhancer,
+                    goboLight = goboLight,
                 )
                 crispPreview.prepareToDraw()
                 lastRenderedCrispKey = fullRenderKey
@@ -667,6 +677,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         toneCurve = state.toneCurve,
         spotHeals = state.spotHeals,
         skyEnhancer = state.skyEnhancer,
+        goboLight = state.goboLight,
     )
 
     private suspend fun getOrBuildBaseLayer(
@@ -1453,6 +1464,21 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         recomposeLiveOutput(immediateFullRes = true)
     }
 
+    // --- Gobo / Window Light Projection ---
+    fun setGoboLight(gobo: GoboLightState, immediateFullRes: Boolean = false) {
+        val clamped = gobo.clamped()
+        _uiState.update { it.copy(goboLight = clamped) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = immediateFullRes)
+    }
+
+    fun resetGoboLight() {
+        if (_uiState.value.goboLight.pattern == GoboPattern.OFF && !_uiState.value.isGoboLightModified) return
+        _uiState.update { it.copy(goboLight = GoboLightState()) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
     // --- Spot Healing Brush (non-destructive stamps) ---
     fun addSpotHeal(stamp: SpotHealStamp) {
         val clamped = stamp.clamped()
@@ -1658,6 +1684,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 toneCurve = ToneCurveState(),
                 spotHeals = emptyList(),
                 skyEnhancer = SkyEnhancerState(),
+                goboLight = GoboLightState(),
             )
         }
         persistSessionState()
@@ -1915,6 +1942,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     toneCurve = ToneCurveState(),
                     spotHeals = emptyList(),
                     skyEnhancer = SkyEnhancerState(),
+                    goboLight = GoboLightState(),
                     isEnhancing = false,
                     isAdjusting = false,
                     lastSavedPhoto = null,
@@ -2016,6 +2044,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     toneCurve = ToneCurveState(),
                     spotHeals = emptyList(),
                     skyEnhancer = SkyEnhancerState(),
+                    goboLight = GoboLightState(),
                     isEnhancing = false,
                     isAdjusting = false,
                     saveProgress = 0,
@@ -2344,6 +2373,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             toneCurve = latest.toneCurve,
             spotHeals = latest.spotHeals,
             skyEnhancer = latest.skyEnhancer,
+            goboLight = latest.goboLight,
         )
         displayBitmap.prepareToDraw()
         lastRenderedCrispKey = buildRenderStateKey(
@@ -2511,6 +2541,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     toneCurve = state.toneCurve,
                     spotHeals = state.spotHeals,
                     skyEnhancer = state.skyEnhancer,
+                    goboLight = state.goboLight,
                     onProgress = { p -> reportSaveProgress(0.58f + p * 0.28f) },
                 )
                 owned += composedHighRes
@@ -2562,6 +2593,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     toneCurve = state.toneCurve,
                     spotHeals = state.spotHeals,
                     skyEnhancer = state.skyEnhancer,
+                    goboLight = state.goboLight,
                     onProgress = { p -> reportSaveProgress(0.20f + p * 0.66f) },
                 )
                 owned += composedHighRes
@@ -2754,6 +2786,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 toneCurve = ToneCurveState(),
                 spotHeals = emptyList(),
                 skyEnhancer = SkyEnhancerState(),
+                goboLight = GoboLightState(),
                 isEnhancing = false,
                 isAdjusting = false,
                 isSaving = false,
@@ -2843,6 +2876,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             putString(KEY_TONE_CURVE, state.toneCurve.serialize())
             putString(KEY_SPOT_HEALS, SpotHealStamp.serializeList(state.spotHeals))
             putString(KEY_SKY_ENHANCER, state.skyEnhancer.serialize())
+            putString(KEY_GOBO_LIGHT, state.goboLight.serialize())
             putBoolean(KEY_LINEAR_MASK_ENABLED, state.linearMask.enabled)
             putFloat(KEY_LINEAR_MASK_SX, state.linearMask.startX)
             putFloat(KEY_LINEAR_MASK_SY, state.linearMask.startY)
@@ -2934,6 +2968,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         val restoredToneCurve = ToneCurveState.deserialize(sessionPrefs.getString(KEY_TONE_CURVE, null))
         val restoredSpotHeals = SpotHealStamp.deserializeList(sessionPrefs.getString(KEY_SPOT_HEALS, null))
         val restoredSkyEnhancer = SkyEnhancerState.deserialize(sessionPrefs.getString(KEY_SKY_ENHANCER, null))
+        val restoredGoboLight = GoboLightState.deserialize(sessionPrefs.getString(KEY_GOBO_LIGHT, null))
         val defaultLin = LinearMaskState()
         val restoredLin = LinearMaskState(
             enabled = sessionPrefs.getBoolean(KEY_LINEAR_MASK_ENABLED, defaultLin.enabled),
@@ -3007,6 +3042,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 toneCurve = restoredToneCurve,
                 spotHeals = restoredSpotHeals,
                 skyEnhancer = restoredSkyEnhancer,
+                goboLight = restoredGoboLight,
             )
         }
 
@@ -3479,6 +3515,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         private const val KEY_TONE_CURVE = "tone_curve"
         private const val KEY_SPOT_HEALS = "spot_heals"
         private const val KEY_SKY_ENHANCER = "sky_enhancer"
+        private const val KEY_GOBO_LIGHT = "gobo_light"
         private const val KEY_LINEAR_MASK_ENABLED = "linear_mask_enabled"
         private const val KEY_LINEAR_MASK_SX = "linear_mask_sx"
         private const val KEY_LINEAR_MASK_SY = "linear_mask_sy"

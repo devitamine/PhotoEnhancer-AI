@@ -2504,6 +2504,7 @@ object LocalPhotoEnhancer {
         toneCurve: ToneCurveState = ToneCurveState(),
         spotHeals: List<SpotHealStamp> = emptyList(),
         skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
+        goboLight: GoboLightState = GoboLightState(),
         onProgress: ((Float) -> Unit)? = null,
     ): Bitmap = withContext(Dispatchers.Default) {
         currentCoroutineContext().ensureActive()
@@ -2543,10 +2544,11 @@ object LocalPhotoEnhancer {
         val hasToneCurve = toneCurve.isModified
         val hasSpotHeals = spotHeals.isNotEmpty()
         val hasSky = skyEnhancer.isModified
+        val hasGobo = goboLight.isModified
         val hasFinishing = hasWhiteBalance || hasSat || hasSharp || hasHigh || hasShad ||
             hasBlacks || hasClarity || hasVignette || hasGrain || hasHalation || hasLook ||
             hasDehaze || hasRelight || hasHsl || hasColorGrading || hasLocalMasks ||
-            hasToneCurve || hasSpotHeals || hasSky
+            hasToneCurve || hasSpotHeals || hasSky || hasGobo
 
         if (!hasFinishing) {
             onProgress?.invoke(1f)
@@ -2597,6 +2599,14 @@ object LocalPhotoEnhancer {
                 faceBoxesNormalized = faceBoxesNormalized,
                 subjectMask = subjectMask,
                 relightLevel = relight,
+            )
+        }
+        if (hasGobo) {
+            GoboLightProcessor.applyGoboLightInPlace(
+                pixels = workingPx,
+                width = outW,
+                height = outH,
+                state = goboLight,
             )
         }
         if (hasLocalMasks) {
@@ -3193,6 +3203,7 @@ object LocalPhotoEnhancer {
         toneCurve: ToneCurveState = ToneCurveState(),
         spotHeals: List<SpotHealStamp> = emptyList(),
         skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
+        goboLight: GoboLightState = GoboLightState(),
         onProgress: ((Float) -> Unit)? = null,
     ): Bitmap {
         val hasFinishing = abs(temperature) > 0.01f ||
@@ -3215,7 +3226,8 @@ object LocalPhotoEnhancer {
             radialMask.hasActiveEffect ||
             toneCurve.isModified ||
             spotHeals.isNotEmpty() ||
-            skyEnhancer.isModified
+            skyEnhancer.isModified ||
+            goboLight.isModified
 
         if (!hasFinishing) {
             return composeBaseLayer(
@@ -3278,6 +3290,7 @@ object LocalPhotoEnhancer {
             toneCurve = toneCurve,
             spotHeals = spotHeals,
             skyEnhancer = skyEnhancer,
+            goboLight = goboLight,
             onProgress = { p -> onProgress?.invoke(0.42f + p * 0.58f) },
         )
         if (finishedBitmap !== baseBitmap) {

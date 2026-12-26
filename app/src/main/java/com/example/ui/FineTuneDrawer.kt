@@ -83,6 +83,10 @@ import androidx.compose.ui.unit.dp
 import com.example.EnhancerUiState
 import com.example.data.ColorGradingZone
 import com.example.data.ColorWheelShift
+import com.example.data.GoboLightState
+import com.example.data.GoboParam
+import com.example.data.GoboPattern
+import com.example.data.GoboTone
 import com.example.data.HslChannel
 import com.example.data.HslChannelAdjust
 import com.example.data.HslComponent
@@ -128,6 +132,7 @@ private enum class FineTuneTool(
     MIX(FineTuneGroup.LIGHT, "Strength", "Moc", "Enhancement Strength", "Siła ulepszenia", Icons.Rounded.Tune),
     NEURAL_HDR(FineTuneGroup.LIGHT, "Neural HDR", "Neural HDR", "Neural HDR (Zero-DCE)", "Neural HDR (Zero-DCE)", Icons.Rounded.HdrOn),
     RELIGHT(FineTuneGroup.LIGHT, "Relight", "Doświetl.", "Subject Relight", "Doświetlenie motywu", Icons.Rounded.WbSunny),
+    GOBO(FineTuneGroup.LIGHT, "Gobo", "Gobo", "Window Light (Gobo)", "Światło Gobo", Icons.Rounded.WbTwilight),
     HIGHLIGHTS(FineTuneGroup.LIGHT, "Highlights", "Światła", "Highlights", "Jasne partie", Icons.Rounded.WbTwilight),
     SHADOWS(FineTuneGroup.LIGHT, "Shadows", "Cienie", "Shadows", "Cienie", Icons.Rounded.Brightness6),
     BLACKS(FineTuneGroup.LIGHT, "Blacks", "Czerń", "Black Level", "Poziom czerni", Icons.Rounded.Contrast),
@@ -175,6 +180,7 @@ fun FineTuneDrawer(
     onClarityChange: (Float) -> Unit,
     onDehazeChange: (Float) -> Unit,
     onSkyEnhancerChange: (SkyEnhancerState, Boolean) -> Unit = { _, _ -> },
+    onGoboLightChange: (GoboLightState, Boolean) -> Unit = { _, _ -> },
     showSkyHorizonLine: Boolean = true,
     onToggleSkyHorizonLine: () -> Unit = {},
     onSkyToolActiveChange: (Boolean) -> Unit = {},
@@ -217,6 +223,7 @@ fun FineTuneDrawer(
     onResetClarity: () -> Unit,
     onResetDehaze: () -> Unit,
     onResetSkyEnhancer: () -> Unit = {},
+    onResetGoboLight: () -> Unit = {},
     onResetTemperature: () -> Unit,
     onResetTint: () -> Unit,
     onResetSaturation: () -> Unit,
@@ -239,6 +246,8 @@ fun FineTuneDrawer(
     var selectedHslComponent by rememberSaveable { mutableStateOf(HslComponent.SATURATION) }
     var selectedSkyParam by rememberSaveable { mutableStateOf(SkyParam.INTENSITY) }
     var showSkyMoodPicker by rememberSaveable { mutableStateOf(false) }
+    var selectedGoboParam by rememberSaveable { mutableStateOf(GoboParam.INTENSITY) }
+    var showGoboPatternPicker by rememberSaveable { mutableStateOf(false) }
     var isScrubbing by remember { mutableStateOf(false) }
 
     val isSkyGuideToolActive = selectedTool == FineTuneTool.SKY && uiState.skyEnhancer.mood != SkyMood.OFF
@@ -251,7 +260,7 @@ fun FineTuneDrawer(
 
     val drawerAlpha by animateFloatAsState(
         targetValue = when {
-            isScrubbing && selectedTool == FineTuneTool.SKY -> 0.42f
+            isScrubbing && (selectedTool == FineTuneTool.SKY || selectedTool == FineTuneTool.GOBO) -> 0.38f
             isScrubbing -> 0.56f
             else -> 0.92f
         },
@@ -572,6 +581,37 @@ fun FineTuneDrawer(
             }
             onActiveReset = onResetSkyEnhancer
         }
+        FineTuneTool.GOBO -> {
+            val gobo = uiState.goboLight
+            val paramVal = gobo.getParam(selectedGoboParam)
+            activeValue = paramVal
+            activeRange = gobo.paramRange(selectedGoboParam)
+            activeValueLabel = if (gobo.pattern == GoboPattern.OFF) {
+                tr("Off", "Wył.")
+            } else {
+                gobo.formatParamValue(selectedGoboParam)
+            }
+            activeIsModified = gobo.pattern != GoboPattern.OFF
+            activeAccentColor = if (gobo.pattern == GoboPattern.OFF) {
+                MaterialTheme.colorScheme.tertiary
+            } else {
+                Color(gobo.tone.swatchArgb)
+            }
+            activeResetDescription = tr("Reset Gobo light", "Resetuj światło Gobo")
+            activeResetTestTag = "reset_gobo_button"
+            activeSliderTestTag = "gobo_param_slider"
+            onActiveChange = { v ->
+                val snapped = if (selectedGoboParam == GoboParam.SHIFT && abs(v) < 0.04f) {
+                    0f
+                } else if (selectedGoboParam == GoboParam.ANGLE && abs(v) < 2f) {
+                    0f
+                } else {
+                    v
+                }
+                onGoboLightChange(gobo.withParam(selectedGoboParam, snapped), false)
+            }
+            onActiveReset = onResetGoboLight
+        }
         FineTuneTool.TEMP -> {
             val pct = (uiState.temperature * 100).roundToInt()
             activeValue = uiState.temperature
@@ -788,6 +828,7 @@ fun FineTuneDrawer(
                         FineTuneGroup.LIGHT ->
                             uiState.isEffectStrengthModified || uiState.isNeuralHdrModified ||
                                 uiState.isSubjectRelightModified ||
+                                uiState.isGoboLightModified ||
                                 uiState.isHighlightsModified || uiState.isShadowsModified ||
                                 uiState.isBlacksModified || uiState.isLocalMaskModified
                         FineTuneGroup.COLOR ->
@@ -923,6 +964,7 @@ fun FineTuneDrawer(
                         FineTuneTool.MIX -> uiState.isEffectStrengthModified
                         FineTuneTool.NEURAL_HDR -> uiState.isNeuralHdrModified
                         FineTuneTool.RELIGHT -> uiState.isSubjectRelightModified
+                        FineTuneTool.GOBO -> uiState.isGoboLightModified
                         FineTuneTool.PORTRAIT_STYLE -> uiState.portraitStyle != PortraitStyle.NATURAL
                         FineTuneTool.SKIN -> uiState.isSkinSmoothModified
                         FineTuneTool.DODGE_BURN -> uiState.isDodgeBurnModified
@@ -1120,6 +1162,57 @@ fun FineTuneDrawer(
                                 tint = if (showSkyHorizonLine) Color.White else Color.White.copy(alpha = 0.62f),
                                 modifier = Modifier.size(14.dp),
                             )
+                        }
+                    } else if (selectedTool == FineTuneTool.GOBO && uiState.goboLight.pattern != GoboPattern.OFF) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .horizontalScroll(rememberScrollState()),
+                        ) {
+                            GoboParam.entries.forEach { param ->
+                                val isParamSelected = selectedGoboParam == param
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .height(26.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            if (isParamSelected) {
+                                                activeAccentColor.copy(alpha = 0.26f)
+                                            } else {
+                                                Color(0xFF1D1D24)
+                                            }
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isParamSelected) activeAccentColor else Color.White.copy(alpha = 0.14f),
+                                            RoundedCornerShape(50),
+                                        )
+                                        .clickable(
+                                            enabled = enabled,
+                                            role = Role.Tab,
+                                            onClick = {
+                                                showGoboPatternPicker = false
+                                                selectedGoboParam = param
+                                            },
+                                        )
+                                        .padding(horizontal = 8.dp)
+                                        .testTag("gobo_param_${param.name.lowercase()}"),
+                                ) {
+                                    Text(
+                                        text = param.localizedShortLabel(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isParamSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isParamSelected) Color.White else Color.White.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
                         }
                     } else {
                         Text(
@@ -1554,6 +1647,216 @@ fun FineTuneDrawer(
                                 .weight(1f)
                                 .testTag(activeSliderTestTag),
                         )
+                    }
+                }
+            } else if (selectedTool == FineTuneTool.GOBO) {
+                val gobo = uiState.goboLight
+                if (gobo.pattern == GoboPattern.OFF || showGoboPatternPicker) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .horizontalScroll(rememberScrollState())
+                            .testTag("gobo_pattern_panel"),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GoboPattern.entries.forEach { pattern ->
+                            val isSelected = gobo.pattern == pattern
+                            val swatchCol = Color(pattern.swatchArgb)
+                            val borderColor = if (isSelected) {
+                                if (pattern == GoboPattern.OFF) MaterialTheme.colorScheme.primary else swatchCol
+                            } else {
+                                Color.White.copy(alpha = 0.14f)
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        if (isSelected) {
+                                            if (pattern == GoboPattern.OFF) Color(0xFF2B2D34) else swatchCol.copy(alpha = 0.24f)
+                                        } else {
+                                            Color(0xFF1B1B20)
+                                        }
+                                    )
+                                    .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(50))
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.Tab,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val next = if (pattern == GoboPattern.OFF) {
+                                                GoboLightState()
+                                            } else {
+                                                gobo.copy(
+                                                    pattern = pattern,
+                                                    intensity = if (gobo.intensity <= 0.02f) 0.72f else gobo.intensity,
+                                                )
+                                            }
+                                            showGoboPatternPicker = pattern == GoboPattern.OFF
+                                            onGoboLightChange(next, true)
+                                        },
+                                    )
+                                    .padding(horizontal = 10.dp)
+                                    .testTag("gobo_pattern_${pattern.name.lowercase()}"),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(11.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchCol)
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = pattern.localizedShortLabel(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.80f),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    val toneCol = Color(gobo.tone.swatchArgb)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("gobo_controls_panel"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(toneCol.copy(alpha = 0.20f))
+                                    .border(1.2.dp, toneCol, RoundedCornerShape(50))
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.Button,
+                                        onClick = { showGoboPatternPicker = true },
+                                    )
+                                    .padding(start = 9.dp, end = 6.dp)
+                                    .testTag("gobo_pattern_picker_toggle"),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(toneCol)
+                                        .border(0.8.dp, Color.White.copy(alpha = 0.38f), CircleShape),
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = gobo.pattern.localizedShortLabel(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = tr("Change Gobo pattern", "Zmień wzór Gobo"),
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(15.dp),
+                                )
+                            }
+
+                            Slider(
+                                value = activeValue,
+                                onValueChange = handleSliderChange,
+                                onValueChangeFinished = {
+                                    isScrubbing = false
+                                    onAdjustmentFinished()
+                                },
+                                enabled = enabled,
+                                valueRange = activeRange,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = activeAccentColor,
+                                    activeTrackColor = activeAccentColor,
+                                    inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag(activeSliderTestTag),
+                            )
+                        }
+
+                        // Light temperature tone chips (Golden / Day / Sunset / Moon / Studio)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = tr("Tone:", "Barwa:"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.56f),
+                            )
+                            GoboTone.entries.forEach { tone ->
+                                val isToneSel = gobo.tone == tone
+                                val tCol = Color(tone.swatchArgb)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .height(28.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (isToneSel) tCol.copy(alpha = 0.24f) else Color(0xFF1B1B20))
+                                        .border(
+                                            1.dp,
+                                            if (isToneSel) tCol else Color.White.copy(alpha = 0.12f),
+                                            RoundedCornerShape(50),
+                                        )
+                                        .clickable(
+                                            enabled = enabled,
+                                            role = Role.RadioButton,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onGoboLightChange(gobo.copy(tone = tone), true)
+                                            },
+                                        )
+                                        .padding(horizontal = 9.dp)
+                                        .testTag("gobo_tone_${tone.name.lowercase()}"),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(tCol)
+                                            .border(0.7.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                                    )
+                                    Text(
+                                        text = tone.localizedShortLabel(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isToneSel) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isToneSel) Color.White else Color.White.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             } else if (selectedTool == FineTuneTool.HSL) {

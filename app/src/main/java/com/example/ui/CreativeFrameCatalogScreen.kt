@@ -241,7 +241,7 @@ fun CreativeFrameCatalogScreen(
                             .testTag("frame_collection_${collection.name.lowercase()}"),
                     ) {
                         Text(
-                            text = collection.label,
+                            text = tr(collection.label, collection.labelPl),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.86f),

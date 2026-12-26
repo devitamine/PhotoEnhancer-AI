@@ -2476,6 +2476,27 @@ h1, h2, h3 {
   rotate: 0deg;
 }
 
+.stk-disco-ball {
+  width: 82px;
+  top: 4%;
+  left: 19%;
+  rotate: 4deg;
+}
+
+.stk-compass {
+  width: 78px;
+  bottom: 26%;
+  right: 3%;
+  rotate: -10deg;
+}
+
+.stk-camera-retro {
+  width: 98px;
+  top: 42%;
+  left: 2%;
+  rotate: -9deg;
+}
+
 .stk-scallop {
   width: 82px;
   bottom: 10%;

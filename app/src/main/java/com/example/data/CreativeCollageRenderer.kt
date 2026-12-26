@@ -152,6 +152,10 @@ internal object CreativeCollageRenderer {
                 MiniPolaroidSlot(cx = 0.34f, cy = 0.42f, relW = 0.56f, angle = -6.5f, tapeAngle = -24f, tapeLeft = true, seed = 101),
                 MiniPolaroidSlot(cx = 0.65f, cy = 0.57f, relW = 0.56f, angle = 5.4f, tapeAngle = 22f, tapeLeft = false, seed = 202),
             )
+            CreativeFrameTemplate.COLLAGE_DOUBLE_POLAROID_ROW -> listOf(
+                MiniPolaroidSlot(cx = 0.30f, cy = 0.50f, relW = 0.54f, angle = -3.8f, tapeAngle = -14f, tapeLeft = true, seed = 501),
+                MiniPolaroidSlot(cx = 0.70f, cy = 0.51f, relW = 0.54f, angle = 3.2f, tapeAngle = 15f, tapeLeft = false, seed = 502),
+            )
             CreativeFrameTemplate.COLLAGE_FLATLAY_TRIO -> listOf(
                 MiniPolaroidSlot(cx = 0.32f, cy = 0.31f, relW = 0.49f, angle = -7.2f, tapeAngle = -20f, tapeLeft = true, seed = 301),
                 MiniPolaroidSlot(cx = 0.68f, cy = 0.37f, relW = 0.47f, angle = 6.2f, tapeAngle = 24f, tapeLeft = false, seed = 302),

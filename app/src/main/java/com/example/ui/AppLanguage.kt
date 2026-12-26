@@ -205,3 +205,10 @@ fun com.example.data.FilmLook.localizedLabel(): String = when (this) {
     com.example.data.FilmLook.SELENIUM -> tr("Selenium", "Selen")
 }
 
+fun com.example.data.GoboPattern.localizedShortLabel(): String = tr(labelEn, labelPl)
+
+fun com.example.data.GoboTone.localizedShortLabel(): String = tr(labelEn, labelPl)
+
+fun com.example.data.GoboParam.localizedShortLabel(): String = tr(labelEn, labelPl)
+
+

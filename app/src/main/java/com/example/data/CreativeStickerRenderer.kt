@@ -140,6 +140,16 @@ object CreativeStickerRenderer {
             FrameStickerKind.CLOVER_FOUR_LEAF,
             FrameStickerKind.DAISY_TOP -> PointF(s * 0.64f, s * 0.64f)
             FrameStickerKind.PANSY_TOP -> PointF(s * 0.62f, s * 0.68f)
+            FrameStickerKind.DISCO_BALL,
+            FrameStickerKind.COMPASS_ROSE -> PointF(s * 0.64f, s * 0.64f)
+            FrameStickerKind.VIP_PASS -> PointF(s * 0.62f, s * 0.78f)
+            FrameStickerKind.STARBURST_FLARE -> PointF(s * 0.78f, s * 0.78f)
+            FrameStickerKind.CONFETTI_CLUSTER -> PointF(s * 0.76f, s * 0.68f)
+            FrameStickerKind.TICKET_CONCERT -> PointF(s * 0.88f, s * 0.40f)
+            FrameStickerKind.CAMERA_RETRO -> PointF(s * 0.72f, s * 0.46f)
+            FrameStickerKind.PASSPORT_STAMP -> PointF(s * 0.76f, s * 0.54f)
+            FrameStickerKind.AIRMAIL_LABEL -> PointF(s * 0.84f, s * 0.36f)
+            FrameStickerKind.BOARDING_STUB -> PointF(s * 0.90f, s * 0.38f)
             FrameStickerKind.CUSTOM_STAMP -> {
                 val len = customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }.length.coerceIn(4, 28)
                 val halfW = (s * (0.46f + len * 0.068f)).coerceIn(s * 0.72f, s * 1.75f)
@@ -190,6 +200,16 @@ object CreativeStickerRenderer {
             FrameStickerKind.CLOVER_FOUR_LEAF,
             FrameStickerKind.DAISY_TOP,
             FrameStickerKind.PANSY_TOP -> safeSize * 0.58f
+            FrameStickerKind.DISCO_BALL,
+            FrameStickerKind.COMPASS_ROSE -> safeSize * 0.58f
+            FrameStickerKind.CAMERA_RETRO -> safeSize * 0.54f
+            FrameStickerKind.VIP_PASS -> safeSize * 0.50f
+            FrameStickerKind.STARBURST_FLARE,
+            FrameStickerKind.CONFETTI_CLUSTER -> safeSize * 0.52f
+            FrameStickerKind.TICKET_CONCERT,
+            FrameStickerKind.AIRMAIL_LABEL,
+            FrameStickerKind.BOARDING_STUB -> safeSize * 0.44f
+            FrameStickerKind.PASSPORT_STAMP -> safeSize * 0.50f
             FrameStickerKind.BRASS_PIN -> safeSize * 0.78f
             else -> safeSize * 0.56f
         }
@@ -280,6 +300,16 @@ object CreativeStickerRenderer {
             FrameStickerKind.DAISY_TOP -> drawPhotoSticker(context, canvas, R.drawable.sticker_daisy, s, maxSpanMul = 1.28f, shadowAlpha = 88)
             FrameStickerKind.PANSY_TOP -> drawPhotoSticker(context, canvas, R.drawable.sticker_pansy, s, maxSpanMul = 1.36f, shadowAlpha = 94)
             FrameStickerKind.LOTUS_TOP -> drawPhotoSticker(context, canvas, R.drawable.sticker_lotus, s, maxSpanMul = 1.38f, shadowAlpha = 88)
+            FrameStickerKind.DISCO_BALL -> drawPhotoSticker(context, canvas, R.drawable.sticker_disco_ball, s, maxSpanMul = 1.28f, shadowAlpha = 96)
+            FrameStickerKind.VIP_PASS -> CreativeThemeStickers.drawVipPass(context, canvas, s)
+            FrameStickerKind.STARBURST_FLARE -> CreativeThemeStickers.drawStarburstFlare(canvas, s)
+            FrameStickerKind.CONFETTI_CLUSTER -> CreativeThemeStickers.drawConfettiCluster(canvas, s, seed)
+            FrameStickerKind.TICKET_CONCERT -> CreativeThemeStickers.drawConcertTicketSticker(context, canvas, s)
+            FrameStickerKind.CAMERA_RETRO -> drawPhotoSticker(context, canvas, R.drawable.sticker_camera_retro, s, maxSpanMul = 1.44f, shadowAlpha = 104)
+            FrameStickerKind.COMPASS_ROSE -> drawPhotoSticker(context, canvas, R.drawable.sticker_compass, s, maxSpanMul = 1.28f, shadowAlpha = 98)
+            FrameStickerKind.PASSPORT_STAMP -> CreativeThemeStickers.drawPassportStamp(context, canvas, s)
+            FrameStickerKind.AIRMAIL_LABEL -> CreativeThemeStickers.drawAirmailLabel(context, canvas, s)
+            FrameStickerKind.BOARDING_STUB -> CreativeThemeStickers.drawBoardingStub(context, canvas, s)
             FrameStickerKind.CUSTOM_STAMP -> {
                 val label = customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }
                 drawCustomStampTicket(context, canvas, s, label, seed)

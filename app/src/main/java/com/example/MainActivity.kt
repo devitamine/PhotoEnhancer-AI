@@ -152,6 +152,7 @@ import com.example.data.LocalMaskKind
 import com.example.data.PhotoExifReader
 import com.example.data.PortraitStyle
 import com.example.data.ScenePreset
+import com.example.data.GoboLightState
 import com.example.data.SkyEnhancerState
 import com.example.data.SpotHealStamp
 import com.example.data.StudioAction
@@ -1080,6 +1081,7 @@ fun PhotoEnhancerScreen(
                             onClarityChange = { viewModel.setClarity(it) },
                             onDehazeChange = { viewModel.setDehaze(it) },
                             onSkyEnhancerChange = { sky, immediate -> viewModel.setSkyEnhancer(sky, immediate) },
+                            onGoboLightChange = { gobo, immediate -> viewModel.setGoboLight(gobo, immediate) },
                             showSkyHorizonLine = showSkyHorizonLine,
                             onToggleSkyHorizonLine = { showSkyHorizonLine = !showSkyHorizonLine },
                             onSkyToolActiveChange = { isSkyToolActive = it },
@@ -1165,6 +1167,7 @@ fun PhotoEnhancerScreen(
                             onResetClarity = { viewModel.resetClarity() },
                             onResetDehaze = { viewModel.resetDehaze() },
                             onResetSkyEnhancer = { viewModel.resetSkyEnhancer() },
+                            onResetGoboLight = { viewModel.resetGoboLight() },
                             onResetTemperature = { viewModel.resetTemperature() },
                             onResetTint = { viewModel.resetTint() },
                             onResetSaturation = { viewModel.resetSaturation() },
@@ -1964,6 +1967,7 @@ private fun FloatingBottomStudioDock(
     onClarityChange: (Float) -> Unit,
     onDehazeChange: (Float) -> Unit,
     onSkyEnhancerChange: (SkyEnhancerState, Boolean) -> Unit,
+    onGoboLightChange: (GoboLightState, Boolean) -> Unit = { _, _ -> },
     showSkyHorizonLine: Boolean = true,
     onToggleSkyHorizonLine: () -> Unit = {},
     onSkyToolActiveChange: (Boolean) -> Unit = {},
@@ -2011,6 +2015,7 @@ private fun FloatingBottomStudioDock(
     onResetClarity: () -> Unit,
     onResetDehaze: () -> Unit,
     onResetSkyEnhancer: () -> Unit,
+    onResetGoboLight: () -> Unit = {},
     onResetTemperature: () -> Unit,
     onResetTint: () -> Unit,
     onResetSaturation: () -> Unit,
@@ -2121,6 +2126,7 @@ private fun FloatingBottomStudioDock(
                     onClarityChange = onClarityChange,
                     onDehazeChange = onDehazeChange,
                     onSkyEnhancerChange = onSkyEnhancerChange,
+                    onGoboLightChange = onGoboLightChange,
                     showSkyHorizonLine = showSkyHorizonLine,
                     onToggleSkyHorizonLine = onToggleSkyHorizonLine,
                     onSkyToolActiveChange = onSkyToolActiveChange,
@@ -2163,6 +2169,7 @@ private fun FloatingBottomStudioDock(
                     onResetClarity = onResetClarity,
                     onResetDehaze = onResetDehaze,
                     onResetSkyEnhancer = onResetSkyEnhancer,
+                    onResetGoboLight = onResetGoboLight,
                     onResetTemperature = onResetTemperature,
                     onResetTint = onResetTint,
                     onResetSaturation = onResetSaturation,

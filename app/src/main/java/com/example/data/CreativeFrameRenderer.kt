@@ -56,6 +56,15 @@ object CreativeFrameRenderer {
     private val textureCache = ConcurrentHashMap<Int, Bitmap>()
     private val fontCache = ConcurrentHashMap<Int, Typeface>()
     private val apertureRecorder = ThreadLocal<MutableList<LiveApertureSlot>?>()
+    private val activeShadowIntensity = ThreadLocal<Float>()
+    private val activeFrameColorArgb = ThreadLocal<Int?>()
+    private val activeContextRef = ThreadLocal<Context?>()
+
+    internal fun isCustomFrameDark(config: CreativeFrameConfig, defaultDark: Boolean): Boolean {
+        val custom = config.frameColorArgb?.toInt() ?: return defaultDark
+        val lum = 0.299f * Color.red(custom) + 0.587f * Color.green(custom) + 0.114f * Color.blue(custom)
+        return lum < 128f
+    }
 
     /**
      * Renders the static frame chrome (backdrop, shadows, paper stock, borders, tape, captions,
@@ -202,7 +211,31 @@ object CreativeFrameRenderer {
 
         val output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
+        activeShadowIntensity.set(config.shadowIntensity.coerceIn(0f, 1.8f))
+        activeFrameColorArgb.set(config.frameColorArgb?.toInt())
+        activeContextRef.set(context)
+        try {
+            return renderFramedBitmapInner(context, photos, photo, config, outW, outH, output, canvas, template, cardAspect, isCarousel)
+        } finally {
+            activeShadowIntensity.remove()
+            activeFrameColorArgb.remove()
+            activeContextRef.remove()
+        }
+    }
 
+    private fun renderFramedBitmapInner(
+        context: Context,
+        photos: List<Bitmap>,
+        photo: Bitmap,
+        config: CreativeFrameConfig,
+        outW: Int,
+        outH: Int,
+        output: Bitmap,
+        canvas: Canvas,
+        template: CreativeFrameTemplate,
+        cardAspect: Float,
+        isCarousel: Boolean,
+    ): Bitmap {
         val resolvedBackdrop = if (config.backdrop == FrameBackdrop.AUTO_MATCH) {
             template.suggestedBackdrop
         } else {
@@ -245,6 +278,7 @@ object CreativeFrameRenderer {
 
         // Flat-lay multi-photo collages arrange individual tilted prints directly over the shared backdrop
         if (template == CreativeFrameTemplate.COLLAGE_FLATLAY_DUO ||
+            template == CreativeFrameTemplate.COLLAGE_DOUBLE_POLAROID_ROW ||
             template == CreativeFrameTemplate.COLLAGE_FLATLAY_TRIO ||
             template == CreativeFrameTemplate.COLLAGE_FLATLAY_QUAD
         ) {
@@ -334,6 +368,26 @@ object CreativeFrameRenderer {
                 drawPolaroidCard(context, canvas, photo, cardRect, config)
             }
 
+            CreativeFrameTemplate.INSTAX_MINI -> {
+                CreativeRetroFrameRenderer.drawInstaxMiniCard(context, canvas, photo, cardRect, config)
+            }
+
+            CreativeFrameTemplate.VINYL_LP_SLEEVE -> {
+                CreativeRetroFrameRenderer.drawVinylLpSleeveCard(context, canvas, photo, cardRect, config)
+            }
+
+            CreativeFrameTemplate.CINEMA_TICKET_STUB -> {
+                CreativeRetroFrameRenderer.drawCinemaTicketStubCard(context, canvas, photo, cardRect, config)
+            }
+
+            CreativeFrameTemplate.MAGAZINE_COVER -> {
+                CreativeRetroFrameRenderer.drawMagazineCoverCard(context, canvas, photo, cardRect, config)
+            }
+
+            CreativeFrameTemplate.SLIDE_MOUNT_35MM -> {
+                CreativeRetroFrameRenderer.drawSlideMount35mmCard(context, canvas, photo, cardRect, config)
+            }
+
             CreativeFrameTemplate.TORN_DECKLE_WHITE,
             CreativeFrameTemplate.TORN_WASHI_SCRAP,
             CreativeFrameTemplate.TORN_KRAFT_COLLAGE,
@@ -365,7 +419,28 @@ object CreativeFrameRenderer {
                 CreativeCollageRenderer.drawContactSheet35mm(context, canvas, photos, cardRect, config)
             }
 
+            CreativeFrameTemplate.COLLAGE_SIDE_BY_SIDE_DUO -> {
+                CreativeExtraCollageRenderer.drawSideBySideDuo(context, canvas, photos, cardRect, config)
+            }
+
+            CreativeFrameTemplate.COLLAGE_VERTICAL_DUO -> {
+                CreativeExtraCollageRenderer.drawVerticalDuo(context, canvas, photos, cardRect, config)
+            }
+
+            CreativeFrameTemplate.COLLAGE_FILM_DUO -> {
+                CreativeExtraCollageRenderer.drawFilmDuo35mm(context, canvas, photos, cardRect, config)
+            }
+
+            CreativeFrameTemplate.COLLAGE_EDITORIAL_TRIO -> {
+                CreativeExtraCollageRenderer.drawEditorialTrio(context, canvas, photos, cardRect, config)
+            }
+
+            CreativeFrameTemplate.COLLAGE_GRID_2X2 -> {
+                CreativeExtraCollageRenderer.drawGalleryGrid2x2(context, canvas, photos, cardRect, config)
+            }
+
             CreativeFrameTemplate.COLLAGE_FLATLAY_DUO,
+            CreativeFrameTemplate.COLLAGE_DOUBLE_POLAROID_ROW,
             CreativeFrameTemplate.COLLAGE_FLATLAY_TRIO,
             CreativeFrameTemplate.COLLAGE_FLATLAY_QUAD -> Unit
         }
@@ -730,9 +805,10 @@ object CreativeFrameRenderer {
                 apertureRect.right,
                 cardRect.bottom - cardH * 0.025f,
             )
-            val textColor = when (config.template) {
-                CreativeFrameTemplate.POLAROID_BLACK -> Color.rgb(228, 224, 214)
-                CreativeFrameTemplate.POLAROID_VINTAGE -> Color.rgb(66, 54, 44)
+            val isDark = isCustomFrameDark(config, config.template == CreativeFrameTemplate.POLAROID_BLACK)
+            val textColor = when {
+                isDark -> Color.rgb(232, 228, 218)
+                config.template == CreativeFrameTemplate.POLAROID_VINTAGE -> Color.rgb(66, 54, 44)
                 else -> Color.rgb(34, 34, 38)
             }
             drawFrameCaption(context, canvas, chinRect, config.caption, config.captionFont, textColor, cardW)
@@ -1161,9 +1237,15 @@ object CreativeFrameRenderer {
                     canvas.clipRect(aperture)
                 }
                 canvas.drawRect(aperture, clearPaint)
+                activeContextRef.get()?.let { ctx ->
+                    CreativeRetroFrameRenderer.drawAnalogDateStamp(ctx, canvas, aperture, config)
+                }
                 canvas.restore()
             } else {
                 canvas.drawRect(aperture, clearPaint)
+                activeContextRef.get()?.let { ctx ->
+                    CreativeRetroFrameRenderer.drawAnalogDateStamp(ctx, canvas, aperture, config)
+                }
             }
             return
         }
@@ -1199,6 +1281,9 @@ object CreativeFrameRenderer {
             colorFilter = buildToneColorFilter(config.toneFilter)
         }
         canvas.drawBitmap(photo, null, destRect, paint)
+        activeContextRef.get()?.let { ctx ->
+            CreativeRetroFrameRenderer.drawAnalogDateStamp(ctx, canvas, aperture, config)
+        }
 
         if (clipOverride) {
             canvas.restore()
@@ -1314,14 +1399,16 @@ object CreativeFrameRenderer {
         cardPath: Path,
         cardW: Float,
     ) {
-        val blur = (cardW * 0.036f).coerceIn(3f, 75f)
-        val offsetY = cardW * 0.018f
-        val offsetX = cardW * 0.007f
+        val intensity = (activeShadowIntensity.get() ?: 1f).coerceIn(0f, 1.8f)
+        if (intensity <= 0.02f) return
+        val blur = (cardW * 0.036f * (0.55f + 0.45f * intensity)).coerceIn(2f, 92f)
+        val offsetY = cardW * 0.018f * (0.35f + 0.65f * intensity)
+        val offsetX = cardW * 0.007f * (0.35f + 0.65f * intensity)
 
         canvas.save()
         canvas.translate(offsetX, offsetY)
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(148, 0, 0, 0)
+            color = Color.argb((148f * intensity).roundToInt().coerceIn(0, 238), 0, 0, 0)
             maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
         }
         canvas.drawPath(cardPath, shadowPaint)
@@ -1331,7 +1418,7 @@ object CreativeFrameRenderer {
         canvas.save()
         canvas.translate(offsetX * 0.35f, offsetY * 0.35f)
         val contactPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(85, 0, 0, 0)
+            color = Color.argb((85f * intensity).roundToInt().coerceIn(0, 175), 0, 0, 0)
             maskFilter = BlurMaskFilter((blur * 0.30f).coerceAtLeast(1.5f), BlurMaskFilter.Blur.NORMAL)
         }
         canvas.drawPath(cardPath, contactPaint)
@@ -1346,7 +1433,23 @@ object CreativeFrameRenderer {
         tintColor: Int,
         brightenBoost: Float,
     ) {
+        val customArgb = activeFrameColorArgb.get()
         val tex = getScaledTextureBitmap(context, R.drawable.img_frame_polaroid_paper_1797603798686, 1024)
+        if (customArgb != null) {
+            // Solid user-selected paper color overlaid with subtle cotton grain
+            canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+            if (tex != null) {
+                val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.4f)
+                val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
+                shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
+                val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                    this.shader = shader
+                    alpha = 46
+                }
+                canvas.drawPath(path, grainPaint)
+            }
+            return
+        }
         if (tex != null) {
             val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.4f)
             val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
@@ -1400,7 +1503,21 @@ object CreativeFrameRenderer {
         path: Path,
         bounds: RectF,
     ) {
+        val customArgb = activeFrameColorArgb.get()
         val tex = getScaledTextureBitmap(context, R.drawable.img_frame_linen_slate_1797603819257, 1024)
+        if (customArgb != null) {
+            canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+            if (tex != null) {
+                val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.35f)
+                val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
+                shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
+                canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                    this.shader = shader
+                    alpha = 38
+                })
+            }
+            return
+        }
         if (tex != null) {
             val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.35f)
             val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)

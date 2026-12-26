@@ -113,11 +113,15 @@ import com.example.data.CreativeFrameConfig
 import com.example.data.CreativeFrameRenderer
 import com.example.data.CreativeFrameTemplate
 import com.example.data.FrameBackdrop
+import com.example.data.FrameBackdropCategory
 import com.example.data.FrameCanvasAspect
 import com.example.data.FrameCaptionFont
 import com.example.data.FrameCarouselCount
+import com.example.data.FrameCollection
 import com.example.data.FrameCornerAccent
 import com.example.data.FrameCreativeEffect
+import com.example.data.FrameDateStampStyle
+import com.example.data.FramePaperColorPreset
 import com.example.data.FramePreviewLayers
 import com.example.data.FrameSticker
 import com.example.data.FrameToneFilter
@@ -135,12 +139,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private enum class FrameEditorTab(val label: String, val icon: ImageVector) {
-    TEMPLATE("Frame", Icons.Rounded.FilterFrames),
-    BACKDROP_ASPECT("Layout", Icons.Rounded.Style),
-    STICKERS("Stickers", Icons.Rounded.AutoAwesome),
-    CAPTION("Caption", Icons.Rounded.TextFields),
-    TONE("Effects", Icons.Rounded.Palette),
+private enum class FrameEditorTab(val label: String, val labelPl: String, val icon: ImageVector) {
+    TEMPLATE("Frame", "Ramka", Icons.Rounded.FilterFrames),
+    BACKDROP_ASPECT("Layout", "Tło", Icons.Rounded.Style),
+    STICKERS("Stickers", "Naklejki", Icons.Rounded.AutoAwesome),
+    CAPTION("Caption", "Podpis", Icons.Rounded.TextFields),
+    TONE("Style", "Styl", Icons.Rounded.Palette),
+}
+
+private enum class FrameStyleSubTab(val labelEn: String, val labelPl: String) {
+    FRAME_SHADOW("Shadow & Color", "Cień i kolor"),
+    DATE_STAMP("Date Stamp", "Datownik"),
 }
 
 @Composable
@@ -166,6 +175,9 @@ fun CreativeFrameEditorScreen(
     val haptic = LocalHapticFeedback.current
 
     var activeTab by rememberSaveable { mutableStateOf(FrameEditorTab.TEMPLATE) }
+    var selectedTemplateCollection by rememberSaveable { mutableStateOf(FrameCollection.ALL) }
+    var selectedBackdropCategory by rememberSaveable { mutableStateOf(FrameBackdropCategory.ALL) }
+    var activeStyleSubTab by rememberSaveable { mutableStateOf(FrameStyleSubTab.FRAME_SHADOW) }
     var previewBoxSize by remember { mutableStateOf(IntSize.Zero) }
     var isPhotoGesturing by remember { mutableStateOf(false) }
     var isStickerDragging by remember { mutableStateOf(false) }
@@ -174,6 +186,8 @@ fun CreativeFrameEditorScreen(
     var isPreviewFullscreen by rememberSaveable { mutableStateOf(false) }
     var showCaptionDialog by remember { mutableStateOf(false) }
     var draftCaption by remember { mutableStateOf("") }
+    var showDateStampDialog by remember { mutableStateOf(false) }
+    var draftDateStamp by remember { mutableStateOf("") }
 
     var previewLayers by remember { mutableStateOf<FramePreviewLayers?>(null) }
 
@@ -838,7 +852,7 @@ fun CreativeFrameEditorScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = tab.label,
+                                        text = tr(tab.label, tab.labelPl),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (isSelected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.88f),
@@ -853,14 +867,57 @@ fun CreativeFrameEditorScreen(
                         // Row 2: Selected Tab Content
                         when (activeTab) {
                             FrameEditorTab.TEMPLATE -> {
+                                val filteredTemplates = remember(selectedTemplateCollection) {
+                                    if (selectedTemplateCollection == FrameCollection.ALL) {
+                                        CreativeFrameTemplate.entries
+                                    } else {
+                                        CreativeFrameTemplate.entries.filter { it.collection == selectedTemplateCollection }
+                                    }
+                                }
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    // Collection filter strip so 22 templates stay easy to scan
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        FrameCollection.entries.forEach { col ->
+                                            val isSel = selectedTemplateCollection == col
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(28.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(if (isSel) MaterialTheme.colorScheme.tertiary else Color(0xFF1A1A20))
+                                                    .border(
+                                                        1.dp,
+                                                        if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.12f),
+                                                        RoundedCornerShape(50),
+                                                    )
+                                                    .clickable(role = Role.Tab) { selectedTemplateCollection = col }
+                                                    .padding(horizontal = 10.dp)
+                                                    .testTag("frame_tpl_group_${col.name.lowercase()}"),
+                                            ) {
+                                                Text(
+                                                    text = tr(col.label, col.labelPl),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSel) Color(0xFF101012) else Color.White.copy(alpha = 0.84f),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        CreativeFrameTemplate.entries.forEach { tpl ->
+                                        filteredTemplates.forEach { tpl ->
                                             FrameMiniPill(
                                                 template = tpl,
                                                 sourcePhoto = chipThumbSource,
@@ -1054,6 +1111,50 @@ fun CreativeFrameEditorScreen(
                                     }
                                     }
 
+                                    // Backdrop category filter strip so 38 backdrops stay easy to browse
+                                    val filteredBackdrops = remember(selectedBackdropCategory) {
+                                        if (selectedBackdropCategory == FrameBackdropCategory.ALL) {
+                                            FrameBackdrop.entries
+                                        } else {
+                                            FrameBackdrop.entries.filter { it.category == selectedBackdropCategory }
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        FrameBackdropCategory.entries.forEach { cat ->
+                                            val isSel = selectedBackdropCategory == cat
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(28.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(if (isSel) MaterialTheme.colorScheme.tertiary else Color(0xFF1A1A20))
+                                                    .border(
+                                                        1.dp,
+                                                        if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.12f),
+                                                        RoundedCornerShape(50),
+                                                    )
+                                                    .clickable(role = Role.Tab) { selectedBackdropCategory = cat }
+                                                    .padding(horizontal = 10.dp)
+                                                    .testTag("frame_bg_cat_${cat.name.lowercase()}"),
+                                            ) {
+                                                Text(
+                                                    text = tr(cat.labelEn, cat.labelPl),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSel) Color(0xFF101012) else Color.White.copy(alpha = 0.84f),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
+
                                     // Visual Surface & Scenic Thematic Backdrop swatches
                                     Row(
                                         modifier = Modifier
@@ -1061,7 +1162,7 @@ fun CreativeFrameEditorScreen(
                                             .horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        FrameBackdrop.entries.forEach { bg ->
+                                        filteredBackdrops.forEach { bg ->
                                             val isSel = config.backdrop == bg
                                             BackdropSwatchPill(
                                                 backdrop = bg,
@@ -1375,116 +1476,263 @@ fun CreativeFrameEditorScreen(
 
                             FrameEditorTab.TONE -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    // Row 1: Creative Light & Analog Scene Overlays
+                                    // Grouped sub-tabs inside Style so Shadow/Color, Date Stamp & Effects stay uncluttered
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState()),
+                                        modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Text(
-                                            text = "Light:",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White.copy(alpha = 0.56f),
-                                        )
-                                        FrameCreativeEffect.entries.forEach { effect ->
-                                            val isSel = config.creativeEffect == effect
-                                            CompactEffectChip(
-                                                label = effect.label,
-                                                selected = isSel,
-                                                accentIsWarm = true,
-                                                testTagName = "frame_effect_${effect.name.lowercase()}",
-                                                onClick = { onConfigChange(config.copy(creativeEffect = effect)) },
-                                            )
+                                        FrameStyleSubTab.entries.forEach { sub ->
+                                            val isSel = activeStyleSubTab == sub
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .minimumInteractiveComponentSize()
+                                                    .height(32.dp)
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(if (isSel) MaterialTheme.colorScheme.tertiary else Color(0xFF1A1A20))
+                                                    .border(
+                                                        1.dp,
+                                                        if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.12f),
+                                                        RoundedCornerShape(50),
+                                                    )
+                                                    .clickable(role = Role.Tab) { activeStyleSubTab = sub }
+                                                    .padding(horizontal = 6.dp)
+                                                    .testTag("frame_style_sub_${sub.name.lowercase()}"),
+                                            ) {
+                                                Text(
+                                                    text = tr(sub.labelEn, sub.labelPl),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSel) Color(0xFF101012) else Color.White.copy(alpha = 0.86f),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
                                         }
                                     }
 
-                                    // Row 2: Corner Scrapbooking Accents
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = "Accent:",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White.copy(alpha = 0.56f),
-                                        )
-                                        FrameCornerAccent.entries.forEach { accent ->
-                                            val isSel = config.cornerAccent == accent
-                                            CompactEffectChip(
-                                                label = accent.label,
-                                                selected = isSel,
-                                                accentIsWarm = false,
-                                                testTagName = "frame_accent_${accent.name.lowercase()}",
-                                                onClick = { onConfigChange(config.copy(cornerAccent = accent)) },
-                                            )
-                                        }
-                                    }
-
-                                    // Row 3: Print Film Stock Grades + Frame Framing Reset
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = "Print:",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White.copy(alpha = 0.56f),
-                                        )
-                                        FrameToneFilter.entries.forEach { tone ->
-                                            val isSel = config.toneFilter == tone
-                                            CompactEffectChip(
-                                                label = tone.label,
-                                                selected = isSel,
-                                                accentIsWarm = true,
-                                                testTagName = "frame_tone_${tone.name.lowercase()}",
-                                                onClick = { onConfigChange(config.copy(toneFilter = tone)) },
-                                            )
-                                        }
-
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .height(32.dp)
-                                                .clip(RoundedCornerShape(50))
-                                                .background(Color(0xFF1C1C23))
-                                                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
-                                                .clickable(role = Role.Button) {
-                                                    onConfigChange(
-                                                        config.copy(
-                                                            photoScale = 1f,
-                                                            photoOffsetX = 0f,
-                                                            photoOffsetY = 0f,
-                                                            creativeEffect = FrameCreativeEffect.NONE,
-                                                            cornerAccent = FrameCornerAccent.NONE,
-                                                            toneFilter = FrameToneFilter.NONE,
-                                                        )
+                                    when (activeStyleSubTab) {
+                                        FrameStyleSubTab.FRAME_SHADOW -> {
+                                            // Frame Drop Shadow intensity slider
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                Text(
+                                                    text = tr("Shadow", "Cień"),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color.White.copy(alpha = 0.74f),
+                                                )
+                                                Slider(
+                                                    value = config.shadowIntensity,
+                                                    onValueChange = { raw ->
+                                                        isScrubbingCardParam = true
+                                                        val snapped = when {
+                                                            raw < 0.05f -> 0f
+                                                            abs(raw - 1f) < 0.04f -> 1f
+                                                            else -> raw
+                                                        }
+                                                        onConfigChange(config.copy(shadowIntensity = snapped))
+                                                    },
+                                                    onValueChangeFinished = { isScrubbingCardParam = false },
+                                                    valueRange = 0f..1.8f,
+                                                    colors = SliderDefaults.colors(
+                                                        thumbColor = MaterialTheme.colorScheme.tertiary,
+                                                        activeTrackColor = MaterialTheme.colorScheme.tertiary,
+                                                        inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                                                    ),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .testTag("frame_shadow_slider"),
+                                                )
+                                                Text(
+                                                    text = "${(config.shadowIntensity * 100f).roundToInt()}%",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier
+                                                        .pointerInput(Unit) {
+                                                            detectTapGestures(
+                                                                onDoubleTap = {
+                                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                    onConfigChange(config.copy(shadowIntensity = 1f))
+                                                                }
+                                                            )
+                                                        }
+                                                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                    modifier = Modifier
+                                                        .minimumInteractiveComponentSize()
+                                                        .height(32.dp)
+                                                        .clip(RoundedCornerShape(50))
+                                                        .background(Color(0xFF1C1C23))
+                                                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+                                                        .clickable(role = Role.Button) {
+                                                            onConfigChange(
+                                                                config.copy(
+                                                                    photoScale = 1f,
+                                                                    photoOffsetX = 0f,
+                                                                    photoOffsetY = 0f,
+                                                                    shadowIntensity = 1f,
+                                                                    frameColorArgb = null,
+                                                                    dateStampStyle = FrameDateStampStyle.NONE,
+                                                                    dateStampText = "",
+                                                                    creativeEffect = FrameCreativeEffect.NONE,
+                                                                    cornerAccent = FrameCornerAccent.NONE,
+                                                                    toneFilter = FrameToneFilter.NONE,
+                                                                )
+                                                            )
+                                                        }
+                                                        .padding(horizontal = 10.dp)
+                                                        .testTag("frame_style_reset_button"),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.RestartAlt,
+                                                        contentDescription = tr("Reset style and framing", "Resetuj styl i kadr"),
+                                                        tint = MaterialTheme.colorScheme.tertiary,
+                                                        modifier = Modifier.size(14.dp),
+                                                    )
+                                                    Text(
+                                                        text = tr("Reset", "Reset"),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color.White.copy(alpha = 0.88f),
+                                                        maxLines = 1,
+                                                        softWrap = false,
                                                     )
                                                 }
-                                                .padding(horizontal = 10.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.RestartAlt,
-                                                contentDescription = "Reset effects and framing",
-                                                tint = MaterialTheme.colorScheme.tertiary,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                            Text(
-                                                text = "Reset",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = Color.White.copy(alpha = 0.88f),
-                                                maxLines = 1,
-                                                softWrap = false,
-                                            )
+                                            }
+
+                                            // Frame Paper Color swatches
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                FramePaperColorPreset.entries.forEach { preset ->
+                                                    val isSel = config.frameColorArgb == preset.argb
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                                        modifier = Modifier
+                                                            .minimumInteractiveComponentSize()
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .clickable(role = Role.Tab) {
+                                                                onConfigChange(config.copy(frameColorArgb = preset.argb))
+                                                            }
+                                                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                            .testTag("frame_color_${preset.name.lowercase()}"),
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(30.dp)
+                                                                .clip(CircleShape)
+                                                                .background(Color(preset.swatchArgb))
+                                                                .border(
+                                                                    width = if (isSel) 2.5.dp else 1.dp,
+                                                                    color = if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.28f),
+                                                                    shape = CircleShape,
+                                                                ),
+                                                        )
+                                                        Text(
+                                                            text = tr(preset.labelEn, preset.labelPl),
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                            color = if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.72f),
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        FrameStyleSubTab.DATE_STAMP -> {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                FrameDateStampStyle.entries.forEach { st ->
+                                                    val isSel = config.dateStampStyle == st
+                                                    CompactEffectChip(
+                                                        label = tr(st.labelEn, st.labelPl),
+                                                        selected = isSel,
+                                                        accentIsWarm = true,
+                                                        testTagName = "frame_datestamp_${st.name.lowercase()}",
+                                                        onClick = { onConfigChange(config.copy(dateStampStyle = st)) },
+                                                    )
+                                                }
+                                            }
+
+                                            if (config.dateStampStyle != FrameDateStampStyle.NONE) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                        modifier = Modifier
+                                                            .weight(1f)
+                                                            .minimumInteractiveComponentSize()
+                                                            .height(36.dp)
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .background(Color(0xFF1A1A20))
+                                                            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
+                                                            .clickable(role = Role.Button) {
+                                                                draftDateStamp = config.dateStampText
+                                                                showDateStampDialog = true
+                                                            }
+                                                            .padding(horizontal = 10.dp)
+                                                            .testTag("frame_datestamp_edit_button"),
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.CalendarToday,
+                                                            contentDescription = null,
+                                                            tint = Color(0xFFFF9632),
+                                                            modifier = Modifier.size(14.dp),
+                                                        )
+                                                        Text(
+                                                            text = config.dateStampText.ifBlank {
+                                                                tr("Auto date (tap to edit)", "Automatyczna data (edytuj)")
+                                                            },
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = if (config.dateStampText.isBlank()) Color.White.copy(alpha = 0.65f) else Color.White,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                    if (config.dateStampText.isNotBlank()) {
+                                                        Box(
+                                                            contentAlignment = Alignment.Center,
+                                                            modifier = Modifier
+                                                                .minimumInteractiveComponentSize()
+                                                                .height(36.dp)
+                                                                .clip(RoundedCornerShape(50))
+                                                                .background(Color(0xFF1C1C23))
+                                                                .clickable(role = Role.Button) {
+                                                                    onConfigChange(config.copy(dateStampText = ""))
+                                                                }
+                                                                .padding(horizontal = 10.dp),
+                                                        ) {
+                                                            Text(
+                                                                text = tr("Auto", "Auto"),
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.tertiary,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1538,7 +1786,55 @@ fun CreativeFrameEditorScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showCaptionDialog = false }) {
-                    Text("Cancel", color = Color.White.copy(alpha = 0.72f))
+                    Text(tr("Cancel", "Anuluj"), color = Color.White.copy(alpha = 0.72f))
+                }
+            },
+        )
+    }
+
+    if (showDateStampDialog) {
+        AlertDialog(
+            onDismissRequest = { showDateStampDialog = false },
+            containerColor = Color(0xFF16161B),
+            title = {
+                Text(
+                    text = tr("Analog date stamp", "Analogowy datownik"),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = draftDateStamp,
+                    onValueChange = { if (it.length <= 18) draftDateStamp = it },
+                    placeholder = { Text(tr("e.g. '26 12 26", "np. '26 12 26")) },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color(0xFFFF9632),
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.24f),
+                        cursorColor = Color(0xFFFF9632),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("frame_datestamp_input"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onConfigChange(config.copy(dateStampText = draftDateStamp.trim()))
+                        showDateStampDialog = false
+                    },
+                    modifier = Modifier.testTag("frame_datestamp_confirm_button"),
+                ) {
+                    Text(tr("Done", "Gotowe"), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDateStampDialog = false }) {
+                    Text(tr("Cancel", "Anuluj"), color = Color.White.copy(alpha = 0.72f))
                 }
             },
         )
