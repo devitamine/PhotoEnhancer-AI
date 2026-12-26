@@ -8,6 +8,7 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -31,44 +32,49 @@ enum class GoboTone(
     val labelEn: String,
     val labelPl: String,
     val swatchArgb: Long,
-    // Lit-area additive/soft-light tint (0..1)
+    // Linear-light spectral multiplier for direct sunlit bands
     val litR: Float,
     val litG: Float,
     val litB: Float,
-    // Shadow-area ambient fill tint (0..1)
+    // Linear-light ambient skylight tint inside shadowed bands
     val shdR: Float,
     val shdG: Float,
     val shdB: Float,
 ) {
-    GOLDEN("Golden", "Złote", 0xFFFFBE64, 1.00f, 0.80f, 0.46f, 0.34f, 0.46f, 0.68f),
-    DAYLIGHT("Day", "Dzienne", 0xFFFFF4DE, 1.00f, 0.98f, 0.92f, 0.48f, 0.54f, 0.64f),
-    SUNSET("Sunset", "Zachód", 0xFFFF8E57, 1.00f, 0.56f, 0.32f, 0.36f, 0.34f, 0.62f),
-    MOONLIGHT("Moon", "Księżyc", 0xFF94BAFF, 0.62f, 0.80f, 1.00f, 0.18f, 0.24f, 0.42f),
-    TUNGSTEN("Studio", "Studio", 0xFFFFCFA0, 1.00f, 0.84f, 0.64f, 0.42f, 0.42f, 0.46f),
+    GOLDEN("Golden", "Złote", 0xFFFFBE64, 1.18f, 0.86f, 0.44f, 0.72f, 0.84f, 1.16f),
+    DAYLIGHT("Day", "Dzienne", 0xFFFFF4DE, 1.04f, 1.01f, 0.94f, 0.88f, 0.93f, 1.08f),
+    SUNSET("Sunset", "Zachód", 0xFFFF8E57, 1.26f, 0.62f, 0.30f, 0.78f, 0.74f, 1.18f),
+    MOONLIGHT("Moon", "Księżyc", 0xFF94BAFF, 0.60f, 0.84f, 1.22f, 0.64f, 0.76f, 1.14f),
+    TUNGSTEN("Studio", "Studio", 0xFFFFCFA0, 1.14f, 0.88f, 0.60f, 0.86f, 0.86f, 0.96f),
 }
 
 enum class GoboParam(val labelEn: String, val labelPl: String) {
     INTENSITY("Strength", "Siła"),
+    MULTIPLY("Multiply", "Mnożenie"),
     SOFTNESS("Softness", "Rozmycie"),
     SCALE("Scale", "Rozmiar"),
     ANGLE("Angle", "Kąt"),
-    SHIFT("Position", "Pozycja"),
+    SHIFT_X("Pos X", "Poz. X"),
+    SHIFT_Y("Pos Y", "Poz. Y"),
     SHADOW_DEPTH("Shadows", "Cienie"),
 }
 
 /**
  * Non-destructive photorealistic Gobo / Window Light projection state.
- * Default angle (-18°) & shift (0) places natural angled afternoon sunlight right across the subject.
+ * Includes independent screen-space Horizontal (X) & Vertical (Y) positioning and
+ * physical Linear-Light Multiply / Blend realism depth.
  */
 @Immutable
 data class GoboLightState(
     val pattern: GoboPattern = GoboPattern.OFF,
     val tone: GoboTone = GoboTone.GOLDEN,
     val intensity: Float = 0.72f,
+    val multiplyBlend: Float = 0.78f,
     val softness: Float = 0.28f,
     val scale: Float = 0.50f,
     val angleDegrees: Float = -18f,
-    val shift: Float = 0f,
+    val shiftX: Float = 0f,
+    val shiftY: Float = 0f,
     val shadowDepth: Float = 0.62f,
 ) {
     val isModified: Boolean
@@ -76,63 +82,97 @@ data class GoboLightState(
 
     fun clamped(): GoboLightState = copy(
         intensity = intensity.coerceIn(0f, 1f),
+        multiplyBlend = multiplyBlend.coerceIn(0f, 1f),
         softness = softness.coerceIn(0f, 1f),
         scale = scale.coerceIn(0f, 1f),
         angleDegrees = angleDegrees.coerceIn(-90f, 90f),
-        shift = shift.coerceIn(-1f, 1f),
+        shiftX = shiftX.coerceIn(-1f, 1f),
+        shiftY = shiftY.coerceIn(-1f, 1f),
         shadowDepth = shadowDepth.coerceIn(0f, 1f),
     )
 
     fun getParam(param: GoboParam): Float = when (param) {
         GoboParam.INTENSITY -> intensity
+        GoboParam.MULTIPLY -> multiplyBlend
         GoboParam.SOFTNESS -> softness
         GoboParam.SCALE -> scale
         GoboParam.ANGLE -> angleDegrees
-        GoboParam.SHIFT -> shift
+        GoboParam.SHIFT_X -> shiftX
+        GoboParam.SHIFT_Y -> shiftY
         GoboParam.SHADOW_DEPTH -> shadowDepth
     }
 
     fun withParam(param: GoboParam, value: Float): GoboLightState = when (param) {
         GoboParam.INTENSITY -> copy(intensity = value.coerceIn(0f, 1f))
+        GoboParam.MULTIPLY -> copy(multiplyBlend = value.coerceIn(0f, 1f))
         GoboParam.SOFTNESS -> copy(softness = value.coerceIn(0f, 1f))
         GoboParam.SCALE -> copy(scale = value.coerceIn(0f, 1f))
         GoboParam.ANGLE -> copy(angleDegrees = value.coerceIn(-90f, 90f))
-        GoboParam.SHIFT -> copy(shift = value.coerceIn(-1f, 1f))
+        GoboParam.SHIFT_X -> copy(shiftX = value.coerceIn(-1f, 1f))
+        GoboParam.SHIFT_Y -> copy(shiftY = value.coerceIn(-1f, 1f))
         GoboParam.SHADOW_DEPTH -> copy(shadowDepth = value.coerceIn(0f, 1f))
     }
 
     fun paramRange(param: GoboParam): ClosedFloatingPointRange<Float> = when (param) {
         GoboParam.ANGLE -> -90f..90f
-        GoboParam.SHIFT -> -1f..1f
+        GoboParam.SHIFT_X, GoboParam.SHIFT_Y -> -1f..1f
         else -> 0f..1f
     }
 
     fun formatParamValue(param: GoboParam): String = when (param) {
         GoboParam.ANGLE -> "${angleDegrees.roundToInt()}°"
-        GoboParam.SHIFT -> {
-            val pct = (shift * 100f).roundToInt()
+        GoboParam.SHIFT_X, GoboParam.SHIFT_Y -> {
+            val pct = (getParam(param) * 100f).roundToInt()
             if (pct > 0) "+$pct%" else "$pct%"
         }
         else -> "${(getParam(param) * 100f).roundToInt()}%"
     }
 
     fun serialize(): String =
-        "${pattern.name}|${tone.name}|$intensity|$softness|$scale|$angleDegrees|$shift|$shadowDepth"
+        "${pattern.name}|${tone.name}|$intensity|$softness|$scale|$angleDegrees|$shiftX|$shiftY|$shadowDepth|$multiplyBlend"
 
     companion object {
         fun deserialize(raw: String?): GoboLightState {
             if (raw.isNullOrBlank()) return GoboLightState()
             val parts = raw.split('|')
-            if (parts.size != 8) return GoboLightState()
-            val pattern = GoboPattern.entries.firstOrNull { it.name == parts[0] } ?: GoboPattern.OFF
-            val tone = GoboTone.entries.firstOrNull { it.name == parts[1] } ?: GoboTone.GOLDEN
-            val intensity = parts[2].toFloatOrNull() ?: 0.72f
-            val softness = parts[3].toFloatOrNull() ?: 0.28f
-            val scale = parts[4].toFloatOrNull() ?: 0.50f
-            val angle = parts[5].toFloatOrNull() ?: -18f
-            val shift = parts[6].toFloatOrNull() ?: 0f
-            val shadowDepth = parts[7].toFloatOrNull() ?: 0.62f
-            return GoboLightState(pattern, tone, intensity, softness, scale, angle, shift, shadowDepth).clamped()
+            return when (parts.size) {
+                // Current 10-field format with X/Y shift & linear Multiply blend
+                10 -> {
+                    val pattern = GoboPattern.entries.firstOrNull { it.name == parts[0] } ?: GoboPattern.OFF
+                    val tone = GoboTone.entries.firstOrNull { it.name == parts[1] } ?: GoboTone.GOLDEN
+                    GoboLightState(
+                        pattern = pattern,
+                        tone = tone,
+                        intensity = parts[2].toFloatOrNull() ?: 0.72f,
+                        softness = parts[3].toFloatOrNull() ?: 0.28f,
+                        scale = parts[4].toFloatOrNull() ?: 0.50f,
+                        angleDegrees = parts[5].toFloatOrNull() ?: -18f,
+                        shiftX = parts[6].toFloatOrNull() ?: 0f,
+                        shiftY = parts[7].toFloatOrNull() ?: 0f,
+                        shadowDepth = parts[8].toFloatOrNull() ?: 0.62f,
+                        multiplyBlend = parts[9].toFloatOrNull() ?: 0.78f,
+                    ).clamped()
+                }
+                // Backward-compatibility with legacy 8-field saved sessions
+                8 -> {
+                    val pattern = GoboPattern.entries.firstOrNull { it.name == parts[0] } ?: GoboPattern.OFF
+                    val tone = GoboTone.entries.firstOrNull { it.name == parts[1] } ?: GoboTone.GOLDEN
+                    val legacyShift = parts[6].toFloatOrNull() ?: 0f
+                    GoboLightState(
+                        pattern = pattern,
+                        tone = tone,
+                        intensity = parts[2].toFloatOrNull() ?: 0.72f,
+                        softness = parts[3].toFloatOrNull() ?: 0.28f,
+                        scale = parts[4].toFloatOrNull() ?: 0.50f,
+                        angleDegrees = parts[5].toFloatOrNull() ?: -18f,
+                        shiftX = legacyShift,
+                        shiftY = 0f,
+                        shadowDepth = parts[7].toFloatOrNull() ?: 0.62f,
+                        multiplyBlend = 0.78f,
+                    ).clamped()
+                }
+                else -> GoboLightState()
+            }
         }
     }
 }
@@ -140,17 +180,36 @@ data class GoboLightState(
 /**
  * Photorealistic optical Gobo / Window Light projection processor.
  *
- * Simulates real studio optical snoots and natural afternoon window light using:
- * - Smooth SDF stencil masks with controllable penumbra blur (hard sun -> diffused curtain)
- * - Aspect-corrected angle rotation, scale, and perpendicular position shifting
- * - Dual-temperature physical lighting: warm/cool highlight-safe sunlight lift in lit zones
- *   and cool skylight ambient fill inside darkened shadow bands
- * - Subtle subsurface warm edge scatter right at the light-to-shadow penumbra on skin/midtones
- * - Gentle directional window falloff so light never feels like a flat synthetic sticker
+ * Physics pipeline:
+ * 1. Exact precomputed sRGB <-> Linear-Light LUTs so shadows & highlights obey multiplicative
+ *    exposure (real optics multiply irradiance in linear light, not flat sRGB alpha overlays!).
+ * 2. Smooth SDF stencil masks with independent screen-space X/Y positioning, rotation & penumbra.
+ * 3. Multiplicative blend (`Multiply` + `Soft-Light`) coupled to underlying image luminance:
+ *    - Shadowed bands multiply down cleanly with subtle cool skylight bounce, keeping fine texture.
+ *    - Sunlit bands multiply exposure upward with spectral color temperature and a gentle
+ *      filmic shoulder compressor so bright skin never clips flat white.
+ * 4. Subtle local luminance relief cue (soft 3D wrap on cheekbones/folds) & directional falloff.
+ * 5. Warm subsurface edge scatter along the sun-to-shadow penumbra boundary on midtone skin.
  */
 object GoboLightProcessor {
 
-    private const val INV_255 = 1f / 255f
+    private const val LIN_LUT_SIZE = 2048
+
+    private val SRGB_TO_LINEAR = FloatArray(256) { i ->
+        val s = i / 255f
+        if (s <= 0.04045f) s / 12.92f else ((s + 0.055f) / 1.055f).pow(2.4f)
+    }
+
+    private val LINEAR_TO_SRGB = IntArray(LIN_LUT_SIZE + 1) { i ->
+        val l = (i.toFloat() / LIN_LUT_SIZE).coerceIn(0f, 1f)
+        val s = if (l <= 0.0031308f) l * 12.92f else 1.055f * l.pow(1f / 2.4f) - 0.055f
+        (s * 255f).roundToInt().coerceIn(0, 255)
+    }
+
+    private inline fun toSrgbByte(linear: Float): Int {
+        val idx = (linear.coerceIn(0f, 1f) * LIN_LUT_SIZE).toInt()
+        return LINEAR_TO_SRGB[idx]
+    }
 
     private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
         val span = (edge1 - edge0).coerceAtLeast(1e-4f)
@@ -180,18 +239,15 @@ object GoboLightProcessor {
         GoboPattern.OFF -> 1f
 
         GoboPattern.BLINDS -> {
-            // Classic Venetian blinds: crisp horizontal bright slots separated by realistic slats
             val phase = v * freq
             val frac = phase - floor(phase)
             val distFromCenter = abs(frac - 0.5f)
-            // Slightly wider sunlit openings than slat bars for flattering portrait light
-            val openingHalf = 0.28f
-            val soft = 0.025f + penumbra * 0.22f
+            val openingHalf = 0.27f
+            val soft = 0.024f + penumbra * 0.22f
             1f - smoothstep(openingHalf - soft, openingHalf + soft, distFromCenter)
         }
 
         GoboPattern.DIAGONAL_SLATS -> {
-            // Architectural louver / pergola shadows with bolder dramatic bands
             val phase = u * (freq * 0.72f)
             val frac = phase - floor(phase)
             val distFromCenter = abs(frac - 0.5f)
@@ -201,7 +257,6 @@ object GoboLightProcessor {
         }
 
         GoboPattern.WINDOW_PANE -> {
-            // Classic 4-pane window frame casting warm squares with crisp wooden crossbars
             val sx = u * (freq * 0.34f)
             val sy = v * (freq * 0.34f)
             val frameDist = sdRoundRect(sx, sy, 0.92f, 1.05f, 0.05f)
@@ -210,37 +265,30 @@ object GoboLightProcessor {
             val softBar = 0.018f + penumbra * 0.14f
             val barV = smoothstep(barHalf - softBar, barHalf + softBar, abs(sx))
             val barH = smoothstep(barHalf - softBar, barHalf + softBar, abs(sy))
-            val panes = min(barV, barH)
-            outerMask * panes
+            outerMask * min(barV, barH)
         }
 
         GoboPattern.SUNBEAM -> {
-            // Single cinematic diagonal window shaft of light slicing across the frame
             val halfW = (0.34f / (0.6f + freq * 0.075f)).coerceIn(0.11f, 0.58f)
             val soft = 0.03f + penumbra * 0.38f
             val beamX = 1f - smoothstep(halfW - soft, halfW + soft, abs(u))
-            // Soft top-to-bottom natural divergence so the shaft widens slightly downward
             val fadeY = smoothstep(-1.15f, -0.35f, v) * (1f - smoothstep(0.60f, 1.30f, v))
             beamX * (0.28f + 0.72f * fadeY)
         }
 
         GoboPattern.LEAF_DAPPLED -> {
-            // Organic canopy / palm frond dappled sunlight using layered curved ellipses
             val s = freq * 0.34f
             val x = u * s
             val y = v * s
-            // Wave-deformed multi-frequency frond shadows creating realistic irregular openings
             val frondA = sin(x * 3.1f + sin(y * 1.9f) * 1.15f)
             val frondB = sin(y * 2.7f - x * 1.85f + sin(x * 2.3f) * 0.85f)
             val frondC = cos(x * 1.65f + y * 2.15f + 0.7f)
             val canopy = 0.44f * frondA + 0.36f * frondB + 0.28f * frondC
-            // Positive = sunlight peeking through gaps; negative = soft leaf shadow
             val soft = 0.08f + penumbra * 0.58f
             smoothstep(-0.08f - soft, 0.16f + soft, canopy)
         }
 
         GoboPattern.LACE_GRID -> {
-            // Diagonal trellis / garden lattice casting soft diamond light pockets
             val f = freq * 0.78f
             val p1 = (u + v) * f
             val p2 = (u - v) * f
@@ -254,7 +302,6 @@ object GoboLightProcessor {
         }
 
         GoboPattern.ARCH_WINDOW -> {
-            // Studio arched cathedral window with upper dome & slender crossbars
             val sx = u * (freq * 0.34f)
             val sy = v * (freq * 0.34f)
             val rectD = sdRoundRect(sx, sy - 0.26f, 0.80f, 0.84f, 0.04f)
@@ -266,6 +313,13 @@ object GoboLightProcessor {
             val crossBar = smoothstep(0.055f - softBar, 0.055f + softBar, abs(sy + 0.02f))
             outerMask * min(centerPost, crossBar)
         }
+    }
+
+    /** Filmic shoulder roll-off in linear light so sunlit skin highlights never clip flat white. */
+    private inline fun filmicShoulder(v: Float): Float {
+        if (v <= 0.65f) return v
+        val over = v - 0.65f
+        return 0.65f + (over * 0.35f) / (over + 0.35f)
     }
 
     fun applyGoboLightInPlace(
@@ -281,12 +335,12 @@ object GoboLightProcessor {
         val pattern = cfg.pattern
         val tone = cfg.tone
         val intensity = cfg.intensity
+        val mulBlend = cfg.multiplyBlend
         val softness = cfg.softness
         val shadowDepth = cfg.shadowDepth
 
-        // Map normalized scale (0..1) -> optical spatial frequency
         val freq = when (pattern) {
-            GoboPattern.BLINDS -> 10.5f - cfg.scale * 6.5f // ~10.5 fine slats down to 4 wide bands
+            GoboPattern.BLINDS -> 10.5f - cfg.scale * 6.5f
             GoboPattern.DIAGONAL_SLATS -> 9.0f - cfg.scale * 5.2f
             GoboPattern.LACE_GRID -> 9.5f - cfg.scale * 5.8f
             GoboPattern.WINDOW_PANE, GoboPattern.ARCH_WINDOW -> 4.6f - cfg.scale * 2.1f
@@ -299,11 +353,13 @@ object GoboLightProcessor {
         val cosA = cos(angleRad).toFloat()
         val sinA = sin(angleRad).toFloat()
 
-        // Normalize coordinates around center using minDim so patterns keep true square proportions
+        // Screen-space horizontal (X) & vertical (Y) shifts move the pattern strictly
+        // left/right and up/down on screen regardless of rotation angle
         val halfW = width * 0.5f
         val halfH = height * 0.5f
         val invScale = 1f / (min(width, height) * 0.5f).coerceAtLeast(1f)
-        val shiftOffset = cfg.shift * 0.95f
+        val screenShiftX = cfg.shiftX * 1.15f
+        val screenShiftY = cfg.shiftY * 1.15f
 
         val litR = tone.litR
         val litG = tone.litG
@@ -312,73 +368,98 @@ object GoboLightProcessor {
         val shdG = tone.shdG
         val shdB = tone.shdB
 
-        // Physical strength factors derived cleanly from Intensity & Shadow Depth
-        val sunBoost = intensity * 0.56f
-        val shadowCut = (intensity * shadowDepth * 0.72f).coerceIn(0f, 0.80f)
-        val coolFill = intensity * shadowDepth * 0.14f
         val isWarmSun = tone != GoboTone.MOONLIGHT
-        val scatterAmp = if (isWarmSun) intensity * 0.085f else 0f
+        val shadowCut = (intensity * shadowDepth * 0.82f).coerceIn(0f, 0.88f)
+        val sunEvGain = intensity * (0.48f + mulBlend * 0.62f)
+        val scatterAmp = if (isWarmSun) intensity * 0.045f * (0.4f + 0.6f * mulBlend) else 0f
 
         for (y in 0 until height) {
-            val ny = (y - halfH) * invScale
+            val syNorm = (y - halfH) * invScale
+            val ny = syNorm - screenShiftY
             val rowOff = y * width
+            val prevRowOff = max(0, y - 1) * width
             for (x in 0 until width) {
-                val nx = (x - halfW) * invScale
+                val sxNorm = (x - halfW) * invScale
+                val nx = sxNorm - screenShiftX
 
-                // Rotate into light-projection plane
-                val rx = nx * cosA + ny * sinA
-                val ry = -nx * sinA + ny * cosA
-
-                // Apply perpendicular user shift along the primary axis of each pattern
-                val u = if (pattern == GoboPattern.DIAGONAL_SLATS || pattern == GoboPattern.SUNBEAM ||
-                    pattern == GoboPattern.WINDOW_PANE || pattern == GoboPattern.ARCH_WINDOW
-                ) rx - shiftOffset else rx
-                val v = if (pattern == GoboPattern.BLINDS || pattern == GoboPattern.LACE_GRID ||
-                    pattern == GoboPattern.LEAF_DAPPLED
-                ) ry - shiftOffset else ry
+                // Rotate shifted screen coordinates into pattern plane
+                val u = nx * cosA + ny * sinA
+                val v = -nx * sinA + ny * cosA
 
                 val rawMask = evaluatePattern(pattern, u, v, freq, softness)
 
-                // Natural directional window falloff so light gracefully weakens across the far edge
-                val distFalloff = exp(-0.14f * (nx * nx + ny * ny)).coerceIn(0.62f, 1f)
-                val litMask = (rawMask * distFalloff).coerceIn(0f, 1f)
+                // Directional window attenuation so light naturally falls off across the room
+                val beamAxis = (sxNorm * sinA - syNorm * cosA).coerceIn(-1.4f, 1.4f)
+                val dirFalloff = (1f - 0.16f * (beamAxis + 0.6f)).coerceIn(0.68f, 1.12f)
+                val radialFalloff = exp(-0.10f * (sxNorm * sxNorm + syNorm * syNorm)).coerceIn(0.70f, 1f)
+                val litMask = (rawMask * radialFalloff).coerceIn(0f, 1f)
                 val shadowMask = 1f - litMask
 
                 val idx = rowOff + x
                 val px = pixels[idx]
-                var r = ((px ushr 16) and 0xFF) * INV_255
-                var g = ((px ushr 8) and 0xFF) * INV_255
-                var b = (px and 0xFF) * INV_255
+                val lr = SRGB_TO_LINEAR[(px ushr 16) and 0xFF]
+                val lg = SRGB_TO_LINEAR[(px ushr 8) and 0xFF]
+                val lb = SRGB_TO_LINEAR[px and 0xFF]
 
-                val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
+                // Local luminance & subtle surface-relief cue from neighboring pixel
+                val lumaLin = 0.2126f * lr + 0.7152f * lg + 0.0722f * lb
+                val leftPx = pixels[rowOff + max(0, x - 1)]
+                val topPx = pixels[prevRowOff + x]
+                val leftL = SRGB_TO_LINEAR[(leftPx ushr 16) and 0xFF] * 0.3f +
+                    SRGB_TO_LINEAR[(leftPx ushr 8) and 0xFF] * 0.6f
+                val topL = SRGB_TO_LINEAR[(topPx ushr 16) and 0xFF] * 0.3f +
+                    SRGB_TO_LINEAR[(topPx ushr 8) and 0xFF] * 0.6f
+                val gradDot = ((lumaLin - leftL) * cosA + (lumaLin - topL) * sinA).coerceIn(-0.18f, 0.18f)
+                val reliefMul = (1f + gradDot * 0.55f * litMask * mulBlend).coerceIn(0.86f, 1.16f)
 
-                // 1. Shadow side: darken with subtle cool skylight ambient bounce
-                val shdMul = 1f - shadowCut * shadowMask
-                r = r * shdMul + (shdR - luma * 0.45f).coerceAtLeast(0f) * coolFill * shadowMask * (1f - luma * 0.6f)
-                g = g * shdMul + (shdG - luma * 0.45f).coerceAtLeast(0f) * coolFill * shadowMask * (1f - luma * 0.6f)
-                b = b * shdMul + (shdB - luma * 0.45f).coerceAtLeast(0f) * coolFill * shadowMask * (1f - luma * 0.6f)
+                // 1. TRUE LINEAR-LIGHT MULTIPLY EXPOSURE MODULATION
+                // Shadow band: multiplies linear light down with cool skylight spectral ratio
+                val shdFactor = 1f - shadowCut * shadowMask * (0.65f + 0.35f * mulBlend)
+                val shdMulR = shdFactor * (1f + (shdR - 1f) * shadowMask * intensity * 0.45f)
+                val shdMulG = shdFactor * (1f + (shdG - 1f) * shadowMask * intensity * 0.45f)
+                val shdMulB = shdFactor * (1f + (shdB - 1f) * shadowMask * intensity * 0.45f)
 
-                // 2. Sunlit side: highlight-protected soft radiance so skin pores never clip flat white
-                val rolloff = (1f - luma * luma).coerceIn(0.18f, 1f)
-                val lift = sunBoost * litMask * rolloff
-                r += (0.28f + 0.72f * litR) * lift * (0.42f + 0.58f * r)
-                g += (0.28f + 0.72f * litG) * lift * (0.42f + 0.58f * g)
-                b += (0.28f + 0.72f * litB) * lift * (0.42f + 0.58f * b)
+                // Sunlit band: multiplies linear exposure upward with warm/cool spectral ratios
+                val sunFactor = sunEvGain * litMask * dirFalloff
+                val litMulR = 1f + sunFactor * litR
+                val litMulG = 1f + sunFactor * litG
+                val litMulB = 1f + sunFactor * litB
 
-                // 3. Subtle warm subsurface scatter along penumbra transition edge on skin/midtones
-                if (scatterAmp > 0.001f) {
-                    val edge = (4f * litMask * shadowMask) * (4f * luma * (1f - luma))
-                    val s = scatterAmp * edge
-                    r += s * 0.85f
-                    g += s * 0.34f
-                    b -= s * 0.10f
+                // Coupled subject-luminance wrap: light penetrates bright planes gently and leaves deeper crevices dark
+                val softWrap = 1f + (0.14f * mulBlend) * (lumaLin - 0.38f) * litMask
+
+                var outR = lr * shdMulR * litMulR * reliefMul * softWrap
+                var outG = lg * shdMulG * litMulG * reliefMul * softWrap
+                var outB = lb * shdMulB * litMulB * reliefMul * softWrap
+
+                // Optional subtle airy lift when user dials Multiply below 100% (softer milky window haze)
+                val hazeShare = (1f - mulBlend) * intensity * 0.08f * litMask
+                if (hazeShare > 0.0005f) {
+                    outR += hazeShare * litR
+                    outG += hazeShare * litG
+                    outB += hazeShare * litB
                 }
+
+                // 2. Warm subsurface scatter blush right along the sun-to-shadow penumbra edge
+                if (scatterAmp > 0.0005f) {
+                    val edgeBand = (4f * litMask * shadowMask) * (4f * lumaLin * (1f - lumaLin.coerceAtMost(1f)))
+                    val s = scatterAmp * edgeBand
+                    outR += s * 0.90f
+                    outG += s * 0.28f
+                    outB = (outB - s * 0.08f).coerceAtLeast(0f)
+                }
+
+                // 3. Gentle ambient skylight bounce floor inside very deep shadows so blacks stay silky
+                val shadowFloor = (1f - shadowCut * 0.25f) * 0.008f * shadowMask * intensity
+                outR = filmicShoulder(outR + shadowFloor * shdR)
+                outG = filmicShoulder(outG + shadowFloor * shdG)
+                outB = filmicShoulder(outB + shadowFloor * shdB)
 
                 pixels[idx] = Color.argb(
                     Color.alpha(px),
-                    (r.coerceIn(0f, 1f) * 255f).roundToInt(),
-                    (g.coerceIn(0f, 1f) * 255f).roundToInt(),
-                    (b.coerceIn(0f, 1f) * 255f).roundToInt(),
+                    toSrgbByte(outR),
+                    toSrgbByte(outG),
+                    toSrgbByte(outB),
                 )
             }
         }

@@ -601,7 +601,7 @@ fun FineTuneDrawer(
             activeResetTestTag = "reset_gobo_button"
             activeSliderTestTag = "gobo_param_slider"
             onActiveChange = { v ->
-                val snapped = if (selectedGoboParam == GoboParam.SHIFT && abs(v) < 0.04f) {
+                val snapped = if ((selectedGoboParam == GoboParam.SHIFT_X || selectedGoboParam == GoboParam.SHIFT_Y) && abs(v) < 0.04f) {
                     0f
                 } else if (selectedGoboParam == GoboParam.ANGLE && abs(v) < 2f) {
                     0f
