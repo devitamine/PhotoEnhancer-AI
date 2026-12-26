@@ -35,9 +35,10 @@ enum class FrameStickerKind(
 ) {
     ROSE_RED("Red Rose", "ROSE", FrameStickerCategory.FLOWERS, -8f, 1.32f),
     ROSE_BLUSH("Pink Rose", "BLSH", FrameStickerCategory.FLOWERS, 10f, 1.18f),
-    ROSE_BUD("Rose Bud", "BUD", FrameStickerCategory.FLOWERS, 18f, 0.92f),
-    ROSE_PETALS("Rose Petals", "PTLS", FrameStickerCategory.FLOWERS, -6f, 1.28f),
-    ROSE_PETAL_SINGLE("Petal", "PTL", FrameStickerCategory.FLOWERS, 24f, 0.68f),
+    CLOVER_FOUR_LEAF("Clover", "CLVR", FrameStickerCategory.FLOWERS, -10f, 1.02f),
+    DAISY_TOP("Daisy", "DAIS", FrameStickerCategory.FLOWERS, 6f, 1.08f),
+    PANSY_TOP("Pansy", "PNSY", FrameStickerCategory.FLOWERS, -6f, 1.12f),
+    LOTUS_TOP("Lotus", "LTUS", FrameStickerCategory.FLOWERS, 0f, 1.24f),
     BOTANICAL_LEAF("Leaf", "LEAF", FrameStickerCategory.FLOWERS, -22f, 1.05f),
     COFFEE_HEART("Latte Heart", "CAFE", FrameStickerCategory.LIFESTYLE, -8f, 1.08f),
     CHAMPAGNE_COUPE("Champagne", "BRUT", FrameStickerCategory.LIFESTYLE, 8f, 1.10f),

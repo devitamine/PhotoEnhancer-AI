@@ -135,10 +135,11 @@ object CreativeStickerRenderer {
             FrameStickerKind.CHAMPAGNE_COUPE -> PointF(s * 0.64f, s * 0.64f)
             FrameStickerKind.COFFEE_HEART -> PointF(s * 0.72f, s * 0.56f)
             FrameStickerKind.ROSE_RED,
-            FrameStickerKind.ROSE_BLUSH -> PointF(s * 0.68f, s * 0.68f)
-            FrameStickerKind.ROSE_BUD -> PointF(s * 0.36f, s * 0.68f)
-            FrameStickerKind.ROSE_PETALS -> PointF(s * 0.72f, s * 0.72f)
-            FrameStickerKind.ROSE_PETAL_SINGLE -> PointF(s * 0.52f, s * 0.52f)
+            FrameStickerKind.ROSE_BLUSH,
+            FrameStickerKind.LOTUS_TOP -> PointF(s * 0.68f, s * 0.68f)
+            FrameStickerKind.CLOVER_FOUR_LEAF,
+            FrameStickerKind.DAISY_TOP -> PointF(s * 0.64f, s * 0.64f)
+            FrameStickerKind.PANSY_TOP -> PointF(s * 0.62f, s * 0.68f)
             FrameStickerKind.CUSTOM_STAMP -> {
                 val len = customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }.length.coerceIn(4, 28)
                 val halfW = (s * (0.46f + len * 0.068f)).coerceIn(s * 0.72f, s * 1.75f)
@@ -185,9 +186,10 @@ object CreativeStickerRenderer {
             FrameStickerKind.COFFEE_HEART -> safeSize * 0.58f
             FrameStickerKind.ROSE_RED,
             FrameStickerKind.ROSE_BLUSH,
-            FrameStickerKind.ROSE_PETALS -> safeSize * 0.58f
-            FrameStickerKind.ROSE_BUD -> safeSize * 0.60f
-            FrameStickerKind.ROSE_PETAL_SINGLE -> safeSize * 0.56f
+            FrameStickerKind.LOTUS_TOP,
+            FrameStickerKind.CLOVER_FOUR_LEAF,
+            FrameStickerKind.DAISY_TOP,
+            FrameStickerKind.PANSY_TOP -> safeSize * 0.58f
             FrameStickerKind.BRASS_PIN -> safeSize * 0.78f
             else -> safeSize * 0.56f
         }
@@ -274,9 +276,10 @@ object CreativeStickerRenderer {
             FrameStickerKind.COFFEE_HEART -> drawPhotoSticker(context, canvas, R.drawable.sticker_coffee_heart, s, maxSpanMul = 1.44f, shadowAlpha = 96)
             FrameStickerKind.ROSE_RED -> drawPhotoSticker(context, canvas, R.drawable.sticker_rose_red, s, maxSpanMul = 1.38f, shadowAlpha = 104)
             FrameStickerKind.ROSE_BLUSH -> drawPhotoSticker(context, canvas, R.drawable.sticker_rose_blush, s, maxSpanMul = 1.38f, shadowAlpha = 92)
-            FrameStickerKind.ROSE_BUD -> drawPhotoSticker(context, canvas, R.drawable.sticker_rose_bud, s, maxSpanMul = 1.36f, shadowAlpha = 84)
-            FrameStickerKind.ROSE_PETALS -> drawPhotoSticker(context, canvas, R.drawable.sticker_rose_petals, s, maxSpanMul = 1.48f, shadowAlpha = 68)
-            FrameStickerKind.ROSE_PETAL_SINGLE -> drawPhotoSticker(context, canvas, R.drawable.sticker_rose_petal_single, s, maxSpanMul = 1.04f, shadowAlpha = 62)
+            FrameStickerKind.CLOVER_FOUR_LEAF -> drawPhotoSticker(context, canvas, R.drawable.sticker_clover, s, maxSpanMul = 1.28f, shadowAlpha = 88)
+            FrameStickerKind.DAISY_TOP -> drawPhotoSticker(context, canvas, R.drawable.sticker_daisy, s, maxSpanMul = 1.28f, shadowAlpha = 88)
+            FrameStickerKind.PANSY_TOP -> drawPhotoSticker(context, canvas, R.drawable.sticker_pansy, s, maxSpanMul = 1.36f, shadowAlpha = 94)
+            FrameStickerKind.LOTUS_TOP -> drawPhotoSticker(context, canvas, R.drawable.sticker_lotus, s, maxSpanMul = 1.38f, shadowAlpha = 88)
             FrameStickerKind.CUSTOM_STAMP -> {
                 val label = customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }
                 drawCustomStampTicket(context, canvas, s, label, seed)
