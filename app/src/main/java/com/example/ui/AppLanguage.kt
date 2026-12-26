@@ -211,4 +211,6 @@ fun com.example.data.GoboTone.localizedShortLabel(): String = tr(labelEn, labelP
 
 fun com.example.data.GoboParam.localizedShortLabel(): String = tr(labelEn, labelPl)
 
+fun com.example.data.GoboScope.localizedShortLabel(): String = tr(labelEn, labelPl)
+
 

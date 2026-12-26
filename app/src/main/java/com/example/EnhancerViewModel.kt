@@ -34,6 +34,7 @@ import com.example.data.RadialMaskState
 import com.example.data.SceneAnalysis
 import com.example.data.SceneAnalyzer
 import com.example.data.ScenePreset
+import com.example.data.GoboBrushStroke
 import com.example.data.GoboLightState
 import com.example.data.GoboPattern
 import com.example.data.SkyEnhancerState
@@ -1474,7 +1475,51 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
 
     fun resetGoboLight() {
         if (_uiState.value.goboLight.pattern == GoboPattern.OFF && !_uiState.value.isGoboLightModified) return
+        goboStrokeBatchSizes.clear()
         _uiState.update { it.copy(goboLight = GoboLightState()) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    private val goboStrokeBatchSizes = mutableListOf<Int>()
+
+    fun addGoboBrushStrokes(batch: List<GoboBrushStroke>) {
+        if (batch.isEmpty()) return
+        goboStrokeBatchSizes.add(batch.size)
+        _uiState.update { state ->
+            val updated = (state.goboLight.brushStrokes + batch.map { it.clamped() })
+                .takeLast(GoboBrushStroke.MAX_STROKES)
+            state.copy(goboLight = state.goboLight.copy(brushStrokes = updated))
+        }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun undoLastGoboBrushStroke() {
+        _uiState.update { state ->
+            val current = state.goboLight.brushStrokes
+            if (current.isEmpty()) return@update state
+            val dropCount = if (goboStrokeBatchSizes.isNotEmpty()) {
+                goboStrokeBatchSizes.removeAt(goboStrokeBatchSizes.lastIndex).coerceAtMost(current.size)
+            } else {
+                1
+            }
+            state.copy(
+                goboLight = state.goboLight.copy(
+                    brushStrokes = current.dropLast(dropCount),
+                )
+            )
+        }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun clearGoboBrushStrokes() {
+        if (_uiState.value.goboLight.brushStrokes.isEmpty()) return
+        goboStrokeBatchSizes.clear()
+        _uiState.update { state ->
+            state.copy(goboLight = state.goboLight.copy(brushStrokes = emptyList()))
+        }
         persistSessionState()
         recomposeLiveOutput(immediateFullRes = true)
     }

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Camera
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
@@ -86,6 +87,7 @@ import com.example.data.ColorWheelShift
 import com.example.data.GoboLightState
 import com.example.data.GoboParam
 import com.example.data.GoboPattern
+import com.example.data.GoboScope
 import com.example.data.GoboTone
 import com.example.data.HslChannel
 import com.example.data.HslChannelAdjust
@@ -181,6 +183,7 @@ fun FineTuneDrawer(
     onDehazeChange: (Float) -> Unit,
     onSkyEnhancerChange: (SkyEnhancerState, Boolean) -> Unit = { _, _ -> },
     onGoboLightChange: (GoboLightState, Boolean) -> Unit = { _, _ -> },
+    onOpenGoboBrushMode: () -> Unit = {},
     showSkyHorizonLine: Boolean = true,
     onToggleSkyHorizonLine: () -> Unit = {},
     onSkyToolActiveChange: (Boolean) -> Unit = {},
@@ -1797,9 +1800,48 @@ fun FineTuneDrawer(
                                     .weight(1f)
                                     .testTag(activeSliderTestTag),
                             )
+
+                            // Selective Brush Eraser / Restore trigger
+                            val hasMaskStrokes = gobo.brushStrokes.isNotEmpty()
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(if (hasMaskStrokes) Color(0xFFFF6B6B).copy(alpha = 0.22f) else Color(0xFF1B1B20))
+                                    .border(
+                                        1.dp,
+                                        if (hasMaskStrokes) Color(0xFFFF6B6B) else Color.White.copy(alpha = 0.16f),
+                                        RoundedCornerShape(50),
+                                    )
+                                    .clickable(
+                                        enabled = enabled,
+                                        role = Role.Button,
+                                        onClick = onOpenGoboBrushMode,
+                                    )
+                                    .padding(horizontal = 9.dp)
+                                    .testTag("gobo_open_brush_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Brush,
+                                    contentDescription = tr("Erase or restore Gobo mask", "Gumka maski Gobo"),
+                                    tint = if (hasMaskStrokes) Color(0xFFFF8A8A) else Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = tr("Mask", "Gumka"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (hasMaskStrokes) FontWeight.Bold else FontWeight.Medium,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
                         }
 
-                        // Light temperature tone chips (Golden / Day / Sunset / Moon / Studio)
+                        // Scope (All / Backdrop / Subject) + Light temperature tone chips
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1807,6 +1849,46 @@ fun FineTuneDrawer(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Text(
+                                text = tr("Area:", "Zakres:"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.56f),
+                            )
+                            GoboScope.entries.forEach { scope ->
+                                val isScopeSel = gobo.scope == scope
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .height(28.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (isScopeSel) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else Color(0xFF1B1B20))
+                                        .border(
+                                            1.dp,
+                                            if (isScopeSel) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.12f),
+                                            RoundedCornerShape(50),
+                                        )
+                                        .clickable(
+                                            enabled = enabled,
+                                            role = Role.RadioButton,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onGoboLightChange(gobo.copy(scope = scope), true)
+                                            },
+                                        )
+                                        .padding(horizontal = 9.dp)
+                                        .testTag("gobo_scope_${scope.name.lowercase()}"),
+                                ) {
+                                    Text(
+                                        text = scope.localizedShortLabel(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isScopeSel) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isScopeSel) Color.White else Color.White.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
                             Text(
                                 text = tr("Tone:", "Barwa:"),
                                 style = MaterialTheme.typography.labelSmall,

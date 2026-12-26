@@ -152,6 +152,7 @@ import com.example.data.LocalMaskKind
 import com.example.data.PhotoExifReader
 import com.example.data.PortraitStyle
 import com.example.data.ScenePreset
+import com.example.data.GoboBrushStroke
 import com.example.data.GoboLightState
 import com.example.data.SkyEnhancerState
 import com.example.data.SpotHealStamp
@@ -171,6 +172,7 @@ import com.example.ui.MaskEditorBar
 import com.example.ui.NeuralThinkingOverlay
 import com.example.ui.OpenSourceLicensesOverlay
 import com.example.ui.SavedPhotoDialog
+import com.example.ui.GoboBrushBar
 import com.example.ui.SpotHealBar
 import com.example.ui.ToneCurveBar
 import com.example.ui.StudioHelpOverlay
@@ -247,6 +249,10 @@ fun PhotoEnhancerScreen(
     var spotHealBrushRadius by rememberSaveable { mutableFloatStateOf(SpotHealStamp.DEFAULT_RADIUS_NORM) }
     var showSpotHealPins by rememberSaveable { mutableStateOf(true) }
     var isScrubbingHealSize by remember { mutableStateOf(false) }
+    var isGoboBrushMode by rememberSaveable { mutableStateOf(false) }
+    var goboBrushRadius by rememberSaveable { mutableFloatStateOf(GoboBrushStroke.DEFAULT_RADIUS_NORM) }
+    var goboBrushIsErase by rememberSaveable { mutableStateOf(true) }
+    var isScrubbingGoboBrushSize by remember { mutableStateOf(false) }
     var showSkyHorizonLine by rememberSaveable { mutableStateOf(true) }
     var isSkyToolActive by remember { mutableStateOf(false) }
     var isToneCurveMode by rememberSaveable { mutableStateOf(false) }
@@ -333,6 +339,21 @@ fun PhotoEnhancerScreen(
     ) {
         isSpotHealMode = false
         isScrubbingHealSize = false
+        showFineTune = true
+    }
+
+    BackHandler(
+        enabled = !showSupport &&
+            !showLicenses &&
+            !showHelp &&
+            !isInFramesStudio &&
+            !isImmersivePreview &&
+            !isCropping &&
+            isGoboBrushMode &&
+            uiState.originalBitmap != null
+    ) {
+        isGoboBrushMode = false
+        isScrubbingGoboBrushSize = false
         showFineTune = true
     }
 
@@ -815,6 +836,11 @@ fun PhotoEnhancerScreen(
                         showSpotHealPins = showSpotHealPins,
                         showSpotHealSizePreview = isScrubbingHealSize,
                         onAddSpotHeal = { stamp -> viewModel.addSpotHeal(stamp) },
+                        isGoboBrushMode = isGoboBrushMode && !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode && !isToneCurveMode,
+                        goboBrushRadius = goboBrushRadius,
+                        goboBrushIsErase = goboBrushIsErase,
+                        showGoboBrushSizePreview = isScrubbingGoboBrushSize,
+                        onCommitGoboStrokes = { batch -> viewModel.addGoboBrushStrokes(batch) },
                         showSkyHorizonLine = showFineTune &&
                             isSkyToolActive &&
                             showSkyHorizonLine &&
@@ -1029,7 +1055,7 @@ fun PhotoEnhancerScreen(
                     }
 
                     AnimatedVisibility(
-                        visible = !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode && !isToneCurveMode && !isWbEyedropperActive,
+                        visible = !isImmersivePreview && !isCropping && !isMaskMode && !isSpotHealMode && !isGoboBrushMode && !isToneCurveMode && !isWbEyedropperActive,
                         enter = fadeIn() + slideInVertically { it / 2 },
                         exit = fadeOut() + slideOutVertically { it / 2 },
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -1082,6 +1108,18 @@ fun PhotoEnhancerScreen(
                             onDehazeChange = { viewModel.setDehaze(it) },
                             onSkyEnhancerChange = { sky, immediate -> viewModel.setSkyEnhancer(sky, immediate) },
                             onGoboLightChange = { gobo, immediate -> viewModel.setGoboLight(gobo, immediate) },
+                            onOpenGoboBrushMode = {
+                                showScenePicker = false
+                                showLooksDrawer = false
+                                showFineTune = false
+                                isMaskMode = false
+                                isMaskGestureActive = false
+                                isSpotHealMode = false
+                                isToneCurveMode = false
+                                isWbEyedropperActive = false
+                                isScrubbingGoboBrushSize = false
+                                isGoboBrushMode = true
+                            },
                             showSkyHorizonLine = showSkyHorizonLine,
                             onToggleSkyHorizonLine = { showSkyHorizonLine = !showSkyHorizonLine },
                             onSkyToolActiveChange = { isSkyToolActive = it },
@@ -1241,6 +1279,30 @@ fun PhotoEnhancerScreen(
                             onDone = {
                                 isSpotHealMode = false
                                 isScrubbingHealSize = false
+                                showFineTune = true
+                            },
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = !isImmersivePreview && !isCropping && isGoboBrushMode,
+                        enter = fadeIn() + slideInVertically { it / 2 },
+                        exit = fadeOut() + slideOutVertically { it / 2 },
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) {
+                        GoboBrushBar(
+                            strokeCount = uiState.goboLight.brushStrokes.size,
+                            brushRadiusNorm = goboBrushRadius,
+                            isEraseMode = goboBrushIsErase,
+                            enabled = !uiState.isEnhancing,
+                            onModeChange = { goboBrushIsErase = it },
+                            onBrushRadiusChange = { goboBrushRadius = it },
+                            onScrubbingChange = { isScrubbingGoboBrushSize = it },
+                            onUndo = { viewModel.undoLastGoboBrushStroke() },
+                            onClearAll = { viewModel.clearGoboBrushStrokes() },
+                            onDone = {
+                                isGoboBrushMode = false
+                                isScrubbingGoboBrushSize = false
                                 showFineTune = true
                             },
                         )
@@ -1968,6 +2030,7 @@ private fun FloatingBottomStudioDock(
     onDehazeChange: (Float) -> Unit,
     onSkyEnhancerChange: (SkyEnhancerState, Boolean) -> Unit,
     onGoboLightChange: (GoboLightState, Boolean) -> Unit = { _, _ -> },
+    onOpenGoboBrushMode: () -> Unit = {},
     showSkyHorizonLine: Boolean = true,
     onToggleSkyHorizonLine: () -> Unit = {},
     onSkyToolActiveChange: (Boolean) -> Unit = {},
@@ -2127,6 +2190,7 @@ private fun FloatingBottomStudioDock(
                     onDehazeChange = onDehazeChange,
                     onSkyEnhancerChange = onSkyEnhancerChange,
                     onGoboLightChange = onGoboLightChange,
+                    onOpenGoboBrushMode = onOpenGoboBrushMode,
                     showSkyHorizonLine = showSkyHorizonLine,
                     onToggleSkyHorizonLine = onToggleSkyHorizonLine,
                     onSkyToolActiveChange = onSkyToolActiveChange,

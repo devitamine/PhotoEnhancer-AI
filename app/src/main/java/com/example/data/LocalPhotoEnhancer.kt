@@ -2607,6 +2607,7 @@ object LocalPhotoEnhancer {
                 width = outW,
                 height = outH,
                 state = goboLight,
+                subjectMask = subjectMask,
             )
         }
         if (hasLocalMasks) {

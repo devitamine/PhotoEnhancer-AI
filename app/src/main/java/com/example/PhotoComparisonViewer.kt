@@ -73,10 +73,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.ui.tr
+import com.example.data.GoboBrushStroke
 import com.example.data.LinearMaskState
 import com.example.data.LocalMaskKind
 import com.example.data.RadialMaskState
 import com.example.data.SpotHealStamp
+import com.example.ui.GoboBrushOverlay
 import com.example.ui.LocalMaskOverlay
 import com.example.ui.SpotHealOverlay
 import kotlinx.coroutines.delay
@@ -117,6 +119,11 @@ fun PhotoComparisonViewer(
     showSpotHealPins: Boolean = true,
     showSpotHealSizePreview: Boolean = false,
     onAddSpotHeal: (SpotHealStamp) -> Unit = {},
+    isGoboBrushMode: Boolean = false,
+    goboBrushRadius: Float = GoboBrushStroke.DEFAULT_RADIUS_NORM,
+    goboBrushIsErase: Boolean = true,
+    showGoboBrushSizePreview: Boolean = false,
+    onCommitGoboStrokes: (List<GoboBrushStroke>) -> Unit = {},
     showSkyHorizonLine: Boolean = false,
     skyHorizonFraction: Float = 0.66f,
 ) {
@@ -149,6 +156,7 @@ fun PhotoComparisonViewer(
     val currentWbEyedropperActive by rememberUpdatedState(isWbEyedropperActive)
     val currentOnWbSamplePoint by rememberUpdatedState(onWbSamplePoint)
     val currentSpotHealMode by rememberUpdatedState(isSpotHealMode)
+    val currentGoboBrushMode by rememberUpdatedState(isGoboBrushMode)
 
     val beforeAlpha by animateFloatAsState(
         targetValue = if (isHoldingBefore && enhancedImage != null) 1f else 0f,
@@ -233,6 +241,7 @@ fun PhotoComparisonViewer(
                     val splitLineX = currentSplitPosition * widthPx
                     val draggingSplitHandle = !currentWbEyedropperActive &&
                         !currentSpotHealMode &&
+                        !currentGoboBrushMode &&
                         enhancedBitmap != null &&
                         currentSplitEnabled &&
                         abs(downPos.x - splitLineX) <= splitGrabRadiusPx
@@ -241,7 +250,7 @@ fun PhotoComparisonViewer(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
 
-                    val holdJob = if (enhancedBitmap != null && !draggingSplitHandle && !currentWbEyedropperActive && !currentSpotHealMode) {
+                    val holdJob = if (enhancedBitmap != null && !draggingSplitHandle && !currentWbEyedropperActive && !currentSpotHealMode && !currentGoboBrushMode) {
                         coroutineScope.launch {
                             delay(85L)
                             if (!movedBeyondSlop && !multiTouchOccurred) {
@@ -579,6 +588,21 @@ fun PhotoComparisonViewer(
                 zoomScale = scaleState,
                 panOffset = Offset(offsetXState, offsetYState),
                 onAddStamp = onAddSpotHeal,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        if (isGoboBrushMode && !isHoldingBefore) {
+            GoboBrushOverlay(
+                brushRadiusNorm = goboBrushRadius,
+                isEraseMode = goboBrushIsErase,
+                showCenterBrushPreview = showGoboBrushSizePreview,
+                containerSize = containerSize,
+                bitmapWidth = originalBitmap.width,
+                bitmapHeight = originalBitmap.height,
+                zoomScale = scaleState,
+                panOffset = Offset(offsetXState, offsetYState),
+                onCommitStrokes = onCommitGoboStrokes,
                 modifier = Modifier.fillMaxSize(),
             )
         }
