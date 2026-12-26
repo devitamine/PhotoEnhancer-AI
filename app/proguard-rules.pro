@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Preserve LiteRT JNI classes and callbacks under R8 minification
+-keep class com.google.ai.edge.litert.** { *; }
+-dontwarn com.google.ai.edge.litert.**
+
+# Preserve ML Kit native/model entry points
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
