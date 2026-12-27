@@ -55,6 +55,7 @@ enum class FrameBackdrop(
     val swatchColorArgb: Long = 0xFF1A1A1E,
 ) {
     AUTO_MATCH("Auto Match", FrameBackdropCategory.SOLID, swatchColorArgb = 0xFF282830),
+    CUSTOM_PHOTO("My Photo", FrameBackdropCategory.SOLID, swatchColorArgb = 0xFF34343E),
     FIREWORKS("Fireworks", FrameBackdropCategory.CONCERT_NIGHT, R.drawable.bg_fireworks_1798205970234, 0xFF151738),
     CONCERT_LASERS("Concert Lasers", FrameBackdropCategory.CONCERT_NIGHT, R.drawable.bg_concert_lasers_1798205121575, 0xFF0A1D3B),
     CONCERT_GOLDEN_BEAMS("Gold Stage", FrameBackdropCategory.CONCERT_NIGHT, R.drawable.bg_concert_golden_beams_1798205120889, 0xFF422C12),

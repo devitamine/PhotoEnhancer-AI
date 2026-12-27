@@ -59,6 +59,7 @@ object CreativeFrameRenderer {
     private val activeShadowIntensity = ThreadLocal<Float>()
     private val activeFrameColorArgb = ThreadLocal<Int?>()
     private val activeContextRef = ThreadLocal<Context?>()
+    private val activeCustomBackdrop = ThreadLocal<Bitmap?>()
 
     internal fun isCustomFrameDark(config: CreativeFrameConfig, defaultDark: Boolean): Boolean {
         val custom = config.frameColorArgb?.toInt() ?: return defaultDark
@@ -76,6 +77,7 @@ object CreativeFrameRenderer {
         photos: List<Bitmap>,
         config: CreativeFrameConfig,
         targetMaxDimension: Int = 1280,
+        customBackdrop: Bitmap? = null,
     ): FramePreviewLayers {
         val slots = mutableListOf<LiveApertureSlot>()
         val staticConfig = if (config.stickers.isEmpty()) config else config.copy(stickers = emptyList())
@@ -86,6 +88,7 @@ object CreativeFrameRenderer {
                 photos = photos,
                 config = staticConfig,
                 targetMaxDimension = targetMaxDimension,
+                customBackdrop = customBackdrop,
             )
         } finally {
             apertureRecorder.remove()
@@ -169,11 +172,13 @@ object CreativeFrameRenderer {
         photo: Bitmap,
         config: CreativeFrameConfig,
         targetMaxDimension: Int = 1280,
+        customBackdrop: Bitmap? = null,
     ): Bitmap = renderFramedBitmap(
         context = context,
         photos = listOf(photo),
         config = config,
         targetMaxDimension = targetMaxDimension,
+        customBackdrop = customBackdrop,
     )
 
     fun renderFramedBitmap(
@@ -181,6 +186,7 @@ object CreativeFrameRenderer {
         photos: List<Bitmap>,
         config: CreativeFrameConfig,
         targetMaxDimension: Int = 1280,
+        customBackdrop: Bitmap? = null,
     ): Bitmap {
         require(photos.isNotEmpty()) { "At least one photo is required to render a creative frame." }
         val photo = photos.first()
@@ -214,12 +220,14 @@ object CreativeFrameRenderer {
         activeShadowIntensity.set(config.shadowIntensity.coerceIn(0f, 1.8f))
         activeFrameColorArgb.set(config.frameColorArgb?.toInt())
         activeContextRef.set(context)
+        activeCustomBackdrop.set(customBackdrop)
         try {
             return renderFramedBitmapInner(context, photos, photo, config, outW, outH, output, canvas, template, cardAspect, isCarousel)
         } finally {
             activeShadowIntensity.remove()
             activeFrameColorArgb.remove()
             activeContextRef.remove()
+            activeCustomBackdrop.remove()
         }
     }
 
@@ -642,6 +650,40 @@ object CreativeFrameRenderer {
                     )
                 }
                 canvas.drawRect(0f, 0f, wF, hF, vigPaint)
+            }
+
+            FrameBackdrop.CUSTOM_PHOTO -> {
+                val customBmp = activeCustomBackdrop.get()?.takeIf { !it.isRecycled }
+                if (customBmp != null) {
+                    val scale = max(wF / customBmp.width.toFloat(), hF / customBmp.height.toFloat())
+                    val dw = customBmp.width * scale
+                    val dh = customBmp.height * scale
+                    val dx = (wF - dw) * 0.5f
+                    val dy = (hF - dh) * 0.5f
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    canvas.drawBitmap(customBmp, null, RectF(dx, dy, dx + dw, dy + dh), paint)
+                    val vigPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        shader = RadialGradient(
+                            wF * 0.5f,
+                            hF * 0.45f,
+                            max(wF, hF) * 0.86f,
+                            intArrayOf(
+                                Color.argb(0, 0, 0, 0),
+                                Color.argb(14, 0, 0, 0),
+                                Color.argb(30, 0, 0, 0),
+                            ),
+                            floatArrayOf(0.25f, 0.72f, 1f),
+                            Shader.TileMode.CLAMP,
+                        )
+                    }
+                    canvas.drawRect(0f, 0f, wF, hF, vigPaint)
+                } else {
+                    val blurred = buildFastBlurredBackdrop(photo, width, height)
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                    canvas.drawBitmap(blurred, null, RectF(0f, 0f, wF, hF), paint)
+                    if (blurred !== photo && !blurred.isRecycled) blurred.recycle()
+                    canvas.drawColor(Color.argb(102, 8, 8, 12))
+                }
             }
 
             FrameBackdrop.BLURRED_PHOTO -> {

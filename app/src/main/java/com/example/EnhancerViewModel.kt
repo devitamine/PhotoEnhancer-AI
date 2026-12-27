@@ -18,6 +18,7 @@ import com.example.data.ColorWheelShift
 import com.example.data.CreativeCarouselRenderer
 import com.example.data.CreativeFrameConfig
 import com.example.data.CreativeFrameRenderer
+import com.example.data.FrameBackdrop
 import com.example.data.FrameCarouselCount
 import com.example.data.EnhanceStageProgress
 import com.example.data.FaceSkinProfile
@@ -3110,11 +3111,15 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         sourceBitmap: Bitmap,
         sourceUri: Uri?,
         config: CreativeFrameConfig,
+        customBackdrop: Bitmap? = null,
+        customBackdropUri: Uri? = null,
     ) {
         saveCreativeFrameToGallery(
             sourceBitmaps = listOf(sourceBitmap),
             sourceUris = listOf(sourceUri),
             config = config,
+            customBackdrop = customBackdrop,
+            customBackdropUri = customBackdropUri,
         )
     }
 
@@ -3122,6 +3127,8 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         sourceBitmaps: List<Bitmap>,
         sourceUris: List<Uri?>,
         config: CreativeFrameConfig,
+        customBackdrop: Bitmap? = null,
+        customBackdropUri: Uri? = null,
     ) {
         if (sourceBitmaps.isEmpty()) return
         viewModelScope.launch {
@@ -3155,9 +3162,21 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     activeInputs += loaded
                 }
 
-                _uiState.update { it.copy(saveProgress = 48) }
                 val isCarousel = config.carouselCount != FrameCarouselCount.SINGLE
                 val targetMaxDim = if (isCarousel) 3600 else 3200
+                val resolvedCustomBackdrop = if (config.backdrop == FrameBackdrop.CUSTOM_PHOTO) {
+                    if (customBackdropUri != null) {
+                        loadOrientedBitmap(getApplication(), customBackdropUri, targetMaxDim)?.also {
+                            ownedHighRes += it
+                        } ?: customBackdrop
+                    } else {
+                        customBackdrop
+                    }
+                } else {
+                    null
+                }
+
+                _uiState.update { it.copy(saveProgress = 48) }
                 renderedFrame = withContext(Dispatchers.Default) {
                     try {
                         CreativeFrameRenderer.renderFramedBitmap(
@@ -3165,6 +3184,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             photos = activeInputs,
                             config = config,
                             targetMaxDimension = targetMaxDim,
+                            customBackdrop = resolvedCustomBackdrop,
                         )
                     } catch (oom: OutOfMemoryError) {
                         Log.w(TAG, "${targetMaxDim}px creative frame render OOM, falling back to 2048px", oom)
@@ -3173,6 +3193,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             photos = activeInputs,
                             config = config,
                             targetMaxDimension = 2048,
+                            customBackdrop = resolvedCustomBackdrop,
                         )
                     }
                 }

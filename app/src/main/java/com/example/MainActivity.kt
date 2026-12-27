@@ -87,6 +87,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -102,6 +103,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -146,6 +148,7 @@ import com.example.data.ColorWheelShift
 import com.example.data.CreativeFrameConfig
 import com.example.data.CreativeFrameTemplate
 import com.example.data.FilmLook
+import com.example.data.FrameBackdrop
 import com.example.data.HslChannel
 import com.example.data.HslChannelAdjust
 import com.example.data.LocalMaskKind
@@ -276,8 +279,59 @@ fun PhotoEnhancerScreen(
     var framePhotoUris by remember { mutableStateOf<List<Uri?>>(emptyList()) }
     var pendingFrameSlotIndex by remember { mutableStateOf<Int?>(null) }
     var frameConfig by remember { mutableStateOf(CreativeFrameConfig()) }
+    var frameCustomBackdropBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var frameCustomBackdropUri by remember { mutableStateOf<Uri?>(null) }
+    var frameHasUnsavedChanges by remember { mutableStateOf(false) }
+    var pendingSaveIsFrame by remember { mutableStateOf(false) }
+    var showExitFrameConfirmDialog by remember { mutableStateOf(false) }
+    var showExitPhotoConfirmDialog by remember { mutableStateOf(false) }
+    var savedPhotoStateSignature by remember { mutableStateOf<Int?>(null) }
     var pendingFrameTemplate by remember { mutableStateOf<CreativeFrameTemplate?>(null) }
     var pendingLegacySaveTargetIsFrame by remember { mutableStateOf(false) }
+
+    val photoStateSignature = remember(uiState) {
+        uiState.copy(
+            isSaving = false,
+            saveProgress = 0,
+            showSavedDialog = false,
+            lastSavedPhoto = null,
+            statusMessage = null,
+            errorMessage = null,
+            showHistogram = false,
+            histogramData = null,
+        ).hashCode()
+    }
+    val hasUnsavedPhotoEdits = uiState.originalBitmap != null &&
+        uiState.canResetSessionEdits &&
+        photoStateSignature != savedPhotoStateSignature
+
+    val requestExitFrames: () -> Unit = {
+        if (framePhotoBitmap != null && frameHasUnsavedChanges) {
+            showExitFrameConfirmDialog = true
+        } else {
+            isInFramesStudio = false
+            showFramesCatalog = false
+        }
+    }
+
+    val requestExitPhotoEditor: () -> Unit = {
+        if (hasUnsavedPhotoEdits) {
+            showExitPhotoConfirmDialog = true
+        } else {
+            viewModel.clearSession()
+        }
+    }
+
+    LaunchedEffect(uiState.showSavedDialog, uiState.lastSavedPhoto) {
+        if (uiState.showSavedDialog && uiState.lastSavedPhoto != null) {
+            if (pendingSaveIsFrame) {
+                frameHasUnsavedChanges = false
+                pendingSaveIsFrame = false
+            } else {
+                savedPhotoStateSignature = photoStateSignature
+            }
+        }
+    }
 
     BackHandler(enabled = showSupport) {
         showSupport = false
@@ -296,8 +350,7 @@ fun PhotoEnhancerScreen(
     }
 
     BackHandler(enabled = !showSupport && !showLicenses && !showHelp && isInFramesStudio && (!showFramesCatalog || framePhotoBitmap == null)) {
-        isInFramesStudio = false
-        showFramesCatalog = false
+        requestExitFrames()
     }
 
     BackHandler(
@@ -394,6 +447,7 @@ fun PhotoEnhancerScreen(
             !isCropping &&
             !isMaskMode &&
             !isSpotHealMode &&
+            !isGoboBrushMode &&
             !isToneCurveMode &&
             !isWbEyedropperActive &&
             uiState.originalBitmap != null &&
@@ -404,8 +458,28 @@ fun PhotoEnhancerScreen(
         showScenePicker = false
     }
 
+    BackHandler(
+        enabled = !showSupport &&
+            !showLicenses &&
+            !showHelp &&
+            !isInFramesStudio &&
+            !isImmersivePreview &&
+            !isCropping &&
+            !isMaskMode &&
+            !isSpotHealMode &&
+            !isGoboBrushMode &&
+            !isToneCurveMode &&
+            !isWbEyedropperActive &&
+            !(showFineTune || showLooksDrawer || showScenePicker) &&
+            uiState.originalBitmap != null
+    ) {
+        requestExitPhotoEditor()
+    }
+
     LaunchedEffect(uiState.originalBitmap) {
         if (uiState.originalBitmap == null) {
+            savedPhotoStateSignature = null
+            showExitPhotoConfirmDialog = false
             isImmersivePreview = false
             isCropping = false
             showFineTune = false
@@ -496,6 +570,7 @@ fun PhotoEnhancerScreen(
                             if (slotIdx == 0) {
                                 frameConfig = frameConfig.copy(exifInfo = exif)
                             }
+                            frameHasUnsavedChanges = true
                         } else {
                             framePhotoBitmap = loaded
                             framePhotoUri = uri
@@ -520,6 +595,7 @@ fun PhotoEnhancerScreen(
                                     exifInfo = exif,
                                 )
                             }
+                            frameHasUnsavedChanges = false
                         }
                         showFramesCatalog = false
                         isInFramesStudio = true
@@ -570,10 +646,34 @@ fun PhotoEnhancerScreen(
                                 exifInfo = exif,
                             )
                         }
+                        frameHasUnsavedChanges = false
                         showFramesCatalog = false
                         isInFramesStudio = true
                     } else {
                         viewModel.showTransientMessage("Could not load the selected photos.")
+                    }
+                }
+            }
+        },
+    )
+
+    val loadBackdropErrorMsg = tr(
+        "Could not load the backdrop photo.",
+        "Nie udało się wczytać zdjęcia tła.",
+    )
+    val frameCustomBackdropPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            if (uri != null) {
+                coroutineScope.launch {
+                    val loaded = viewModel.loadCreativeFrameBitmap(uri)
+                    if (loaded != null) {
+                        frameCustomBackdropBitmap = loaded
+                        frameCustomBackdropUri = uri
+                        frameConfig = frameConfig.copy(backdrop = FrameBackdrop.CUSTOM_PHOTO)
+                        frameHasUnsavedChanges = true
+                    } else {
+                        viewModel.showTransientMessage(loadBackdropErrorMsg)
                     }
                 }
             }
@@ -589,9 +689,17 @@ fun PhotoEnhancerScreen(
                     if (activeFrameBmp != null) {
                         val listBmps = framePhotos.ifEmpty { listOf(activeFrameBmp) }
                         val listUris = framePhotoUris.ifEmpty { listOf(framePhotoUri) }
-                        viewModel.saveCreativeFrameToGallery(listBmps, listUris, frameConfig)
+                        pendingSaveIsFrame = true
+                        viewModel.saveCreativeFrameToGallery(
+                            sourceBitmaps = listBmps,
+                            sourceUris = listUris,
+                            config = frameConfig,
+                            customBackdrop = frameCustomBackdropBitmap,
+                            customBackdropUri = frameCustomBackdropUri,
+                        )
                     }
                 } else {
+                    pendingSaveIsFrame = false
                     viewModel.saveToGallery()
                 }
             }
@@ -650,6 +758,7 @@ fun PhotoEnhancerScreen(
             pendingLegacySaveTargetIsFrame = false
             legacyWritePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         } else {
+            pendingSaveIsFrame = false
             viewModel.saveToGallery()
         }
     }
@@ -668,7 +777,14 @@ fun PhotoEnhancerScreen(
             } else {
                 val listBmps = framePhotos.ifEmpty { listOf(activeFrameBmp) }
                 val listUris = framePhotoUris.ifEmpty { listOf(framePhotoUri) }
-                viewModel.saveCreativeFrameToGallery(listBmps, listUris, frameConfig)
+                pendingSaveIsFrame = true
+                viewModel.saveCreativeFrameToGallery(
+                    sourceBitmaps = listBmps,
+                    sourceUris = listUris,
+                    config = frameConfig,
+                    customBackdrop = frameCustomBackdropBitmap,
+                    customBackdropUri = frameCustomBackdropUri,
+                )
             }
         }
     }
@@ -737,7 +853,12 @@ fun PhotoEnhancerScreen(
                         config = frameConfig,
                         isSaving = uiState.isSaving,
                         saveProgress = uiState.saveProgress,
-                        onConfigChange = { frameConfig = it },
+                        onConfigChange = { next ->
+                            if (next != frameConfig) {
+                                frameConfig = next
+                                frameHasUnsavedChanges = true
+                            }
+                        },
                         onOpenCatalog = { showFramesCatalog = true },
                         onPickPhoto = {
                             pendingFrameTemplate = null
@@ -760,8 +881,14 @@ fun PhotoEnhancerScreen(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
+                        customBackdropBitmap = frameCustomBackdropBitmap,
+                        onPickCustomBackdrop = {
+                            frameCustomBackdropPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
                         onSave = saveCreativeFrame,
-                        onBack = { isInFramesStudio = false },
+                        onBack = requestExitFrames,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -954,6 +1081,7 @@ fun PhotoEnhancerScreen(
                                         frameConfig = frameConfig.copy(exifInfo = exif)
                                     }
                                 }
+                                frameHasUnsavedChanges = false
                                 showFramesCatalog = true
                                 isInFramesStudio = true
                             },
@@ -998,7 +1126,7 @@ fun PhotoEnhancerScreen(
                             },
                             onClose = {
                                 isTopMenuExpanded = false
-                                viewModel.clearSession()
+                                requestExitPhotoEditor()
                             },
                         )
                     }
@@ -1434,6 +1562,42 @@ fun PhotoEnhancerScreen(
                         }
                     },
                     onDismiss = { viewModel.dismissSavedDialog() },
+                )
+            }
+
+            if (showExitFrameConfirmDialog) {
+                ConfirmExitEditingDialog(
+                    title = tr("Leave Frame Studio?", "Zakończyć edycję ramki?"),
+                    message = tr(
+                        "You have unsaved changes in your frame. Leaving now will discard them.",
+                        "Rozpoczęto edycję ramki. Wyjście spowoduje utratę niezapisanych zmian.",
+                    ),
+                    stayLabel = tr("Stay", "Zostań"),
+                    exitLabel = tr("Discard & Exit", "Wyjdź bez zapisu"),
+                    onStay = { showExitFrameConfirmDialog = false },
+                    onConfirmExit = {
+                        showExitFrameConfirmDialog = false
+                        frameHasUnsavedChanges = false
+                        isInFramesStudio = false
+                        showFramesCatalog = false
+                    },
+                )
+            }
+
+            if (showExitPhotoConfirmDialog) {
+                ConfirmExitEditingDialog(
+                    title = tr("Leave photo editing?", "Zakończyć edycję zdjęcia?"),
+                    message = tr(
+                        "You have unsaved edits on this photo. Leaving now will discard them.",
+                        "Rozpoczęto edycję tego zdjęcia. Wyjście spowoduje utratę niezapisanych zmian.",
+                    ),
+                    stayLabel = tr("Stay", "Zostań"),
+                    exitLabel = tr("Discard & Exit", "Wyjdź bez zapisu"),
+                    onStay = { showExitPhotoConfirmDialog = false },
+                    onConfirmExit = {
+                        showExitPhotoConfirmDialog = false
+                        viewModel.clearSession()
+                    },
                 )
             }
 
@@ -2854,3 +3018,60 @@ private fun sceneIcon(preset: ScenePreset): ImageVector = when (preset) {
     ScenePreset.LANDSCAPE -> Icons.Rounded.Landscape
     ScenePreset.FOOD -> Icons.Rounded.Restaurant
 }
+
+@Composable
+private fun ConfirmExitEditingDialog(
+    title: String,
+    message: String,
+    stayLabel: String,
+    exitLabel: String,
+    onStay: () -> Unit,
+    onConfirmExit: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        containerColor = Color(0xFF16161B),
+        titleContentColor = MaterialTheme.colorScheme.primary,
+        textContentColor = Color.White.copy(alpha = 0.86f),
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.84f),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirmExit,
+                modifier = Modifier.testTag("confirm_exit_leave_button"),
+            ) {
+                Text(
+                    text = exitLabel,
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onStay,
+                modifier = Modifier.testTag("confirm_exit_stay_button"),
+            ) {
+                Text(
+                    text = stayLabel,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
+}
+

@@ -167,6 +167,8 @@ fun CreativeFrameEditorScreen(
     sourcePhotos: List<Bitmap> = emptyList(),
     onPickMultiplePhotos: () -> Unit = onPickPhoto,
     onReplaceSlotPhoto: (Int) -> Unit = { onPickPhoto() },
+    customBackdropBitmap: Bitmap? = null,
+    onPickCustomBackdrop: () -> Unit = {},
 ) {
     val activePhotos = remember(sourcePhotos, sourcePhoto) {
         if (sourcePhotos.isNotEmpty()) sourcePhotos else listOf(sourcePhoto)
@@ -246,7 +248,7 @@ fun CreativeFrameEditorScreen(
             stickers = emptyList(),
         )
     }
-    LaunchedEffect(activePhotos, staticFrameConfig, isScrubbingCardParam) {
+    LaunchedEffect(activePhotos, staticFrameConfig, customBackdropBitmap, isScrubbingCardParam) {
         val fastMode = isScrubbingCardParam
         val targetDim = if (fastMode) 760 else 1280
         val rendered = withContext(Dispatchers.Default) {
@@ -255,6 +257,7 @@ fun CreativeFrameEditorScreen(
                 photos = activePhotos,
                 config = staticFrameConfig,
                 targetMaxDimension = targetDim,
+                customBackdrop = customBackdropBitmap,
             )
         }
         previewLayers = rendered
@@ -266,6 +269,7 @@ fun CreativeFrameEditorScreen(
                     photos = activePhotos,
                     config = staticFrameConfig,
                     targetMaxDimension = 1280,
+                    customBackdrop = customBackdropBitmap,
                 )
             }
             previewLayers = crisp
@@ -1113,11 +1117,12 @@ fun CreativeFrameEditorScreen(
 
                                     // Backdrop category filter strip so 38 backdrops stay easy to browse
                                     val filteredBackdrops = remember(selectedBackdropCategory) {
-                                        if (selectedBackdropCategory == FrameBackdropCategory.ALL) {
+                                        val base = if (selectedBackdropCategory == FrameBackdropCategory.ALL) {
                                             FrameBackdrop.entries
                                         } else {
                                             FrameBackdrop.entries.filter { it.category == selectedBackdropCategory }
                                         }
+                                        base.filterNot { it == FrameBackdrop.CUSTOM_PHOTO }
                                     }
                                     Row(
                                         modifier = Modifier
@@ -1162,6 +1167,19 @@ fun CreativeFrameEditorScreen(
                                             .horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
+                                        val isCustomSelected = config.backdrop == FrameBackdrop.CUSTOM_PHOTO
+                                        BackdropSwatchPill(
+                                            backdrop = FrameBackdrop.CUSTOM_PHOTO,
+                                            selected = isCustomSelected,
+                                            customBackdropBitmap = customBackdropBitmap,
+                                            onClick = {
+                                                if (customBackdropBitmap == null || isCustomSelected) {
+                                                    onPickCustomBackdrop()
+                                                } else {
+                                                    onConfigChange(config.copy(backdrop = FrameBackdrop.CUSTOM_PHOTO))
+                                                }
+                                            },
+                                        )
                                         filteredBackdrops.forEach { bg ->
                                             val isSel = config.backdrop == bg
                                             BackdropSwatchPill(
@@ -1913,8 +1931,14 @@ private fun FrameMiniPill(
 private fun BackdropSwatchPill(
     backdrop: FrameBackdrop,
     selected: Boolean,
+    customBackdropBitmap: Bitmap? = null,
     onClick: () -> Unit,
 ) {
+    val labelText = if (backdrop == FrameBackdrop.CUSTOM_PHOTO) {
+        tr("My Photo", "Własne")
+    } else {
+        backdrop.label
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -1938,28 +1962,62 @@ private fun BackdropSwatchPill(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val resId = backdrop.previewDrawableRes
-            if (resId != null) {
-                Image(
-                    painter = painterResource(id = resId),
-                    contentDescription = backdrop.label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (backdrop == FrameBackdrop.BLURRED_PHOTO) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(Color(0xFF4F6B88), Color(0xFF9C7B68), Color(0xFF2B313E))
-                            )
+            if (backdrop == FrameBackdrop.CUSTOM_PHOTO) {
+                if (customBackdropBitmap != null && !customBackdropBitmap.isRecycled) {
+                    Image(
+                        bitmap = customBackdropBitmap.asImageBitmap(),
+                        contentDescription = labelText,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(2.dp)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xCC101014)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(10.dp),
                         )
-                )
+                    }
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.AddPhotoAlternate,
+                        contentDescription = labelText,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            } else {
+                val resId = backdrop.previewDrawableRes
+                if (resId != null) {
+                    Image(
+                        painter = painterResource(id = resId),
+                        contentDescription = labelText,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (backdrop == FrameBackdrop.BLURRED_PHOTO) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF4F6B88), Color(0xFF9C7B68), Color(0xFF2B313E))
+                                )
+                            )
+                    )
+                }
             }
         }
         Text(
-            text = backdrop.label,
+            text = labelText,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.80f),
