@@ -6,7 +6,7 @@
   <p>
     <img src="https://img.shields.io/badge/Price-100%25%20Free-22C55E" alt="100% Free" />
     <img src="https://img.shields.io/badge/Neural%20AI-100%25%20Offline-E8B86D" alt="100% Offline Neural AI" />
-    <img src="https://img.shields.io/badge/No%20INTERNET-Permission-7C9AFF" alt="No INTERNET permission" />
+    <img src="https://img.shields.io/badge/Zero-Cloud%20Uploads-7C9AFF" alt="Zero cloud uploads" />
     <img src="https://img.shields.io/badge/Android-7.0%2B%20(SDK%2024%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android SDK 24-36" />
     <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin & Jetpack Compose" />
     <img src="https://img.shields.io/badge/Languages-EN%20%7C%20PL-F59E0B" alt="English and Polish UI" />
@@ -28,7 +28,7 @@
 
 Most photo editors lock AI upscaling, curves, masks, and exports behind **$60+/year subscriptions** and upload your private photos to cloud servers.
 
-**PhotoEnhancer AI** runs **real neural networks directly on your phone** — completely **free**, with **no ads**, **no accounts**, **no watermarks**, and **no `INTERNET` permission** in the Android manifest. It works identically in airplane mode, on mountain trails, or on a flight.
+**PhotoEnhancer AI** runs **real neural networks directly on your phone** — completely **free**, with **no ads**, **no accounts**, **no watermarks**, and **zero cloud uploads**. It works identically in airplane mode, on mountain trails, or on a flight (`INTERNET` is used solely for an optional, silent GitHub Releases update check on startup).
 
 ---
 
@@ -130,7 +130,7 @@ To enable it on GitHub:
 
 ## Privacy
 
-All photo processing, Sky & Clouds enhancement, and Neural AI inference run locally on your device. No `INTERNET` permission, no accounts, no trackers, no cloud uploads. See [`docs/privacy.html`](docs/privacy.html) for full details.
+All photo processing, Sky & Clouds enhancement, and Neural AI inference run locally on your device. No accounts, no trackers, no cloud uploads. The `INTERNET` permission is used solely for a silent startup check against GitHub Releases to notify you when a newer version is available. See [`docs/privacy.html`](docs/privacy.html) for full details.
 
 ## License
 

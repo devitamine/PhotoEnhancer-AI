@@ -143,6 +143,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.AppUpdateChecker
+import com.example.data.AppUpdateInfo
 import com.example.data.ColorGradingZone
 import com.example.data.ColorWheelShift
 import com.example.data.CreativeFrameConfig
@@ -181,6 +183,7 @@ import com.example.ui.ToneCurveBar
 import com.example.ui.StudioHelpOverlay
 import com.example.ui.StudioStartScreen
 import com.example.ui.SupportCoffeeOverlay
+import com.example.ui.UpdateAvailableDialog
 import com.example.ui.localizedLabel
 import com.example.ui.openSavedPhotoInViewer
 import com.example.ui.shareSavedPhoto
@@ -220,8 +223,15 @@ fun PhotoEnhancerScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         viewModel.initializeSession(isRestoringFromSystemState)
+    }
+
+    LaunchedEffect(Unit) {
+        availableUpdate = AppUpdateChecker.checkForUpdate(context.applicationContext)
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -901,6 +911,14 @@ fun PhotoEnhancerScreen(
                     },
                     onOpenSupport = {
                         showSupport = true
+                    },
+                    availableUpdate = availableUpdate,
+                    onOpenUpdateDetails = {
+                        showUpdateDialog = true
+                    },
+                    onDismissUpdate = {
+                        availableUpdate?.let { AppUpdateChecker.dismissVersion(context, it.latestTag) }
+                        availableUpdate = null
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -1587,6 +1605,31 @@ fun PhotoEnhancerScreen(
                         frameHasUnsavedChanges = false
                         isInFramesStudio = false
                         showFramesCatalog = false
+                    },
+                )
+            }
+
+            val updateInfo = availableUpdate
+            if (showUpdateDialog && updateInfo != null) {
+                UpdateAvailableDialog(
+                    updateInfo = updateInfo,
+                    onDownload = {
+                        showUpdateDialog = false
+                        val opened = AppUpdateChecker.openUpdateInBrowser(context, updateInfo)
+                        if (!opened) {
+                            viewModel.showTransientMessage(
+                                if (AppStrings.isPolish) {
+                                    "Nie znaleziono przeglądarki do otwarcia strony wydania."
+                                } else {
+                                    "No browser found to open the release page."
+                                }
+                            )
+                        }
+                    },
+                    onLater = {
+                        showUpdateDialog = false
+                        AppUpdateChecker.dismissVersion(context, updateInfo.latestTag)
+                        availableUpdate = null
                     },
                 )
             }

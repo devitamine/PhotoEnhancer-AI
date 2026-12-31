@@ -49,6 +49,22 @@ enum class FramePaperColorPreset(
     MIDNIGHT_NAVY("Midnight", "Granat", 0xFF152238, 0xFF152238),
 }
 
+enum class FramePaperMaterial(
+    val labelEn: String,
+    val labelPl: String,
+    val swatchArgb: Long,
+    @DrawableRes val previewDrawableRes: Int? = null,
+) {
+    DEFAULT("Default", "Domyślny", 0xFFEAE6DF, null),
+    COTTON("Cotton", "Bawełna", 0xFFF4F1EB, R.drawable.img_frame_polaroid_paper_1797603798686),
+    LINEN("Linen", "Len", 0xFF3A3D45, R.drawable.img_frame_linen_slate_1797603819257),
+    KRAFT("Kraft", "Kraft", 0xFFC29B6C, R.drawable.img_frame_kraft_desk_1797603798927),
+    MARBLE("Marble", "Marmur", 0xFFEDEBE7, R.drawable.bg_carrara_marble_1797937623106),
+    VELVET("Velvet", "Aksamit", 0xFF1F3D31, R.drawable.bg_emerald_velvet_1797937625113),
+    GOLD_FOIL("Gold Foil", "Złota folia", 0xFFD9B45B, null),
+    SMOOTH("Smooth", "Gładki", 0xFFF7F5F0, null),
+}
+
 enum class FrameBackdrop(
     val label: String,
     val labelPl: String,
@@ -469,6 +485,7 @@ data class CreativeFrameConfig(
     val cardScale: Float = 1f,
     val shadowIntensity: Float = 1f,
     val frameColorArgb: Long? = null,
+    val frameMaterial: FramePaperMaterial = FramePaperMaterial.DEFAULT,
     val dateStampStyle: FrameDateStampStyle = FrameDateStampStyle.NONE,
     val dateStampText: String = "",
     val photoScale: Float = 1f,

@@ -4,15 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PhotoEnhancer AI — Offline Neural AI Atelier &amp; Frame Studio</title>
-  <meta name="description" content="Free forever, zero ads, 100% offline Android photo atelier with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), Gobo Window Light Studio with brush mask, Sky &amp; Clouds Enhancer, 30+ pro tools, RGB Tone Curve, 28 frame templates (11 collages), 38 backdrops, 40 cutout stickers, and analog quartz date stamps. Optimized 64 MB APK.">
-  <meta property="og:title" content="PhotoEnhancer AI — Offline Neural AI Atelier &amp; Frame Studio">
-  <meta property="og:description" content="On-device Neural AI, Gobo Window Light with brush masking, Sky Enhancer, 30+ pro tools &amp; analog frame studio. Free forever, zero cloud, zero ads.">
+  <meta name="description" content="Free forever, zero ads Android photo atelier with on-device Neural AI (Real-ESRGAN x4v3, Zero-DCE HDR), real-time GPU live preview, Gobo Window Light Studio, Sky Enhancer, 30+ pro tools, 28 frame templates (11 collages), 8 materials on every collage, 42 backdrops (incl. NYE 2027 & custom photo), 46 stickers, and silent GitHub update checks.">
+  <meta property="og:title" content="PhotoEnhancer AI — 2027 Neural AI Atelier &amp; Frame Studio">
+  <meta property="og:description" content="On-device Neural AI, instant GPU live preview, Gobo Window Light, Sky Enhancer, 28 frames &amp; collages with 8 materials, NYE 2027 pack. Free forever, zero ads.">
   <meta property="og:image" content="assets/images/edit-portrait.jpg">
   <link rel="icon" type="image/png" href="assets/images/app-icon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="site-header">
+  <div class="scroll-progress-bar" aria-hidden="true">
+    <div id="scroll-progress-fill" class="scroll-progress-fill"></div>
+  </div>
+  <div class="ambient-field" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+  <header class="site-header" id="site-header">
     <div class="container nav-inner">
       <a href="#top" class="brand">
         <img src="assets/images/app-icon.png" alt="PhotoEnhancer AI icon" class="brand-icon">
@@ -60,11 +69,12 @@
         <div>
           <div class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.eyebrow">Offline Atelier · Zero Ads · Open Source · 64 MB APK</span>
+            <span class="eyebrow-badge-new">2027</span>
+            <span data-i18n="hero.eyebrow">Live GPU Preview · NYE Pack · Free Forever</span>
           </div>
           <h1 data-i18n-html="hero.title">Precision <em>Neural AI</em> photography — crafted offline, free forever</h1>
           <p class="hero-lead" data-i18n-html="hero.lead">
-            A calm, distraction-free darkroom built for Android. Run <strong>Real-ESRGAN x4v3</strong>, <strong>Zero-DCE HDR</strong>, photorealistic <strong>Gobo Window Light</strong> with brush masking, an optical <strong>Sky Enhancer</strong>, <strong>RGB Tone Curve</strong>, and a full analog frame &amp; collage studio — with <strong>zero internet permission</strong>.
+            A calm, distraction-free darkroom built for Android. Run <strong>Real-ESRGAN x4v3</strong>, <strong>Zero-DCE HDR</strong>, instant <strong>GPU live preview</strong> sliders, photorealistic <strong>Gobo Window Light</strong>, an optical <strong>Sky Enhancer</strong>, and a full analog frame &amp; collage studio — with <strong>zero cloud uploads</strong>.
           </p>
           <div class="hero-cta">
             <a href="https://github.com/devitamine/PhotoEnhancer-AI/releases/latest/download/PhotoEnhancerAI-latest.apk" class="btn btn-primary btn-lg" data-latest-apk>
@@ -73,11 +83,11 @@
               </svg>
               <span data-i18n="hero.ctaDownload">Download Free APK</span>
             </a>
-            <a href="#gobo-light" class="btn btn-ghost btn-lg" data-i18n="hero.ctaGobo">Explore Gobo Light</a>
+            <a href="#highlights" class="btn btn-ghost btn-lg" data-i18n="hero.ctaGobo">What’s New in 2027</a>
           </div>
           <div class="hero-trust">
             <span data-i18n-html="hero.trust1">✓ <strong>$0 forever</strong> — zero paywalls</span>
-            <span data-i18n-html="hero.trust2">✓ <strong>No INTERNET</strong> permission</span>
+            <span data-i18n-html="hero.trust2">✓ <strong>Zero cloud</strong> uploads</span>
             <span data-i18n-html="hero.trust3">✓ <strong>4K export</strong> · no watermark</span>
           </div>
           <div class="hero-stats" aria-label="Key specifications">
@@ -86,16 +96,16 @@
               <div class="stat-label" data-i18n="hero.stat1">offline super-res</div>
             </div>
             <div class="stat-pill">
-              <div class="stat-value">30+</div>
-              <div class="stat-label" data-i18n="hero.stat2">pro editing tools</div>
+              <div class="stat-value">GPU</div>
+              <div class="stat-label" data-i18n="hero.stat2">instant live preview</div>
             </div>
             <div class="stat-pill">
-              <div class="stat-value">38 / 40</div>
+              <div class="stat-value">42 / 46</div>
               <div class="stat-label" data-i18n="hero.stat3">backdrops / stickers</div>
             </div>
             <div class="stat-pill">
-              <div class="stat-value">64 MB</div>
-              <div class="stat-label" data-i18n="hero.stat4">optimized APK (−67%)</div>
+              <div class="stat-value">8 Mat.</div>
+              <div class="stat-label" data-i18n="hero.stat4">on every collage</div>
             </div>
           </div>
         </div>
@@ -117,9 +127,9 @@
           </div>
           <div class="hero-float-chip hero-chip-top">
             <span class="hero-chip-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.chipTop">Gobo Light · Analog Date · 28 Frames</span>
+            <span data-i18n="hero.chipTop">28 Frames · 8 Materials · NYE 2027</span>
           </div>
-          <div class="hero-float-chip hero-chip-bottom" data-i18n="hero.chipBottom">Real-ESRGAN · Zero-DCE · 100% Offline</div>
+          <div class="hero-float-chip hero-chip-bottom" data-i18n="hero.chipBottom">GPU Live Preview · Real-ESRGAN · Zero-DCE</div>
         </div>
       </div>
 
@@ -153,6 +163,93 @@
               <span data-i18n="ribbon.4.desc">Full resolution straight to your gallery, zero watermarks</span>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Optical Capabilities Marquee -->
+    <div class="ticker-band" aria-hidden="true">
+      <div class="ticker-track">
+        <span class="ticker-item">Real-ESRGAN x4v3</span>
+        <span class="ticker-item">Zero-DCE HDR</span>
+        <span class="ticker-item">AGSL GPU Live Preview</span>
+        <span class="ticker-item">Gobo Window Light</span>
+        <span class="ticker-item">8 Materials on Collages</span>
+        <span class="ticker-item">42 Backdrops · Custom Photo</span>
+        <span class="ticker-item">46 Art Deco &amp; Macro Stickers</span>
+        <span class="ticker-item">NYE 2027 Pack</span>
+        <span class="ticker-item">RGB Tone Curve</span>
+        <span class="ticker-item">Silent GitHub Updates</span>
+        <span class="ticker-item">Real-ESRGAN x4v3</span>
+        <span class="ticker-item">Zero-DCE HDR</span>
+        <span class="ticker-item">AGSL GPU Live Preview</span>
+        <span class="ticker-item">Gobo Window Light</span>
+        <span class="ticker-item">8 Materials on Collages</span>
+        <span class="ticker-item">42 Backdrops · Custom Photo</span>
+        <span class="ticker-item">46 Art Deco &amp; Macro Stickers</span>
+        <span class="ticker-item">NYE 2027 Pack</span>
+        <span class="ticker-item">RGB Tone Curve</span>
+        <span class="ticker-item">Silent GitHub Updates</span>
+      </div>
+    </div>
+
+    <!-- NEW · 2027 Edition Highlights -->
+    <section id="highlights" class="section highlights-section">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker" data-i18n="hl.kicker">What’s New · 2027 Edition</div>
+          <h2 data-i18n-html="hl.title">Engineered to feel <em>instant</em> and tactile</h2>
+          <p data-i18n="hl.desc">Major speed, creative material, and safety upgrades inspired by modern darkroom craft — zero subscriptions, zero cloud waiting.</p>
+        </div>
+
+        <div class="highlights-grid reveal">
+          <article class="highlight-card accent-gold spotlight-card">
+            <div class="highlight-top">
+              <div class="highlight-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+              </div>
+              <span class="highlight-pill" data-i18n="hl.c1.pill">Zero Lag</span>
+            </div>
+            <h3 data-i18n="hl.c1.title">Real-Time GPU Live Preview</h3>
+            <p data-i18n="hl.c1.desc">Snapseed-style instant response for Exposure, Brightness, Contrast, Saturation, Temp, Tint, Highlights, Shadows, and Blacks — rendered at full quality on export.</p>
+            <div class="highlight-meta" data-i18n="hl.c1.meta">AGSL Shader (API 33+) · ColorMatrix Fallback</div>
+          </article>
+
+          <article class="highlight-card accent-iris spotlight-card">
+            <div class="highlight-top">
+              <div class="highlight-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+              </div>
+              <span class="highlight-pill" data-i18n="hl.c2.pill">All Collages</span>
+            </div>
+            <h3 data-i18n="hl.c2.title">8 Materials &amp; Custom Colors</h3>
+            <p data-i18n="hl.c2.desc">Switch Cotton, Linen, Kraft, Marble, Velvet, Gold Foil, or Smooth paper with 10 colors across single frames, polaroid collages, strips, 35 mm sheets &amp; carousels.</p>
+            <div class="highlight-meta" data-i18n="hl.c2.meta">Auto Ink, Bevel &amp; Sprocket Contrast</div>
+          </article>
+
+          <article class="highlight-card spotlight-card">
+            <div class="highlight-top">
+              <div class="highlight-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2L12 3Z"/><path d="M19 16l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z"/></svg>
+              </div>
+              <span class="highlight-pill" data-i18n="hl.c3.pill">NYE 2027</span>
+            </div>
+            <h3 data-i18n="hl.c3.title">Festive Pack &amp; Own Backdrop</h3>
+            <p data-i18n="hl.c3.desc">New Champagne Gold, Sparklers Night &amp; Midnight Velvet backdrops plus 6 Art Deco 2027 stickers — or upload any photo from your gallery as a frame backdrop.</p>
+            <div class="highlight-meta" data-i18n="hl.c3.meta">42 Backdrops · 46 Stickers · Photo Upload</div>
+          </article>
+
+          <article class="highlight-card accent-mint spotlight-card">
+            <div class="highlight-top">
+              <div class="highlight-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <span class="highlight-pill" data-i18n="hl.c4.pill">Polished UX</span>
+            </div>
+            <h3 data-i18n="hl.c4.title">Exit Guards &amp; Silent Updates</h3>
+            <p data-i18n="hl.c4.desc">Confirmation dialogs protect unsaved edits from accidental back gestures, complete EN/PL audit, and silent GitHub Releases checks that never error offline.</p>
+            <div class="highlight-meta" data-i18n="hl.c4.meta">Zero Offline Popups · Verified HTTPS Links</div>
+          </article>
         </div>
       </div>
     </section>
@@ -633,7 +730,7 @@
         <div class="section-head reveal">
           <div class="section-kicker" data-i18n="studio.kicker">Interactive Frame Atelier</div>
           <h2 data-i18n-html="studio.title">28 frames, 10 paper tones, shadow control &amp; <em>analog</em> date stamps</h2>
-          <p data-i18n-html="studio.desc">Preview real app backdrops (incl. <strong>Fireworks</strong>, <strong>Concert Lights</strong>, <strong>Milky Way</strong> &amp; <strong>Carrara Marble</strong>), customize paper color and drop shadow (0–180%), toggle glowing quartz date stamps, and dress prints with 40 cutout stickers.</p>
+          <p data-i18n-html="studio.desc">Preview real app backdrops (incl. <strong>Fireworks</strong>, <strong>NYE 2027</strong>, <strong>Milky Way</strong> &amp; <strong>Carrara Marble</strong>), switch 8 frame materials and paper colors, adjust drop shadow (0–180%), toggle glowing quartz date stamps, and add 46 cutout stickers.</p>
         </div>
 
         <div class="studio-grid reveal">
@@ -711,7 +808,41 @@
               </div>
             </div>
 
-            <!-- NEW: Frame Paper Color + Shadow Intensity -->
+            <!-- NEW: Frame Material Selector (8 tactile stocks across ALL frames & collages) -->
+            <div class="control-block">
+              <div class="control-label">
+                <span data-i18n="studio.materialLabel">Frame material (8 tactile stocks)</span>
+                <span id="active-material-name">Default</span>
+              </div>
+              <div class="material-swatch-row" role="group" aria-label="Choose frame material">
+                <button type="button" class="material-btn active" data-material="default" data-material-label="Default">
+                  <span class="material-thumb" style="background: #eae6df;"></span><span>Default</span>
+                </button>
+                <button type="button" class="material-btn" data-material="cotton" data-material-label="Cotton">
+                  <span class="material-thumb" style="background-image: url('assets/images/bg-vintage-paper.jpg');"></span><span>Cotton</span>
+                </button>
+                <button type="button" class="material-btn" data-material="linen" data-material-label="Linen">
+                  <span class="material-thumb" style="background-image: url('assets/images/bg-linen.jpg');"></span><span>Linen</span>
+                </button>
+                <button type="button" class="material-btn" data-material="kraft" data-material-label="Kraft">
+                  <span class="material-thumb" style="background-image: url('assets/images/bg-kraft.jpg');"></span><span>Kraft</span>
+                </button>
+                <button type="button" class="material-btn" data-material="marble" data-material-label="Marble">
+                  <span class="material-thumb" style="background-image: url('assets/images/bg-marble.jpg');"></span><span>Marble</span>
+                </button>
+                <button type="button" class="material-btn" data-material="velvet" data-material-label="Velvet">
+                  <span class="material-thumb" style="background-image: url('assets/images/bg-emerald.jpg');"></span><span>Velvet</span>
+                </button>
+                <button type="button" class="material-btn" data-material="gold" data-material-label="Gold Foil">
+                  <span class="material-thumb" style="background: linear-gradient(135deg, #f3dc9a, #b88a32, #f8e8b8);"></span><span>Gold Foil</span>
+                </button>
+                <button type="button" class="material-btn" data-material="smooth" data-material-label="Smooth">
+                  <span class="material-thumb" style="background: linear-gradient(180deg, #ffffff, #dcd9d2);"></span><span>Smooth</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Frame Paper Color + Shadow Intensity -->
             <div class="control-block">
               <div class="control-label">
                 <span data-i18n="studio.paperLabel">Frame paper color (10 tones)</span>
@@ -756,7 +887,7 @@
 
             <div class="control-block">
               <div class="control-label">
-                <span data-i18n="studio.backdropsLabel">Photorealistic backdrops (34 photos · 38 total)</span>
+                <span data-i18n="studio.backdropsLabel">Photorealistic backdrops (42 total · incl. NYE &amp; Custom)</span>
                 <span id="active-bg-name">Carrara Marble</span>
               </div>
               <div class="backdrop-grid backdrop-grid-scroll" role="group" aria-label="Choose backdrop surface">
@@ -867,7 +998,7 @@
 
             <div class="control-block">
               <div class="control-label">
-                <span data-i18n="studio.stickersLabel">Cutout stickers (40 grouped in app)</span>
+                <span data-i18n="studio.stickersLabel">Cutout stickers (46 grouped in app)</span>
                 <span data-i18n="studio.tapToggle">Tap to toggle</span>
               </div>
               <div class="sticker-chip-grid">
@@ -1016,7 +1147,7 @@
               </div>
             </div>
             <h3 data-i18n="collages.c2.title">Double Frames &amp; Triptychs</h3>
-            <p data-i18n="collages.c2.desc">Asymmetric editorial layouts paired with 10 custom frame paper colors, shadow control, and 38 curated studio backdrops.</p>
+            <p data-i18n="collages.c2.desc">Asymmetric editorial layouts paired with 8 tactile frame materials, 10 paper colors, shadow control, and 42 studio backdrops.</p>
           </article>
 
           <article class="collage-card">
@@ -1046,7 +1177,7 @@
         </div>
 
         <ul class="check-list reveal">
-          <li data-i18n-html="privacy.li1"><span class="check-dot" aria-hidden="true">✓</span> Zero <code>INTERNET</code> permission in AndroidManifest</li>
+          <li data-i18n-html="privacy.li1"><span class="check-dot" aria-hidden="true">✓</span> <code>INTERNET</code> used solely for silent GitHub Releases update checks</li>
           <li data-i18n-html="privacy.li2"><span class="check-dot" aria-hidden="true">✓</span> System Photo Picker — no broad gallery access permissions</li>
           <li data-i18n-html="privacy.li3"><span class="check-dot" aria-hidden="true">✓</span> Slim 64 MB APK (−67%), ~35–40 MB release — 100% offline models</li>
           <li data-i18n-html="privacy.li4"><span class="check-dot" aria-hidden="true">✓</span> Open-source Kotlin &amp; Jetpack Compose codebase (MIT License)</li>
@@ -1170,7 +1301,7 @@ cd PhotoEnhancer-AI
     <div class="container footer-inner">
       <div style="display: flex; align-items: center; gap: 10px;">
         <img src="assets/images/app-icon.png" alt="" style="width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--champagne-border);">
-        <span data-i18n="footer.copy">© 2026 PhotoEnhancer AI · Free &amp; Open Source (MIT)</span>
+        <span data-i18n="footer.copy">© 2027 PhotoEnhancer AI · Free &amp; Open Source (MIT)</span>
       </div>
       <div class="footer-links">
         <a href="#gobo-light" data-i18n="nav.gobo">Gobo Light</a>

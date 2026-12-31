@@ -46,14 +46,23 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.AppUpdateInfo
 
 @Composable
 fun StudioStartScreen(
     onPickPhoto: () -> Unit,
     onOpenFrames: () -> Unit,
     onOpenSupport: () -> Unit = {},
+    availableUpdate: AppUpdateInfo? = null,
+    onOpenUpdateDetails: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -87,43 +96,64 @@ fun StudioStartScreen(
         )
 
         // Top bar: PL/EN language switcher (top-start) + Support shortcut (top-end)
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            LanguageTogglePill()
-
-            Surface(
-                onClick = onOpenSupport,
-                shape = RoundedCornerShape(50),
-                color = Color(0xFF141210).copy(alpha = 0.80f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.42f)),
-                modifier = Modifier
-                    .height(48.dp)
-                    .testTag("start_support_coffee_button"),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                LanguageTogglePill()
+
+                Surface(
+                    onClick = onOpenSupport,
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFF141210).copy(alpha = 0.80f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.42f)),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("start_support_coffee_button"),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocalCafe,
-                        contentDescription = tr("Support", "Wesprzyj"),
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(17.dp),
-                    )
-                    Text(
-                        text = tr("Support", "Wesprzyj"),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.92f),
-                        maxLines = 1,
-                        softWrap = false,
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalCafe,
+                            contentDescription = tr("Support", "Wesprzyj"),
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Text(
+                            text = tr("Support", "Wesprzyj"),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = 0.92f),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = availableUpdate != null,
+                enter = fadeIn() + slideInVertically { -it / 2 },
+                exit = fadeOut() + slideOutVertically { -it / 2 },
+            ) {
+                availableUpdate?.let { info ->
+                    UpdateAvailableBanner(
+                        updateInfo = info,
+                        onOpenDetails = onOpenUpdateDetails,
+                        onDismiss = onDismissUpdate,
+                        modifier = Modifier.widthIn(max = 520.dp),
                     )
                 }
             }

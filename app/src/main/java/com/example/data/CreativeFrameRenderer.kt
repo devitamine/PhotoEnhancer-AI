@@ -58,13 +58,24 @@ object CreativeFrameRenderer {
     private val apertureRecorder = ThreadLocal<MutableList<LiveApertureSlot>?>()
     private val activeShadowIntensity = ThreadLocal<Float>()
     private val activeFrameColorArgb = ThreadLocal<Int?>()
+    private val activeFrameMaterial = ThreadLocal<FramePaperMaterial>()
     private val activeContextRef = ThreadLocal<Context?>()
     private val activeCustomBackdrop = ThreadLocal<Bitmap?>()
 
     internal fun isCustomFrameDark(config: CreativeFrameConfig, defaultDark: Boolean): Boolean {
-        val custom = config.frameColorArgb?.toInt() ?: return defaultDark
-        val lum = 0.299f * Color.red(custom) + 0.587f * Color.green(custom) + 0.114f * Color.blue(custom)
-        return lum < 128f
+        val custom = config.frameColorArgb?.toInt()
+        if (custom != null) {
+            val lum = 0.299f * Color.red(custom) + 0.587f * Color.green(custom) + 0.114f * Color.blue(custom)
+            return lum < 128f
+        }
+        return when (config.frameMaterial) {
+            FramePaperMaterial.LINEN, FramePaperMaterial.VELVET -> true
+            FramePaperMaterial.COTTON,
+            FramePaperMaterial.KRAFT,
+            FramePaperMaterial.MARBLE,
+            FramePaperMaterial.GOLD_FOIL -> false
+            FramePaperMaterial.SMOOTH, FramePaperMaterial.DEFAULT -> defaultDark
+        }
     }
 
     /**
@@ -219,6 +230,7 @@ object CreativeFrameRenderer {
         val canvas = Canvas(output)
         activeShadowIntensity.set(config.shadowIntensity.coerceIn(0f, 1.8f))
         activeFrameColorArgb.set(config.frameColorArgb?.toInt())
+        activeFrameMaterial.set(config.frameMaterial)
         activeContextRef.set(context)
         activeCustomBackdrop.set(customBackdrop)
         try {
@@ -226,6 +238,7 @@ object CreativeFrameRenderer {
         } finally {
             activeShadowIntensity.remove()
             activeFrameColorArgb.remove()
+            activeFrameMaterial.remove()
             activeContextRef.remove()
             activeCustomBackdrop.remove()
         }
@@ -833,11 +846,12 @@ object CreativeFrameRenderer {
         }
 
         drawCroppedPhotoInAperture(canvas, photo, apertureRect, config, cornerRadius = 0f)
+        val isDark = isCustomFrameDark(config, config.template == CreativeFrameTemplate.POLAROID_BLACK)
         drawRecessedWindowBevel(
             canvas = canvas,
             aperture = apertureRect,
             cardW = cardW,
-            isDarkCard = config.template == CreativeFrameTemplate.POLAROID_BLACK,
+            isDarkCard = isDark,
         )
 
         if (config.template == CreativeFrameTemplate.POLAROID_VINTAGE) {
@@ -853,10 +867,11 @@ object CreativeFrameRenderer {
                 apertureRect.right,
                 cardRect.bottom - cardH * 0.025f,
             )
-            val isDark = isCustomFrameDark(config, config.template == CreativeFrameTemplate.POLAROID_BLACK)
             val textColor = when {
                 isDark -> Color.rgb(232, 228, 218)
-                config.template == CreativeFrameTemplate.POLAROID_VINTAGE -> Color.rgb(66, 54, 44)
+                config.template == CreativeFrameTemplate.POLAROID_VINTAGE &&
+                    config.frameColorArgb == null &&
+                    config.frameMaterial == FramePaperMaterial.DEFAULT -> Color.rgb(66, 54, 44)
                 else -> Color.rgb(34, 34, 38)
             }
             drawFrameCaption(context, canvas, chinRect, config.caption, config.captionFont, textColor, cardW)
@@ -967,10 +982,11 @@ object CreativeFrameRenderer {
                 apertureRect.right,
                 cardRect.bottom - cardH * 0.025f,
             )
-            val color = if (config.template == CreativeFrameTemplate.TORN_ZINE_RIP) {
-                Color.rgb(28, 28, 32)
-            } else {
-                Color.rgb(52, 46, 40)
+            val isDark = isCustomFrameDark(config, defaultDark = false)
+            val color = when {
+                isDark -> Color.rgb(236, 232, 222)
+                config.template == CreativeFrameTemplate.TORN_ZINE_RIP -> Color.rgb(28, 28, 32)
+                else -> Color.rgb(52, 46, 40)
             }
             drawFrameCaption(context, canvas, chinRect, config.caption, config.captionFont, color, cardW)
         }
@@ -1008,28 +1024,33 @@ object CreativeFrameRenderer {
 
         drawCardDropShadow(canvas, filmPath, cardW)
 
-        val celluloidPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                cardRect.left,
-                cardRect.top,
-                cardRect.right,
-                cardRect.bottom,
-                intArrayOf(
-                    Color.rgb(22, 21, 24),
-                    Color.rgb(14, 14, 16),
-                    Color.rgb(20, 18, 22),
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP,
-            )
+        val isDark = isCustomFrameDark(config, defaultDark = true)
+        if (config.frameColorArgb != null || config.frameMaterial != FramePaperMaterial.DEFAULT) {
+            fillDarkMatteCardStock(context, canvas, filmPath, cardRect)
+        } else {
+            val celluloidPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    cardRect.left,
+                    cardRect.top,
+                    cardRect.right,
+                    cardRect.bottom,
+                    intArrayOf(
+                        Color.rgb(22, 21, 24),
+                        Color.rgb(14, 14, 16),
+                        Color.rgb(20, 18, 22),
+                    ),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawPath(filmPath, celluloidPaint)
         }
-        canvas.drawPath(filmPath, celluloidPaint)
 
         // Subtle celluloid edge highlights
         val filmRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = max(1f, cardW * 0.0025f)
-            color = Color.argb(65, 255, 255, 255)
+            color = if (isDark) Color.argb(65, 255, 255, 255) else Color.argb(58, 36, 32, 28)
         }
         canvas.drawPath(filmPath, filmRim)
 
@@ -1045,15 +1066,16 @@ object CreativeFrameRenderer {
         val gatePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = max(1f, cardW * 0.0025f)
-            color = Color.argb(110, 255, 255, 255)
+            color = if (isDark) Color.argb(110, 255, 255, 255) else Color.argb(95, 36, 32, 28)
         }
         canvas.drawRect(apertureRect, gatePaint)
 
-        // Kodak-amber monospace film markings at top and bottom rebates
+        // Kodak-amber monospace film markings at top and bottom rebates (adapted for light paper)
         val monoType = getFontTypeface(context, R.font.jetbrains_mono, Typeface.MONOSPACE)
+        val filmInk = if (isDark) Color.rgb(238, 152, 68) else Color.rgb(126, 72, 24)
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = monoType
-            color = Color.rgb(238, 152, 68)
+            color = filmInk
             textSize = cardW * 0.030f
             letterSpacing = 0.08f
         }
@@ -1075,7 +1097,7 @@ object CreativeFrameRenderer {
             rect = chinRect,
             text = bottomLabel,
             font = config.captionFont,
-            color = Color.rgb(238, 152, 68),
+            color = filmInk,
             cardW = cardW * 0.72f,
         )
     }
@@ -1148,7 +1170,7 @@ object CreativeFrameRenderer {
             rect = chinRect,
             text = chinText,
             font = config.captionFont,
-            color = Color.rgb(198, 200, 206),
+            color = if (isCustomFrameDark(config, defaultDark = true)) Color.rgb(198, 200, 206) else Color.rgb(42, 40, 38),
             cardW = cardW * 0.72f,
         )
     }
@@ -1222,16 +1244,17 @@ object CreativeFrameRenderer {
             close()
         }
 
-        val pShade = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(214, 208, 196) }
-        val pMid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(228, 223, 212) }
-        val pLit = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(248, 245, 238) }
+        val isDark = isCustomFrameDark(config, defaultDark = false)
+        val pShade = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (isDark) Color.argb(120, 0, 0, 0) else Color.rgb(214, 208, 196) }
+        val pMid = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (isDark) Color.argb(90, 255, 255, 255) else Color.rgb(228, 223, 212) }
+        val pLit = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (isDark) Color.argb(135, 255, 255, 255) else Color.rgb(248, 245, 238) }
         canvas.drawPath(topBevelPath, pShade)
         canvas.drawPath(leftBevelPath, pMid)
         canvas.drawPath(bottomBevelPath, pLit)
         canvas.drawPath(rightBevelPath, pMid)
 
         drawCroppedPhotoInAperture(canvas, photo, apertureRect, config, cornerRadius = 0f)
-        drawRecessedWindowBevel(canvas, apertureRect, cardW * 1.15f, isDarkCard = false)
+        drawRecessedWindowBevel(canvas, apertureRect, cardW * 1.15f, isDarkCard = isDark)
 
         if (config.caption.isNotBlank()) {
             val chinRect = RectF(
@@ -1246,7 +1269,7 @@ object CreativeFrameRenderer {
                 rect = chinRect,
                 text = config.caption,
                 font = config.captionFont,
-                color = Color.rgb(58, 56, 52),
+                color = if (isDark) Color.rgb(236, 232, 224) else Color.rgb(58, 56, 52),
                 cardW = cardW * 0.72f,
             )
         }
@@ -1473,6 +1496,139 @@ object CreativeFrameRenderer {
         canvas.restore()
     }
 
+    private fun fillCustomMaterialStock(
+        context: Context,
+        canvas: Canvas,
+        path: Path,
+        bounds: RectF,
+        material: FramePaperMaterial,
+        customArgb: Int?,
+        defaultDark: Boolean,
+    ): Boolean {
+        if (material == FramePaperMaterial.DEFAULT && customArgb == null) return false
+
+        fun drawTiledTexture(resId: Int, alpha: Int, minScale: Float = 0.35f) {
+            val tex = getScaledTextureBitmap(context, resId, 1024) ?: return
+            val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(minScale)
+            val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
+            shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
+            canvas.drawPath(
+                path,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                    this.shader = shader
+                    this.alpha = alpha
+                },
+            )
+        }
+
+        when (material) {
+            FramePaperMaterial.COTTON -> {
+                if (customArgb != null) {
+                    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+                    drawTiledTexture(R.drawable.img_frame_polaroid_paper_1797603798686, alpha = 52)
+                } else {
+                    drawTiledTexture(R.drawable.img_frame_polaroid_paper_1797603798686, alpha = 255)
+                }
+            }
+            FramePaperMaterial.LINEN -> {
+                if (customArgb != null) {
+                    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+                    drawTiledTexture(R.drawable.img_frame_linen_slate_1797603819257, alpha = 78)
+                } else {
+                    drawTiledTexture(R.drawable.img_frame_linen_slate_1797603819257, alpha = 255)
+                }
+            }
+            FramePaperMaterial.KRAFT -> {
+                if (customArgb != null) {
+                    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+                    drawTiledTexture(R.drawable.img_frame_kraft_desk_1797603798927, alpha = 92)
+                } else {
+                    drawTiledTexture(R.drawable.img_frame_kraft_desk_1797603798927, alpha = 255)
+                }
+            }
+            FramePaperMaterial.MARBLE -> {
+                if (customArgb != null) {
+                    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+                    drawTiledTexture(R.drawable.bg_carrara_marble_1797937623106, alpha = 92)
+                } else {
+                    drawTiledTexture(R.drawable.bg_carrara_marble_1797937623106, alpha = 255)
+                }
+            }
+            FramePaperMaterial.VELVET -> {
+                if (customArgb != null) {
+                    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+                    drawTiledTexture(R.drawable.bg_emerald_velvet_1797937625113, alpha = 78)
+                } else {
+                    drawTiledTexture(R.drawable.bg_emerald_velvet_1797937625113, alpha = 255)
+                }
+            }
+            FramePaperMaterial.GOLD_FOIL -> {
+                val foilPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        bounds.left,
+                        bounds.top,
+                        bounds.right,
+                        bounds.bottom,
+                        intArrayOf(
+                            Color.rgb(174, 130, 52),
+                            Color.rgb(242, 218, 146),
+                            Color.rgb(198, 152, 68),
+                            Color.rgb(250, 236, 184),
+                            Color.rgb(164, 120, 44),
+                        ),
+                        floatArrayOf(0f, 0.28f, 0.52f, 0.76f, 1f),
+                        Shader.TileMode.CLAMP,
+                    )
+                }
+                canvas.drawPath(path, foilPaint)
+                drawTiledTexture(R.drawable.img_frame_polaroid_paper_1797603798686, alpha = 30)
+                if (customArgb != null) {
+                    canvas.drawPath(
+                        path,
+                        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = Color.argb(
+                                102,
+                                Color.red(customArgb),
+                                Color.green(customArgb),
+                                Color.blue(customArgb),
+                            )
+                        },
+                    )
+                }
+            }
+            FramePaperMaterial.SMOOTH -> {
+                val baseColor = customArgb ?: if (defaultDark) Color.rgb(28, 29, 34) else Color.rgb(247, 245, 240)
+                canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = baseColor })
+                canvas.drawPath(
+                    path,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        shader = LinearGradient(
+                            bounds.left,
+                            bounds.top,
+                            bounds.left,
+                            bounds.bottom,
+                            intArrayOf(Color.argb(18, 255, 255, 255), Color.TRANSPARENT, Color.argb(14, 0, 0, 0)),
+                            floatArrayOf(0f, 0.5f, 1f),
+                            Shader.TileMode.CLAMP,
+                        )
+                    },
+                )
+            }
+            FramePaperMaterial.DEFAULT -> {
+                if (customArgb != null) {
+                    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
+                    val fallbackRes = if (defaultDark) {
+                        R.drawable.img_frame_linen_slate_1797603819257
+                    } else {
+                        R.drawable.img_frame_polaroid_paper_1797603798686
+                    }
+                    drawTiledTexture(fallbackRes, alpha = if (defaultDark) 38 else 46)
+                }
+            }
+        }
+        return true
+    }
+
     internal fun fillLightPaperStock(
         context: Context,
         canvas: Canvas,
@@ -1482,22 +1638,11 @@ object CreativeFrameRenderer {
         brightenBoost: Float,
     ) {
         val customArgb = activeFrameColorArgb.get()
-        val tex = getScaledTextureBitmap(context, R.drawable.img_frame_polaroid_paper_1797603798686, 1024)
-        if (customArgb != null) {
-            // Solid user-selected paper color overlaid with subtle cotton grain
-            canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
-            if (tex != null) {
-                val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.4f)
-                val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
-                shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
-                val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                    this.shader = shader
-                    alpha = 46
-                }
-                canvas.drawPath(path, grainPaint)
-            }
+        val material = activeFrameMaterial.get() ?: FramePaperMaterial.DEFAULT
+        if (fillCustomMaterialStock(context, canvas, path, bounds, material, customArgb, defaultDark = false)) {
             return
         }
+        val tex = getScaledTextureBitmap(context, R.drawable.img_frame_polaroid_paper_1797603798686, 1024)
         if (tex != null) {
             val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.4f)
             val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
@@ -1531,6 +1676,11 @@ object CreativeFrameRenderer {
         path: Path,
         bounds: RectF,
     ) {
+        val customArgb = activeFrameColorArgb.get()
+        val material = activeFrameMaterial.get() ?: FramePaperMaterial.DEFAULT
+        if (fillCustomMaterialStock(context, canvas, path, bounds, material, customArgb, defaultDark = false)) {
+            return
+        }
         val tex = getScaledTextureBitmap(context, R.drawable.img_frame_kraft_desk_1797603798927, 1024)
         if (tex != null) {
             val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.4f)
@@ -1552,20 +1702,11 @@ object CreativeFrameRenderer {
         bounds: RectF,
     ) {
         val customArgb = activeFrameColorArgb.get()
-        val tex = getScaledTextureBitmap(context, R.drawable.img_frame_linen_slate_1797603819257, 1024)
-        if (customArgb != null) {
-            canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = customArgb })
-            if (tex != null) {
-                val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.35f)
-                val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)
-                shader.setLocalMatrix(Matrix().apply { setScale(scale, scale) })
-                canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                    this.shader = shader
-                    alpha = 38
-                })
-            }
+        val material = activeFrameMaterial.get() ?: FramePaperMaterial.DEFAULT
+        if (fillCustomMaterialStock(context, canvas, path, bounds, material, customArgb, defaultDark = true)) {
             return
         }
+        val tex = getScaledTextureBitmap(context, R.drawable.img_frame_linen_slate_1797603819257, 1024)
         if (tex != null) {
             val scale = max(bounds.width() / tex.width.toFloat(), bounds.height() / tex.height.toFloat()).coerceAtLeast(0.35f)
             val shader = BitmapShader(tex, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR)

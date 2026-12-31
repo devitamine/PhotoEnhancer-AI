@@ -920,4 +920,89 @@
       })
       .catch(() => {});
   }
+
+  // =========================================================================
+  // 2027 Interactive Polish — Scroll Telemetry, Specular Spotlight & Materials
+  // =========================================================================
+  const siteHeader = document.getElementById('site-header');
+  const progressFill = document.getElementById('scroll-progress-fill');
+  const navAnchors = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+  const observedSections = navAnchors
+    .map((a) => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+
+  let scrollTicking = false;
+  const updateScrollUI = () => {
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (siteHeader) {
+      siteHeader.classList.toggle('scrolled', scrollY > 18);
+    }
+    if (progressFill) {
+      const pct = Math.min(100, Math.max(0, (scrollY / docHeight) * 100));
+      progressFill.style.width = `${pct.toFixed(1)}%`;
+    }
+    if (observedSections.length > 0) {
+      let activeId = '';
+      const probe = scrollY + 180;
+      for (const sec of observedSections) {
+        if (sec.offsetTop <= probe) activeId = sec.id;
+      }
+      navAnchors.forEach((a) => {
+        a.classList.toggle('active-section', Boolean(activeId && a.getAttribute('href') === `#${activeId}`));
+      });
+    }
+    scrollTicking = false;
+  };
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      scrollTicking = true;
+      requestAnimationFrame(updateScrollUI);
+    }
+  }, { passive: true });
+  updateScrollUI();
+
+  // Optical spotlight tracking across modern glass cards
+  const spotlightTargets = document.querySelectorAll(
+    '.spotlight-card, .feature-card, .neural-stage, .collage-card, .wallet-card, .gobo-mini-card'
+  );
+  spotlightTargets.forEach((card) => {
+    card.classList.add('spotlight-card');
+    card.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(0)}px`);
+      card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(0)}px`);
+    });
+  });
+
+  // Live Frame Material switcher in the Studio Playground
+  const materialButtons = document.querySelectorAll('[data-material]');
+  const activeMaterialName = document.getElementById('active-material-name');
+  const materialClasses = ['mat-cotton', 'mat-linen', 'mat-kraft', 'mat-marble', 'mat-velvet', 'mat-gold', 'mat-smooth'];
+  const darkMaterials = new Set(['linen', 'velvet']);
+
+  materialButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mat = btn.getAttribute('data-material') || 'default';
+      const label = btn.getAttribute('data-material-label') || mat;
+      materialButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      if (activeMaterialName) activeMaterialName.textContent = label;
+      if (frameCard) {
+        materialClasses.forEach((cls) => frameCard.classList.remove(cls));
+        if (mat !== 'default') {
+          frameCard.classList.add(`mat-${mat}`);
+          frameCard.style.setProperty(
+            '--paper-ink',
+            darkMaterials.has(mat) ? '#f4f0e8' : '#26221e'
+          );
+          if (frameCaption) {
+            frameCaption.style.color = darkMaterials.has(mat) ? '#f4f0e8' : '#26221e';
+          }
+        } else if (frameCaption) {
+          frameCaption.style.color = '';
+        }
+      }
+    });
+  });
 })();

@@ -115,7 +115,8 @@ object CreativeCarouselRenderer {
                 config = slotConfig,
                 cornerRadius = 0f,
             )
-            CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = false)
+            val isDark = CreativeFrameRenderer.isCustomFrameDark(config, defaultDark = false)
+            CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = isDark)
 
             // Draw caption cleanly on the leftmost or center card
             val captionText = config.caption.trim()
@@ -127,7 +128,7 @@ object CreativeCarouselRenderer {
                     rect = capArea,
                     text = captionText,
                     font = config.captionFont,
-                    color = Color.rgb(44, 40, 36),
+                    color = if (isDark) Color.rgb(236, 232, 224) else Color.rgb(44, 40, 36),
                     cardW = cardW,
                 )
             }

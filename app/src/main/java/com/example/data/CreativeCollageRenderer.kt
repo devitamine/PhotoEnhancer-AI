@@ -47,11 +47,13 @@ internal object CreativeCollageRenderer {
             brightenBoost = 0.055f,
         )
 
-        // Museum hairline border for crisp separation on white backdrops
+        val isDark = CreativeFrameRenderer.isCustomFrameDark(config, defaultDark = false)
+
+        // Museum hairline border for crisp separation on white or dark backdrops
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = (cardW * 0.0022f).coerceAtLeast(1f)
-            color = Color.argb(38, 40, 38, 36)
+            color = if (isDark) Color.argb(46, 255, 255, 255) else Color.argb(38, 40, 38, 36)
         }
         canvas.drawRoundRect(cardRect, cardRadius, cardRadius, borderPaint)
 
@@ -72,7 +74,7 @@ internal object CreativeCollageRenderer {
             config = config,
             cornerRadius = cardW * 0.004f,
         )
-        CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = false)
+        CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = isDark)
 
         // Thin museum divider dot / rule
         val footerTop = aperture.bottom
@@ -92,12 +94,16 @@ internal object CreativeCollageRenderer {
         // Subtle signature Leica-inspired crimson accent dot centered above camera label
         val dotY = footerTop + (footerMidY - footerTop) * 0.38f
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (exif?.hasAnyTag == true) Color.rgb(198, 48, 44) else Color.argb(95, 60, 60, 66)
+            color = when {
+                exif?.hasAnyTag == true -> Color.rgb(198, 48, 44)
+                isDark -> Color.argb(120, 224, 220, 214)
+                else -> Color.argb(95, 60, 60, 66)
+            }
         }
         canvas.drawCircle(centerX, dotY, (cardW * 0.0078f).coerceAtLeast(2f), dotPaint)
 
         val camPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = TYPEWRITER_COLOR
+            color = if (isDark) Color.rgb(238, 234, 226) else TYPEWRITER_COLOR
             textSize = (cardW * 0.036f).coerceAtLeast(10f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
@@ -106,7 +112,7 @@ internal object CreativeCollageRenderer {
         canvas.drawText(cameraText.take(30), centerX, footerMidY + cardH * 0.012f, camPaint)
 
         val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = SUBTLE_MUTED_COLOR
+            color = if (isDark) Color.rgb(186, 182, 174) else SUBTLE_MUTED_COLOR
             textSize = (cardW * 0.0245f).coerceAtLeast(8f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textAlign = Paint.Align.CENTER
@@ -133,7 +139,7 @@ internal object CreativeCollageRenderer {
                 rect = noteRect,
                 text = bottomNote.take(40),
                 font = config.captionFont,
-                color = Color.argb(195, 76, 74, 70),
+                color = if (isDark) Color.argb(220, 228, 224, 214) else Color.argb(195, 76, 74, 70),
                 cardW = cardW * 0.68f,
             )
         }
@@ -212,7 +218,8 @@ internal object CreativeCollageRenderer {
                 config = slotConfig,
                 cornerRadius = cardW * 0.005f,
             )
-            CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = false)
+            val isDark = CreativeFrameRenderer.isCustomFrameDark(config, defaultDark = false)
+            CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = isDark)
 
             // Subtle masking tape anchoring each polaroid onto the flat-lay backdrop
             val tapeX = if (slot.tapeLeft) rect.left + cardW * 0.22f else rect.right - cardW * 0.22f
@@ -236,7 +243,7 @@ internal object CreativeCollageRenderer {
                     rect = chinRect,
                     text = caption,
                     font = config.captionFont,
-                    color = Color.rgb(44, 42, 39),
+                    color = if (isDark) Color.rgb(236, 232, 224) else Color.rgb(44, 42, 39),
                     cardW = cardW,
                 )
             }
@@ -274,6 +281,7 @@ internal object CreativeCollageRenderer {
         val availH = (cardH - topPad - bottomFooter - gap * (slotCount - 1)).coerceAtLeast(40f)
         val slotH = availH / slotCount
 
+        val isDark = CreativeFrameRenderer.isCustomFrameDark(config, defaultDark = false)
         for (i in 0 until slotCount) {
             val slotTop = cardRect.top + topPad + i * (slotH + gap)
             val aperture = RectF(
@@ -291,7 +299,7 @@ internal object CreativeCollageRenderer {
                 config = slotConfig,
                 cornerRadius = cardW * 0.008f,
             )
-            CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = false)
+            CreativeFrameRenderer.drawRecessedWindowBevel(canvas, aperture, cardW, isDarkCard = isDark)
         }
 
         val label = config.caption.trim().ifEmpty { config.template.sampleCaption }
@@ -308,7 +316,7 @@ internal object CreativeCollageRenderer {
                 rect = footerRect,
                 text = label,
                 font = config.captionFont,
-                color = TYPEWRITER_COLOR,
+                color = if (isDark) Color.rgb(236, 232, 224) else TYPEWRITER_COLOR,
                 cardW = cardW,
             )
         }
@@ -329,6 +337,9 @@ internal object CreativeCollageRenderer {
         CreativeFrameRenderer.drawCardDropShadow(canvas, path, cardW)
         CreativeFrameRenderer.fillDarkMatteCardStock(context, canvas, path, cardRect)
 
+        val isDark = CreativeFrameRenderer.isCustomFrameDark(config, defaultDark = true)
+        val filmInk = if (isDark) FILM_AMBER else Color.rgb(122, 68, 22)
+
         // Subtle celluloid sheen along top edge
         val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
@@ -341,7 +352,9 @@ internal object CreativeCollageRenderer {
         canvas.drawRoundRect(cardRect, cornerR, cornerR, sheenPaint)
 
         // Sprocket holes along top and bottom film edges
-        val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(232, 228, 220) }
+        val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (isDark) Color.rgb(232, 228, 220) else Color.argb(180, 32, 30, 34)
+        }
         val holeCount = 12
         val holeW = cardW * 0.042f
         val holeH = cardH * 0.026f
@@ -365,7 +378,7 @@ internal object CreativeCollageRenderer {
         val cellH = (gridBottom - gridTop - gapY) * 0.5f
 
         val amberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = FILM_AMBER
+            color = filmInk
             textSize = (cardW * 0.022f).coerceAtLeast(8f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             letterSpacing = 0.08f
@@ -393,7 +406,7 @@ internal object CreativeCollageRenderer {
         // Edge film rebate marking along top & bottom rebate rails
         val topLabel = "KODAK PORTRA 400   •   35MM FILM"
         val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = FILM_AMBER
+            color = filmInk
             textSize = (cardW * 0.021f).coerceAtLeast(7.5f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
@@ -415,7 +428,7 @@ internal object CreativeCollageRenderer {
                 rect = captionRect,
                 text = bottomLabel.take(40),
                 font = config.captionFont,
-                color = FILM_AMBER,
+                color = filmInk,
                 cardW = cardW * 0.68f,
             )
         }

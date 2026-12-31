@@ -122,6 +122,7 @@ import com.example.data.FrameCornerAccent
 import com.example.data.FrameCreativeEffect
 import com.example.data.FrameDateStampStyle
 import com.example.data.FramePaperColorPreset
+import com.example.data.FramePaperMaterial
 import com.example.data.FramePreviewLayers
 import com.example.data.FrameSticker
 import com.example.data.FrameToneFilter
@@ -148,7 +149,7 @@ private enum class FrameEditorTab(val label: String, val labelPl: String, val ic
 }
 
 private enum class FrameStyleSubTab(val labelEn: String, val labelPl: String) {
-    FRAME_SHADOW("Shadow & Color", "Cień i kolor"),
+    FRAME_SHADOW("Material & Color", "Materiał i kolor"),
     DATE_STAMP("Date Stamp", "Datownik"),
 }
 
@@ -1014,6 +1015,51 @@ fun CreativeFrameEditorScreen(
                                                 }
                                                 .padding(horizontal = 4.dp, vertical = 4.dp),
                                         )
+                                        // 1-tap shortcut so users editing any frame or collage can jump straight to material & color
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .height(30.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(
+                                                    if (config.frameMaterial != FramePaperMaterial.DEFAULT || config.frameColorArgb != null) {
+                                                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f)
+                                                    } else {
+                                                        Color(0xFF1A1A20)
+                                                    }
+                                                )
+                                                .border(
+                                                    1.dp,
+                                                    if (config.frameMaterial != FramePaperMaterial.DEFAULT || config.frameColorArgb != null) {
+                                                        MaterialTheme.colorScheme.tertiary
+                                                    } else {
+                                                        Color.White.copy(alpha = 0.14f)
+                                                    },
+                                                    RoundedCornerShape(50),
+                                                )
+                                                .clickable(role = Role.Button) {
+                                                    activeTab = FrameEditorTab.TONE
+                                                    activeStyleSubTab = FrameStyleSubTab.FRAME_SHADOW
+                                                }
+                                                .padding(horizontal = 9.dp)
+                                                .testTag("frame_quick_material_button"),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Palette,
+                                                contentDescription = tr("Change frame material and color", "Zmień materiał i kolor ramki"),
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(13.dp),
+                                            )
+                                            Text(
+                                                text = tr("Material", "Materiał"),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.White.copy(alpha = 0.90f),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -1610,6 +1656,7 @@ fun CreativeFrameEditorScreen(
                                                                     photoOffsetY = 0f,
                                                                     shadowIntensity = 1f,
                                                                     frameColorArgb = null,
+                                                                    frameMaterial = FramePaperMaterial.DEFAULT,
                                                                     dateStampStyle = FrameDateStampStyle.NONE,
                                                                     dateStampText = "",
                                                                     creativeEffect = FrameCreativeEffect.NONE,
@@ -1634,6 +1681,94 @@ fun CreativeFrameEditorScreen(
                                                         maxLines = 1,
                                                         softWrap = false,
                                                     )
+                                                }
+                                            }
+
+                                            // Frame Paper Material selector (works for single frames, collages, and carousels)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                FramePaperMaterial.entries.forEach { mat ->
+                                                    val isSel = config.frameMaterial == mat
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                        modifier = Modifier
+                                                            .minimumInteractiveComponentSize()
+                                                            .height(30.dp)
+                                                            .clip(RoundedCornerShape(50))
+                                                            .background(
+                                                                if (isSel) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.22f)
+                                                                else Color(0xFF1A1A20)
+                                                            )
+                                                            .border(
+                                                                width = if (isSel) 1.5.dp else 1.dp,
+                                                                color = if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.14f),
+                                                                shape = RoundedCornerShape(50),
+                                                            )
+                                                            .clickable(role = Role.Tab) {
+                                                                onConfigChange(config.copy(frameMaterial = mat))
+                                                            }
+                                                            .padding(start = 5.dp, end = 10.dp)
+                                                            .testTag("frame_material_${mat.name.lowercase()}"),
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(18.dp)
+                                                                .clip(CircleShape)
+                                                                .border(
+                                                                    0.8.dp,
+                                                                    Color.White.copy(alpha = 0.30f),
+                                                                    CircleShape,
+                                                                ),
+                                                        ) {
+                                                            when {
+                                                                mat.previewDrawableRes != null -> {
+                                                                    androidx.compose.foundation.Image(
+                                                                        painter = androidx.compose.ui.res.painterResource(id = mat.previewDrawableRes),
+                                                                        contentDescription = null,
+                                                                        contentScale = ContentScale.Crop,
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                    )
+                                                                }
+                                                                mat == FramePaperMaterial.GOLD_FOIL -> {
+                                                                    Box(
+                                                                        modifier = Modifier
+                                                                            .fillMaxSize()
+                                                                            .background(
+                                                                                Brush.linearGradient(
+                                                                                    listOf(
+                                                                                        Color(0xFFAE8234),
+                                                                                        Color(0xFFF2DA92),
+                                                                                        Color(0xFFC69844),
+                                                                                        Color(0xFFFAECB8),
+                                                                                    )
+                                                                                )
+                                                                            ),
+                                                                    )
+                                                                }
+                                                                else -> {
+                                                                    Box(
+                                                                        modifier = Modifier
+                                                                            .fillMaxSize()
+                                                                            .background(Color(mat.swatchArgb)),
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                        Text(
+                                                            text = tr(mat.labelEn, mat.labelPl),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                                                            color = if (isSel) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.86f),
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                        )
+                                                    }
                                                 }
                                             }
 

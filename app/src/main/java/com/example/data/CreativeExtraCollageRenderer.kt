@@ -201,7 +201,10 @@ internal object CreativeExtraCollageRenderer {
         CreativeFrameRenderer.drawCardDropShadow(canvas, path, cardW)
         CreativeFrameRenderer.fillDarkMatteCardStock(context, canvas, path, cardRect)
 
-        // Subtle celluloid gloss across dark film base
+        val isDark = CreativeFrameRenderer.isCustomFrameDark(config, defaultDark = true)
+        val filmInk = if (isDark) FILM_AMBER else Color.rgb(122, 68, 22)
+
+        // Subtle celluloid gloss across film base
         val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 cardRect.left, cardRect.top, cardRect.right, cardRect.bottom,
@@ -213,7 +216,9 @@ internal object CreativeExtraCollageRenderer {
         canvas.drawRoundRect(cardRect, cornerR, cornerR, sheenPaint)
 
         // Sprocket holes running down left & right rails
-        val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(232, 228, 220) }
+        val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (isDark) Color.rgb(232, 228, 220) else Color.argb(180, 32, 30, 34)
+        }
         val holeCount = 10
         val holeW = cardW * 0.044f
         val holeH = cardH * 0.048f
@@ -234,7 +239,7 @@ internal object CreativeExtraCollageRenderer {
         val cellH = (cardH - topPad - bottomPad - gap) * 0.5f
 
         val amberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = FILM_AMBER
+            color = filmInk
             textSize = (cardW * 0.025f).coerceAtLeast(8.5f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             letterSpacing = 0.09f
@@ -265,7 +270,7 @@ internal object CreativeExtraCollageRenderer {
 
         // Top rebate code
         val topCodePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = FILM_AMBER
+            color = filmInk
             textSize = (cardW * 0.023f).coerceAtLeast(8f)
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
@@ -287,7 +292,7 @@ internal object CreativeExtraCollageRenderer {
                 rect = captionRect,
                 text = customCaption.take(36),
                 font = config.captionFont,
-                color = FILM_AMBER,
+                color = filmInk,
                 cardW = cardW * 0.72f,
             )
         }

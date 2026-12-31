@@ -9,7 +9,15 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="site-header">
+  <div class="scroll-progress-bar" aria-hidden="true">
+    <div id="scroll-progress-fill" class="scroll-progress-fill"></div>
+  </div>
+  <div class="ambient-field" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+  <header class="site-header" id="site-header">
     <div class="container nav-inner">
       <a href="index.html" class="brand">
         <img src="assets/images/app-icon.png" alt="PhotoEnhancer AI icon" class="brand-icon">
@@ -37,7 +45,7 @@
         <ul>
           <li data-i18n="priv.s1.li1">The app is completely free, has no user accounts, and does not require sign-in or subscriptions.</li>
           <li data-i18n="priv.s1.li2">No photos, EXIF metadata, edit recipes, or personal data are ever uploaded to external servers.</li>
-          <li data-i18n-html="priv.s1.li3">The Android manifest does <strong>not</strong> declare the <code>INTERNET</code> permission — all processing works 100% offline.</li>
+          <li data-i18n-html="priv.s1.li3">The <code>INTERNET</code> permission is used <strong>solely</strong> to silently check GitHub Releases on startup for a newer app version — all photo processing works 100% offline with zero error popups when offline.</li>
           <li data-i18n="priv.s1.li4">The app contains zero ads, analytics SDKs, or behavioral trackers.</li>
         </ul>
 
