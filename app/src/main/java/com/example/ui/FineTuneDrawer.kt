@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Camera
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Details
+import androidx.compose.material.icons.rounded.Exposure
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.FilterBAndW
 import androidx.compose.material.icons.rounded.Gradient
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.LensBlur
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Portrait
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -133,6 +135,9 @@ private enum class FineTuneTool(
 
     MIX(FineTuneGroup.LIGHT, "Strength", "Moc", "Enhancement Strength", "Siła ulepszenia", Icons.Rounded.Tune),
     NEURAL_HDR(FineTuneGroup.LIGHT, "Neural HDR", "Neural HDR", "Neural HDR (Zero-DCE)", "Neural HDR (Zero-DCE)", Icons.Rounded.HdrOn),
+    EXPOSURE(FineTuneGroup.LIGHT, "Exposure", "Ekspoz.", "Exposure (EV)", "Ekspozycja (EV)", Icons.Rounded.Exposure),
+    BRIGHTNESS(FineTuneGroup.LIGHT, "Brightness", "Jasność", "Brightness", "Jasność", Icons.Rounded.LightMode),
+    CONTRAST(FineTuneGroup.LIGHT, "Contrast", "Kontrast", "Contrast", "Kontrast", Icons.Rounded.Contrast),
     RELIGHT(FineTuneGroup.LIGHT, "Relight", "Doświetl.", "Subject Relight", "Doświetlenie motywu", Icons.Rounded.WbSunny),
     GOBO(FineTuneGroup.LIGHT, "Gobo", "Gobo", "Window Light (Gobo)", "Światło Gobo", Icons.Rounded.WbTwilight),
     HIGHLIGHTS(FineTuneGroup.LIGHT, "Highlights", "Światła", "Highlights", "Jasne partie", Icons.Rounded.WbTwilight),
@@ -176,6 +181,9 @@ fun FineTuneDrawer(
     onPortraitBokehChange: (Float) -> Unit,
     onPortraitLensChange: (Float) -> Unit,
     onSubjectRelightChange: (Float) -> Unit,
+    onExposureChange: (Float) -> Unit,
+    onBrightnessChange: (Float) -> Unit,
+    onContrastChange: (Float) -> Unit,
     onHighlightsChange: (Float) -> Unit,
     onShadowsChange: (Float) -> Unit,
     onBlacksChange: (Float) -> Unit,
@@ -220,6 +228,9 @@ fun FineTuneDrawer(
     onResetPortraitLens: () -> Unit,
     onResetPortraitStyle: () -> Unit,
     onResetSubjectRelight: () -> Unit,
+    onResetExposure: () -> Unit,
+    onResetBrightness: () -> Unit,
+    onResetContrast: () -> Unit,
     onResetHighlights: () -> Unit,
     onResetShadows: () -> Unit,
     onResetBlacks: () -> Unit,
@@ -305,6 +316,16 @@ fun FineTuneDrawer(
     val signedPctLabel: (Float) -> String = { v ->
         val pct = (v * 100).roundToInt()
         if (pct > 0) "+$pct" else "$pct"
+    }
+
+    val signedEvLabel: (Float) -> String = { v ->
+        val ev = v * 2.0f
+        if (abs(ev) < 0.01f) {
+            "0.00 EV"
+        } else {
+            val formatted = String.format(java.util.Locale.US, "%+.2f EV", ev)
+            formatted
+        }
     }
 
     val activeValue: Float
@@ -486,6 +507,42 @@ fun FineTuneDrawer(
             activeSliderTestTag = "subject_relight_slider"
             onActiveChange = onSubjectRelightChange
             onActiveReset = onResetSubjectRelight
+        }
+        FineTuneTool.EXPOSURE -> {
+            activeValue = uiState.exposure
+            activeRange = -1f..1f
+            activeValueLabel = signedEvLabel(uiState.exposure)
+            activeIsModified = uiState.isExposureModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = tr("Reset exposure", "Resetuj ekspozycję")
+            activeResetTestTag = "reset_exposure_button"
+            activeSliderTestTag = "exposure_slider"
+            onActiveChange = onExposureChange
+            onActiveReset = onResetExposure
+        }
+        FineTuneTool.BRIGHTNESS -> {
+            activeValue = uiState.brightness
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.brightness)
+            activeIsModified = uiState.isBrightnessModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = tr("Reset brightness", "Resetuj jasność")
+            activeResetTestTag = "reset_brightness_button"
+            activeSliderTestTag = "brightness_slider"
+            onActiveChange = onBrightnessChange
+            onActiveReset = onResetBrightness
+        }
+        FineTuneTool.CONTRAST -> {
+            activeValue = uiState.contrast
+            activeRange = -1f..1f
+            activeValueLabel = signedPctLabel(uiState.contrast)
+            activeIsModified = uiState.isContrastModified
+            activeAccentColor = MaterialTheme.colorScheme.primary
+            activeResetDescription = tr("Reset contrast", "Resetuj kontrast")
+            activeResetTestTag = "reset_contrast_button"
+            activeSliderTestTag = "contrast_slider"
+            onActiveChange = onContrastChange
+            onActiveReset = onResetContrast
         }
         FineTuneTool.HIGHLIGHTS -> {
             activeValue = uiState.highlights
@@ -939,7 +996,7 @@ fun FineTuneDrawer(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.RestartAlt,
-                                contentDescription = "Reset all sliders",
+                                contentDescription = tr("Reset all sliders", "Resetuj wszystkie suwaki"),
                                 tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(17.dp),
                             )
@@ -976,6 +1033,9 @@ fun FineTuneDrawer(
                         FineTuneTool.LIPS_TEETH -> uiState.isLipsTeethModified
                         FineTuneTool.PORTRAIT_BOKEH -> uiState.isPortraitBokehModified
                         FineTuneTool.PORTRAIT_LENS -> uiState.isPortraitLensModified
+                        FineTuneTool.EXPOSURE -> uiState.isExposureModified
+                        FineTuneTool.BRIGHTNESS -> uiState.isBrightnessModified
+                        FineTuneTool.CONTRAST -> uiState.isContrastModified
                         FineTuneTool.HIGHLIGHTS -> uiState.isHighlightsModified
                         FineTuneTool.SHADOWS -> uiState.isShadowsModified
                         FineTuneTool.BLACKS -> uiState.isBlacksModified
@@ -1240,7 +1300,7 @@ fun FineTuneDrawer(
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
                             Text(
-                                text = "Processing",
+                                text = tr("Processing", "Przetwarzanie"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
@@ -1397,7 +1457,7 @@ fun FineTuneDrawer(
                             modifier = Modifier.padding(horizontal = 12.dp),
                         ) {
                             Text(
-                                text = "Auto",
+                                text = tr("Auto", "Auto"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isAutoSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isAutoSelected) Color(0xFF101012) else Color.White.copy(alpha = 0.88f),
@@ -1438,7 +1498,7 @@ fun FineTuneDrawer(
                             modifier = Modifier.padding(horizontal = 12.dp),
                         ) {
                             Text(
-                                text = "Off",
+                                text = tr("Off", "Wył."),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isOffSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isOffSelected) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.88f),
@@ -1497,7 +1557,7 @@ fun FineTuneDrawer(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Open Curve Editor",
+                        text = tr("Open Curve Editor", "Otwórz edytor krzywych"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary,
@@ -2115,12 +2175,12 @@ fun FineTuneDrawer(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Colorize,
-                            contentDescription = "White balance eyedropper",
+                            contentDescription = tr("White balance eyedropper", "Pipeta balansu bieli"),
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = "Picker",
+                            text = tr("Picker", "Pipeta"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,

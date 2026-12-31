@@ -154,7 +154,7 @@ fun OpenSourceLicensesOverlay(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Open Source Licenses",
+                            text = tr("Open Source Licenses", "Licencje Open Source"),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -162,7 +162,7 @@ fun OpenSourceLicensesOverlay(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Libraries, AI models, and on-device processing",
+                            text = tr("Libraries, AI models, and on-device processing", "Biblioteki, modele AI i przetwarzanie lokalne"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -184,7 +184,7 @@ fun OpenSourceLicensesOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close licenses",
+                        contentDescription = tr("Close licenses", "Zamknij licencje"),
                     )
                 }
             }

@@ -607,7 +607,7 @@ fun CreativeFrameEditorScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "Back",
+                                contentDescription = tr("Back", "Wstecz"),
                             )
                         }
 
@@ -633,7 +633,7 @@ fun CreativeFrameEditorScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "Templates",
+                                    text = tr("Templates", "Szablony"),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Color.White,
@@ -662,7 +662,7 @@ fun CreativeFrameEditorScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Fullscreen,
-                                contentDescription = "Fullscreen preview",
+                                contentDescription = tr("Fullscreen preview", "Pełny ekran"),
                             )
                         }
 
@@ -680,7 +680,7 @@ fun CreativeFrameEditorScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AddPhotoAlternate,
-                                contentDescription = "Change photo",
+                                contentDescription = tr("Change photo", "Zmień zdjęcie"),
                             )
                         }
 
@@ -719,9 +719,9 @@ fun CreativeFrameEditorScreen(
                                     )
                                     Text(
                                         text = if (config.carouselCount == FrameCarouselCount.SINGLE) {
-                                            "Save"
+                                            tr("Save", "Zapisz")
                                         } else {
-                                            "Save ${config.carouselCount.slideCount}"
+                                            tr("Save ${config.carouselCount.slideCount}", "Zapisz ${config.carouselCount.slideCount}")
                                         },
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
@@ -769,7 +769,7 @@ fun CreativeFrameEditorScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = "Show Controls",
+                        text = tr("Show Controls", "Pokaż panel"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
@@ -963,7 +963,7 @@ fun CreativeFrameEditorScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Text(
-                                            text = "Print tilt",
+                                            text = tr("Print tilt", "Nachylenie"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color.White.copy(alpha = 0.74f),
                                         )
@@ -1051,7 +1051,7 @@ fun CreativeFrameEditorScreen(
                                                     .testTag("frame_carousel_${countMode.name.lowercase()}"),
                                             ) {
                                                 Text(
-                                                    text = countMode.label,
+                                                    text = tr(countMode.label, countMode.labelPl),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                                                     color = if (isSel) MaterialTheme.colorScheme.onPrimary else Color.White.copy(alpha = 0.86f),
@@ -1103,7 +1103,7 @@ fun CreativeFrameEditorScreen(
                                                     .testTag("frame_aspect_${aspect.name.lowercase()}"),
                                             ) {
                                                 Text(
-                                                    text = aspect.label,
+                                                    text = tr(aspect.label, aspect.labelPl),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                                                     color = if (isSel) Color(0xFF101012) else Color.White.copy(alpha = 0.86f),
@@ -1115,12 +1115,15 @@ fun CreativeFrameEditorScreen(
                                     }
                                     }
 
-                                    // Backdrop category filter strip so 38 backdrops stay easy to browse
+                                    // Backdrop category filter strip so backdrops stay easy to browse
                                     val filteredBackdrops = remember(selectedBackdropCategory) {
-                                        val base = if (selectedBackdropCategory == FrameBackdropCategory.ALL) {
-                                            FrameBackdrop.entries
-                                        } else {
-                                            FrameBackdrop.entries.filter { it.category == selectedBackdropCategory }
+                                        val base = when (selectedBackdropCategory) {
+                                            FrameBackdropCategory.ALL -> FrameBackdrop.entries
+                                            FrameBackdropCategory.NEW_YEAR -> FrameBackdrop.entries.filter {
+                                                it.category == FrameBackdropCategory.NEW_YEAR ||
+                                                    it == FrameBackdrop.FIREWORKS
+                                            }
+                                            else -> FrameBackdrop.entries.filter { it.category == selectedBackdropCategory }
                                         }
                                         base.filterNot { it == FrameBackdrop.CUSTOM_PHOTO }
                                     }
@@ -1197,7 +1200,7 @@ fun CreativeFrameEditorScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Text(
-                                            text = "Card scale",
+                                            text = tr("Card scale", "Skala ramki"),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color.White.copy(alpha = 0.74f),
                                         )
@@ -1290,7 +1293,10 @@ fun CreativeFrameEditorScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         Text(
-                                            text = "This frame showcases the pure photo with no caption.",
+                                            text = tr(
+                                                "This frame showcases the pure photo with no caption.",
+                                                "Ta ramka eksponuje samo zdjęcie bez podpisu.",
+                                            ),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = Color.White.copy(alpha = 0.72f),
                                             modifier = Modifier.weight(1f),
@@ -1315,7 +1321,7 @@ fun CreativeFrameEditorScreen(
                                                 .padding(horizontal = 10.dp),
                                         ) {
                                             Text(
-                                                text = "Use Polaroid",
+                                                text = tr("Use Polaroid", "Użyj Polaroid"),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.tertiary,
@@ -1331,9 +1337,15 @@ fun CreativeFrameEditorScreen(
                                                 if (info.hasAnyTag) {
                                                     "${info.formattedCameraLine()} • ${info.formattedSettingsLine()}"
                                                 } else {
-                                                    "No EXIF tags in this file — you can add a custom caption below."
+                                                    tr(
+                                                        "No EXIF tags in this file — you can add a custom caption below.",
+                                                        "Brak danych EXIF w pliku — możesz dodać własny podpis poniżej.",
+                                                    )
                                                 }
-                                            } ?: "No EXIF tags in this file — you can add a custom caption below."
+                                            } ?: tr(
+                                                "No EXIF tags in this file — you can add a custom caption below.",
+                                                "Brak danych EXIF w pliku — możesz dodać własny podpis poniżej.",
+                                            )
                                             Text(
                                                 text = exifSummary,
                                                 style = MaterialTheme.typography.labelSmall,
@@ -1377,7 +1389,7 @@ fun CreativeFrameEditorScreen(
                                                     modifier = Modifier.size(15.dp),
                                                 )
                                                 Text(
-                                                    text = config.caption.ifBlank { "Add a frame caption..." },
+                                                    text = config.caption.ifBlank { tr("Add a frame caption...", "Dodaj podpis pod ramką...") },
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = if (config.caption.isBlank()) {
                                                         Color.White.copy(alpha = 0.52f)
@@ -1407,12 +1419,12 @@ fun CreativeFrameEditorScreen(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.CalendarToday,
-                                                    contentDescription = "Insert today's date",
+                                                    contentDescription = tr("Insert today's date", "Wstaw dzisiejszą datę"),
                                                     tint = MaterialTheme.colorScheme.tertiary,
                                                     modifier = Modifier.size(14.dp),
                                                 )
                                                 Text(
-                                                    text = "Date",
+                                                    text = tr("Date", "Data"),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = Color.White.copy(alpha = 0.88f),
                                                 )
@@ -1430,7 +1442,7 @@ fun CreativeFrameEditorScreen(
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Rounded.Close,
-                                                        contentDescription = "Clear caption",
+                                                        contentDescription = tr("Clear caption", "Wyczyść podpis"),
                                                         tint = Color.White.copy(alpha = 0.72f),
                                                         modifier = Modifier.size(17.dp),
                                                     )
@@ -1479,7 +1491,7 @@ fun CreativeFrameEditorScreen(
                                                         softWrap = false,
                                                     )
                                                     Text(
-                                                        text = fnt.group,
+                                                        text = tr(fnt.group, fnt.groupPl),
                                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                                         color = if (isSel) Color(0xFF101012).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.52f),
                                                         maxLines = 1,
@@ -1768,7 +1780,7 @@ fun CreativeFrameEditorScreen(
             containerColor = Color(0xFF16161B),
             title = {
                 Text(
-                    text = "Frame caption",
+                    text = tr("Frame caption", "Podpis pod ramką"),
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                 )
@@ -1777,7 +1789,7 @@ fun CreativeFrameEditorScreen(
                 OutlinedTextField(
                     value = draftCaption,
                     onValueChange = { if (it.length <= 42) draftCaption = it },
-                    placeholder = { Text("e.g. Venice • August '26") },
+                    placeholder = { Text(tr("e.g. Venice • August '26", "np. Sylwester • 2026/27")) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
@@ -1799,7 +1811,7 @@ fun CreativeFrameEditorScreen(
                     },
                     modifier = Modifier.testTag("frame_caption_confirm_button"),
                 ) {
-                    Text("Done", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                    Text(tr("Done", "Gotowe"), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1934,11 +1946,7 @@ private fun BackdropSwatchPill(
     customBackdropBitmap: Bitmap? = null,
     onClick: () -> Unit,
 ) {
-    val labelText = if (backdrop == FrameBackdrop.CUSTOM_PHOTO) {
-        tr("My Photo", "Własne")
-    } else {
-        backdrop.label
-    }
+    val labelText = tr(backdrop.label, backdrop.labelPl)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -2096,7 +2104,7 @@ private fun MultiPhotoSlotRow(
                 .testTag("${testTagPrefix}_pick_multiple_button"),
         ) {
             Text(
-                text = "Pick $slotCount",
+                text = tr("Pick $slotCount", "Wybierz $slotCount"),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.tertiary,
@@ -2129,7 +2137,7 @@ private fun MultiPhotoSlotRow(
                     .testTag("${testTagPrefix}_slot_button_$slotIdx"),
             ) {
                 Text(
-                    text = "Slot ${slotIdx + 1}",
+                    text = tr("Slot ${slotIdx + 1}", "Kadr ${slotIdx + 1}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (filled) Color.White else Color.White.copy(alpha = 0.62f),
                     maxLines = 1,

@@ -32,6 +32,9 @@ data class StudioAction(
     val tint: Float = 0f,
     val saturation: Float = 0f,
     val sharpness: Float = 0f,
+    val exposure: Float = 0f,
+    val brightness: Float = 0f,
+    val contrast: Float = 0f,
     val highlights: Float = 0f,
     val shadows: Float = 0f,
     val blacks: Float = 0f,
@@ -60,7 +63,11 @@ data class StudioAction(
             steps.add("Auto Enhance")
         }
         if (portraitStyle != PortraitStyle.NATURAL) steps.add("Portrait: ${portraitStyle.label}")
-        if (abs(highlights) > 0.02f || abs(shadows) > 0.02f || abs(blacks) > 0.02f) steps.add("Light Balance")
+        if (abs(exposure) > 0.02f || abs(brightness) > 0.02f || abs(contrast) > 0.02f ||
+            abs(highlights) > 0.02f || abs(shadows) > 0.02f || abs(blacks) > 0.02f
+        ) {
+            steps.add("Light Balance")
+        }
         if (abs(temperature) > 0.02f || abs(tint) > 0.02f) steps.add("White Balance")
         if (abs(saturation) > 0.02f) steps.add("Saturation")
         if (toneCurve.isModified) steps.add("Curve (${toneCurve.activeChannelsLabel()})")
@@ -101,6 +108,9 @@ data class StudioAction(
         put("tint", tint.toDouble())
         put("saturation", saturation.toDouble())
         put("sharpness", sharpness.toDouble())
+        put("exposure", exposure.toDouble())
+        put("brightness", brightness.toDouble())
+        put("contrast", contrast.toDouble())
         put("highlights", highlights.toDouble())
         put("shadows", shadows.toDouble())
         put("blacks", blacks.toDouble())
@@ -161,6 +171,9 @@ data class StudioAction(
                 tint = obj.optDouble("tint", 0.0).toFloat().coerceIn(-1f, 1f),
                 saturation = obj.optDouble("saturation", 0.0).toFloat().coerceIn(-1f, 1f),
                 sharpness = obj.optDouble("sharpness", 0.0).toFloat().coerceIn(-1f, 1f),
+                exposure = obj.optDouble("exposure", 0.0).toFloat().coerceIn(-1f, 1f),
+                brightness = obj.optDouble("brightness", 0.0).toFloat().coerceIn(-1f, 1f),
+                contrast = obj.optDouble("contrast", 0.0).toFloat().coerceIn(-1f, 1f),
                 highlights = obj.optDouble("highlights", 0.0).toFloat().coerceIn(-1f, 1f),
                 shadows = obj.optDouble("shadows", 0.0).toFloat().coerceIn(-1f, 1f),
                 blacks = obj.optDouble("blacks", 0.0).toFloat().coerceIn(-1f, 1f),

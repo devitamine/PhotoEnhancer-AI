@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RectF
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -2478,87 +2481,42 @@ object LocalPhotoEnhancer {
      * Tint, Vibrance/Saturation, Micro-Sharpness, Optical Vignette, Organic Film Grain, and Film Color Profiles)
      * on top of a pre-composed base bitmap. Replaces millions of per-pixel Math.pow calls with 256-entry LUTs.
      */
-    suspend fun applyProFinishing(
+    /**
+     * Runs only the heavier spatial/selective pre-tone stages (Spot Heal, Dehaze, Sky,
+     * Subject Relight, Gobo Light, Local Masks, HSL) so the editor can cache the result
+     * and skip all 7 stages when scrubbing global Tone/Color/Look/Detail sliders.
+     */
+    suspend fun applyPreToneStages(
         baseBitmap: Bitmap,
         faceBoxesNormalized: List<RectF>,
         subjectMask: SubjectSegmentationMask? = null,
-        temperature: Float = 0f,
-        tint: Float = 0f,
-        saturation: Float = 0f,
-        sharpness: Float = 0f,
-        highlights: Float = 0f,
-        shadows: Float = 0f,
-        blacks: Float = 0f,
-        clarity: Float = 0f,
-        vignette: Float = 0f,
-        filmGrain: Float = 0f,
-        filmLook: FilmLook = FilmLook.NONE,
-        filmLookOpacity: Float = 1f,
         subjectRelight: Float = 0f,
         dehaze: Float = 0f,
         hslMixer: HslMixerState = HslMixerState(),
-        colorGrading: ColorGradingState = ColorGradingState(),
-        halation: Float = 0f,
         linearMask: LinearMaskState = LinearMaskState(),
         radialMask: RadialMaskState = RadialMaskState(),
-        toneCurve: ToneCurveState = ToneCurveState(),
         spotHeals: List<SpotHealStamp> = emptyList(),
         skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
         goboLight: GoboLightState = GoboLightState(),
-        onProgress: ((Float) -> Unit)? = null,
     ): Bitmap = withContext(Dispatchers.Default) {
         currentCoroutineContext().ensureActive()
-        val temp = temperature.coerceIn(-1f, 1f)
-        val tintVal = tint.coerceIn(-1f, 1f)
-        val sat = saturation.coerceIn(-1f, 1f)
-        val sharp = sharpness.coerceIn(-1f, 1f)
-        val high = highlights.coerceIn(-1f, 1f)
-        val shad = shadows.coerceIn(-1f, 1f)
-        val blk = blacks.coerceIn(-1f, 1f)
-        val clar = clarity.coerceIn(-1f, 1f)
-        val vig = vignette.coerceIn(-1f, 1f)
-        val grain = filmGrain.coerceIn(0f, 1f)
-        val halationVal = halation.coerceIn(0f, 1f)
-        val lookOpacity = filmLookOpacity.coerceIn(0f, 1f)
         val relight = subjectRelight.coerceIn(-1f, 1f)
         val dehazeVal = dehaze.coerceIn(0f, 1f)
-
-        val hasTemp = abs(temp) > 0.01f
-        val hasTint = abs(tintVal) > 0.01f
-        val hasWhiteBalance = hasTemp || hasTint
-        val hasSat = abs(sat) > 0.01f
-        val hasSharp = abs(sharp) > 0.01f
-        val hasHigh = abs(high) > 0.01f
-        val hasShad = abs(shad) > 0.01f
-        val hasBlacks = abs(blk) > 0.01f
-        val hasClarity = abs(clar) > 0.01f
-        val hasVignette = abs(vig) > 0.01f
-        val hasGrain = grain > 0.01f
-        val hasHalation = halationVal > 0.01f
-        val hasLook = filmLook != FilmLook.NONE && lookOpacity > 0.005f
-        val hasDehaze = dehazeVal > 0.01f
-        val hasRelight = abs(relight) > 0.01f
-        val hasHsl = hslMixer.isModified
-        val hasColorGrading = colorGrading.isModified
-        val hasLocalMasks = linearMask.hasActiveEffect || radialMask.hasActiveEffect
-        val hasToneCurve = toneCurve.isModified
         val hasSpotHeals = spotHeals.isNotEmpty()
+        val hasDehaze = dehazeVal > 0.01f
         val hasSky = skyEnhancer.isModified
+        val hasRelight = abs(relight) > 0.01f
         val hasGobo = goboLight.isModified
-        val hasFinishing = hasWhiteBalance || hasSat || hasSharp || hasHigh || hasShad ||
-            hasBlacks || hasClarity || hasVignette || hasGrain || hasHalation || hasLook ||
-            hasDehaze || hasRelight || hasHsl || hasColorGrading || hasLocalMasks ||
-            hasToneCurve || hasSpotHeals || hasSky || hasGobo
+        val hasLocalMasks = linearMask.hasActiveEffect || radialMask.hasActiveEffect
+        val hasHsl = hslMixer.isModified
 
-        if (!hasFinishing) {
-            onProgress?.invoke(1f)
+        if (!hasSpotHeals && !hasDehaze && !hasSky && !hasRelight && !hasGobo && !hasLocalMasks && !hasHsl) {
             return@withContext baseBitmap
         }
 
         val outW = baseBitmap.width
         val outH = baseBitmap.height
-        val total = outW * outH
-        val workingPx = IntArray(total)
+        val workingPx = IntArray(outW * outH)
         val safeBase = if (baseBitmap.config != Bitmap.Config.ARGB_8888) {
             baseBitmap.copy(Bitmap.Config.ARGB_8888, false)
         } else {
@@ -2568,28 +2526,13 @@ object LocalPhotoEnhancer {
         if (safeBase !== baseBitmap) safeBase.recycle()
 
         if (hasSpotHeals) {
-            SpotHealProcessor.applySpotHealsInPlace(
-                pixels = workingPx,
-                width = outW,
-                height = outH,
-                stamps = spotHeals,
-            )
+            SpotHealProcessor.applySpotHealsInPlace(workingPx, outW, outH, spotHeals)
         }
         if (hasDehaze) {
-            ProRetouchProcessor.applyDehazeInPlace(
-                pixels = workingPx,
-                width = outW,
-                height = outH,
-                dehazeLevel = dehazeVal,
-            )
+            ProRetouchProcessor.applyDehazeInPlace(workingPx, outW, outH, dehazeVal)
         }
         if (hasSky) {
-            SkyEnhancerProcessor.applySkyEnhancementInPlace(
-                pixels = workingPx,
-                width = outW,
-                height = outH,
-                state = skyEnhancer,
-            )
+            SkyEnhancerProcessor.applySkyEnhancementInPlace(workingPx, outW, outH, skyEnhancer)
         }
         if (hasRelight) {
             ProRetouchProcessor.applySubjectRelightInPlace(
@@ -2620,12 +2563,177 @@ object LocalPhotoEnhancer {
             )
         }
         if (hasHsl) {
-            ProColorAndMaskProcessor.applyHslMixerInPlace(
-                pixels = workingPx,
-                width = outW,
-                height = outH,
-                hslMixer = hslMixer,
-            )
+            ProColorAndMaskProcessor.applyHslMixerInPlace(workingPx, outW, outH, hslMixer)
+        }
+
+        currentCoroutineContext().ensureActive()
+        Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888).apply {
+            setPixels(workingPx, 0, outW, 0, 0, outW, outH)
+        }
+    }
+
+    suspend fun applyProFinishing(
+        baseBitmap: Bitmap,
+        faceBoxesNormalized: List<RectF>,
+        subjectMask: SubjectSegmentationMask? = null,
+        temperature: Float = 0f,
+        tint: Float = 0f,
+        saturation: Float = 0f,
+        sharpness: Float = 0f,
+        exposure: Float = 0f,
+        brightness: Float = 0f,
+        contrast: Float = 0f,
+        highlights: Float = 0f,
+        shadows: Float = 0f,
+        blacks: Float = 0f,
+        clarity: Float = 0f,
+        vignette: Float = 0f,
+        filmGrain: Float = 0f,
+        filmLook: FilmLook = FilmLook.NONE,
+        filmLookOpacity: Float = 1f,
+        subjectRelight: Float = 0f,
+        dehaze: Float = 0f,
+        hslMixer: HslMixerState = HslMixerState(),
+        colorGrading: ColorGradingState = ColorGradingState(),
+        halation: Float = 0f,
+        linearMask: LinearMaskState = LinearMaskState(),
+        radialMask: RadialMaskState = RadialMaskState(),
+        toneCurve: ToneCurveState = ToneCurveState(),
+        spotHeals: List<SpotHealStamp> = emptyList(),
+        skyEnhancer: SkyEnhancerState = SkyEnhancerState(),
+        goboLight: GoboLightState = GoboLightState(),
+        skipPreToneStages: Boolean = false,
+        onProgress: ((Float) -> Unit)? = null,
+    ): Bitmap = withContext(Dispatchers.Default) {
+        currentCoroutineContext().ensureActive()
+        val temp = temperature.coerceIn(-1f, 1f)
+        val tintVal = tint.coerceIn(-1f, 1f)
+        val sat = saturation.coerceIn(-1f, 1f)
+        val sharp = sharpness.coerceIn(-1f, 1f)
+        val exp = exposure.coerceIn(-1f, 1f)
+        val bri = brightness.coerceIn(-1f, 1f)
+        val con = contrast.coerceIn(-1f, 1f)
+        val high = highlights.coerceIn(-1f, 1f)
+        val shad = shadows.coerceIn(-1f, 1f)
+        val blk = blacks.coerceIn(-1f, 1f)
+        val clar = clarity.coerceIn(-1f, 1f)
+        val vig = vignette.coerceIn(-1f, 1f)
+        val grain = filmGrain.coerceIn(0f, 1f)
+        val halationVal = halation.coerceIn(0f, 1f)
+        val lookOpacity = filmLookOpacity.coerceIn(0f, 1f)
+        val relight = subjectRelight.coerceIn(-1f, 1f)
+        val dehazeVal = dehaze.coerceIn(0f, 1f)
+
+        val hasTemp = abs(temp) > 0.01f
+        val hasTint = abs(tintVal) > 0.01f
+        val hasWhiteBalance = hasTemp || hasTint
+        val hasSat = abs(sat) > 0.01f
+        val hasSharp = abs(sharp) > 0.01f
+        val hasExposure = abs(exp) > 0.01f
+        val hasBrightness = abs(bri) > 0.01f
+        val hasContrast = abs(con) > 0.01f
+        val hasHigh = abs(high) > 0.01f
+        val hasShad = abs(shad) > 0.01f
+        val hasBlacks = abs(blk) > 0.01f
+        val hasClarity = abs(clar) > 0.01f
+        val hasVignette = abs(vig) > 0.01f
+        val hasGrain = grain > 0.01f
+        val hasHalation = halationVal > 0.01f
+        val hasLook = filmLook != FilmLook.NONE && lookOpacity > 0.005f
+        val hasDehaze = dehazeVal > 0.01f
+        val hasRelight = abs(relight) > 0.01f
+        val hasHsl = hslMixer.isModified
+        val hasColorGrading = colorGrading.isModified
+        val hasLocalMasks = linearMask.hasActiveEffect || radialMask.hasActiveEffect
+        val hasToneCurve = toneCurve.isModified
+        val hasSpotHeals = spotHeals.isNotEmpty()
+        val hasSky = skyEnhancer.isModified
+        val hasGobo = goboLight.isModified
+        val hasFinishing = hasWhiteBalance || hasSat || hasSharp ||
+            hasExposure || hasBrightness || hasContrast ||
+            hasHigh || hasShad || hasBlacks || hasClarity || hasVignette || hasGrain ||
+            hasHalation || hasLook || hasColorGrading || hasToneCurve ||
+            (!skipPreToneStages && (hasDehaze || hasRelight || hasHsl || hasLocalMasks ||
+                hasSpotHeals || hasSky || hasGobo))
+
+        if (!hasFinishing) {
+            onProgress?.invoke(1f)
+            return@withContext baseBitmap
+        }
+
+        val outW = baseBitmap.width
+        val outH = baseBitmap.height
+        val total = outW * outH
+        val workingPx = IntArray(total)
+        val safeBase = if (baseBitmap.config != Bitmap.Config.ARGB_8888) {
+            baseBitmap.copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            baseBitmap
+        }
+        safeBase.getPixels(workingPx, 0, outW, 0, 0, outW, outH)
+        if (safeBase !== baseBitmap) safeBase.recycle()
+
+        if (!skipPreToneStages) {
+            if (hasSpotHeals) {
+                SpotHealProcessor.applySpotHealsInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    stamps = spotHeals,
+                )
+            }
+            if (hasDehaze) {
+                ProRetouchProcessor.applyDehazeInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    dehazeLevel = dehazeVal,
+                )
+            }
+            if (hasSky) {
+                SkyEnhancerProcessor.applySkyEnhancementInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    state = skyEnhancer,
+                )
+            }
+            if (hasRelight) {
+                ProRetouchProcessor.applySubjectRelightInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    faceBoxesNormalized = faceBoxesNormalized,
+                    subjectMask = subjectMask,
+                    relightLevel = relight,
+                )
+            }
+            if (hasGobo) {
+                GoboLightProcessor.applyGoboLightInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    state = goboLight,
+                    subjectMask = subjectMask,
+                )
+            }
+            if (hasLocalMasks) {
+                ProColorAndMaskProcessor.applyLocalMasksInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    linearMask = linearMask,
+                    radialMask = radialMask,
+                )
+            }
+            if (hasHsl) {
+                ProColorAndMaskProcessor.applyHslMixerInPlace(
+                    pixels = workingPx,
+                    width = outW,
+                    height = outH,
+                    hslMixer = hslMixer,
+                )
+            }
         }
         onProgress?.invoke(0.22f)
 
@@ -2644,17 +2752,53 @@ object LocalPhotoEnhancer {
 
         val needsLumaMap = hasClarity || hasSharp
         val lumaMap = if (needsLumaMap) FloatArray(total) else null
-        val hasPrimaryColorOrTone = hasWhiteBalance || hasSat || hasHigh || hasShad || hasBlacks || hasLook
+        val hasPrimaryColorOrTone = hasWhiteBalance || hasSat ||
+            hasExposure || hasBrightness || hasContrast ||
+            hasHigh || hasShad || hasBlacks || hasLook
 
         // Precompute 256-entry Tone LUT (eliminates millions of per-pixel Math.pow calls)
-        val hasTone = hasHigh || hasShad || hasBlacks
+        val hasTone = hasExposure || hasBrightness || hasContrast || hasHigh || hasShad || hasBlacks
         val toneRatioLut = if (hasTone) FloatArray(256) else null
         val toneLiftLut = if (hasTone) FloatArray(256) else null
         if (hasTone && toneRatioLut != null && toneLiftLut != null) {
+            val evGain = if (hasExposure) 2f.pow(exp * 2.0f) else 1f
+            val briGamma = if (hasBrightness) 2f.pow(-bri * 0.9f) else 1f
             for (bin in 0..255) {
                 val origY = bin.toFloat()
-                val yNorm = origY / 255f
                 var targetY = origY
+                if (hasExposure) {
+                    val normIn = origY / 255f
+                    val gained = normIn * evGain
+                    // Gentle highlight shoulder when pushing exposure up so skies keep texture
+                    val mapped = if (exp > 0f) {
+                        gained / (1f + 0.30f * exp * gained)
+                    } else {
+                        gained
+                    }
+                    targetY = mapped.coerceIn(0f, 1.35f) * 255f
+                }
+                if (hasBrightness) {
+                    val normIn = (targetY / 255f).coerceIn(0f, 1f)
+                    // Midtone gamma shift keeps pure black & pure white anchored
+                    targetY = normIn.pow(briGamma) * 255f
+                }
+                if (hasContrast) {
+                    val n = (targetY / 255f).coerceIn(0f, 1f)
+                    if (con >= 0f) {
+                        val s1 = n * n * (3f - 2f * n)
+                        val s2 = s1 * s1 * (3f - 2f * s1)
+                        val blended = if (con <= 0.65f) {
+                            n + (s1 - n) * (con / 0.65f)
+                        } else {
+                            s1 + (s2 - s1) * ((con - 0.65f) / 0.35f)
+                        }
+                        targetY = blended * 255f
+                    } else {
+                        val t = (-con) * 0.52f
+                        targetY = (n + (0.5f - n) * t) * 255f
+                    }
+                }
+                val yNorm = (targetY / 255f).coerceIn(0f, 1f)
                 if (hasHigh && yNorm > 0.45f) {
                     val w = ((yNorm - 0.45f) / 0.55f).pow(1.4f)
                     targetY += high * 58f * w
@@ -2670,7 +2814,7 @@ object LocalPhotoEnhancer {
                 }
                 targetY = targetY.coerceIn(0f, 255f)
                 if (origY > 1.5f) {
-                    toneRatioLut[bin] = (targetY / origY).coerceIn(0.35f, 2.35f)
+                    toneRatioLut[bin] = (targetY / origY).coerceIn(0.18f, 4.0f)
                     toneLiftLut[bin] = 0f
                 } else {
                     toneRatioLut[bin] = 1f
@@ -2792,11 +2936,18 @@ object LocalPhotoEnhancer {
         val wbBGain = tempBGain(temp) * tintBGain(tintVal)
 
         if (hasPrimaryColorOrTone || lumaMap != null) {
-            for (yPos in 0 until outH) {
-                if ((yPos and 31) == 0) currentCoroutineContext().ensureActive()
-                val yNormCoord = yPos * invMaxY
-                val row = yPos * outW
-                for (xPos in 0 until outW) {
+            val stripCount = if (outH >= 240 && total >= 160_000) 4 else 1
+            val stripRows = (outH + stripCount - 1) / stripCount
+            coroutineScope {
+                (0 until stripCount).map { stripIdx ->
+                    val startY = stripIdx * stripRows
+                    val endY = min(outH, startY + stripRows)
+                    async(Dispatchers.Default) {
+                        for (yPos in startY until endY) {
+                            if ((yPos and 31) == 0) currentCoroutineContext().ensureActive()
+                            val yNormCoord = yPos * invMaxY
+                            val row = yPos * outW
+                            for (xPos in 0 until outW) {
                     val i = row + xPos
                     val c = workingPx[i]
                     var r = ((c ushr 16) and 0xFF).toFloat()
@@ -3018,7 +3169,10 @@ object LocalPhotoEnhancer {
                     } else if (lumaMap != null) {
                         lumaMap[i] = 0.299f * r + 0.587f * g + 0.114f * b
                     }
-                }
+                            }
+                        }
+                    }
+                }.awaitAll()
             }
         }
         onProgress?.invoke(0.60f)
@@ -3186,6 +3340,9 @@ object LocalPhotoEnhancer {
         tint: Float = 0f,
         saturation: Float = 0f,
         sharpness: Float = 0f,
+        exposure: Float = 0f,
+        brightness: Float = 0f,
+        contrast: Float = 0f,
         highlights: Float = 0f,
         shadows: Float = 0f,
         blacks: Float = 0f,
@@ -3211,6 +3368,9 @@ object LocalPhotoEnhancer {
             abs(tint) > 0.01f ||
             abs(saturation) > 0.01f ||
             abs(sharpness) > 0.01f ||
+            abs(exposure) > 0.01f ||
+            abs(brightness) > 0.01f ||
+            abs(contrast) > 0.01f ||
             abs(highlights) > 0.01f ||
             abs(shadows) > 0.01f ||
             abs(blacks) > 0.01f ||
@@ -3273,6 +3433,9 @@ object LocalPhotoEnhancer {
             tint = tint,
             saturation = saturation,
             sharpness = sharpness,
+            exposure = exposure,
+            brightness = brightness,
+            contrast = contrast,
             highlights = highlights,
             shadows = shadows,
             blacks = blacks,

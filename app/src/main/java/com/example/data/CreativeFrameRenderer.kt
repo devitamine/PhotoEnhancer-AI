@@ -534,6 +534,9 @@ object CreativeFrameRenderer {
             FrameBackdrop.CONCERT_GOLDEN_BEAMS,
             FrameBackdrop.CONCERT_PURPLE_STAGE,
             FrameBackdrop.CONCERT_PYRO_SPARKS,
+            FrameBackdrop.NYE_CHAMPAGNE_GOLD,
+            FrameBackdrop.NYE_SPARKLERS_NIGHT,
+            FrameBackdrop.NYE_MIDNIGHT_VELVET,
             FrameBackdrop.FIREWORKS,
             FrameBackdrop.FRUITS_VEGGIES,
             FrameBackdrop.BABY_DUCKS,
@@ -588,6 +591,9 @@ object CreativeFrameRenderer {
                     FrameBackdrop.CONCERT_GOLDEN_BEAMS,
                     FrameBackdrop.CONCERT_PURPLE_STAGE,
                     FrameBackdrop.CONCERT_PYRO_SPARKS,
+                    FrameBackdrop.NYE_CHAMPAGNE_GOLD,
+                    FrameBackdrop.NYE_SPARKLERS_NIGHT,
+                    FrameBackdrop.NYE_MIDNIGHT_VELVET,
                     FrameBackdrop.FIREWORKS,
                     FrameBackdrop.EMERALD_VELVET -> 48
                     else -> 44

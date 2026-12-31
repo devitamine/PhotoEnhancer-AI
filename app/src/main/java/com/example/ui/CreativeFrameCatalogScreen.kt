@@ -352,9 +352,9 @@ private fun FrameCatalogCard(
                 ) {
                     Text(
                         text = if (template.requiredPhotoCount > 1) {
-                            "${template.requiredPhotoCount} photos"
+                            tr("${template.requiredPhotoCount} photos", "${template.requiredPhotoCount} zdjęć")
                         } else {
-                            template.collection.label
+                            tr(template.collection.label, template.collection.labelPl)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.tertiary,

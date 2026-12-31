@@ -108,7 +108,7 @@ fun ActionsPanel(
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(enabled = enabled, role = Role.Button) {
-                        saveName = "Action ${actions.size + 1}"
+                        saveName = tr("Action ${actions.size + 1}", "Akcja ${actions.size + 1}")
                         showSaveDialog = true
                     }
                     .padding(horizontal = 12.dp)
@@ -122,7 +122,7 @@ fun ActionsPanel(
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
-                    text = "Save Action",
+                    text = tr("Save Action", "Zapisz akcję"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary,
@@ -154,7 +154,7 @@ fun ActionsPanel(
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
-                    text = "Import",
+                    text = tr("Import", "Importuj"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -193,13 +193,16 @@ fun ActionsPanel(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "No custom actions saved yet",
+                            text = tr("No custom actions saved yet", "Brak zapisanych własnych akcji"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
                         )
                         Text(
-                            text = "Record your current curve, color grading, HSL, film look & AI settings for 1-tap replay on any photo.",
+                            text = tr(
+                                "Record your current curve, color grading, HSL, film look & AI settings for 1-tap replay on any photo.",
+                                "Zapisz obecne krzywe, color grading, HSL, styl filmu i ustawienia AI, aby stosować je jednym stuknięciem.",
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.65f),
                         )
@@ -237,7 +240,7 @@ fun ActionsPanel(
                                 .clickable(enabled = enabled, role = Role.Button) {
                                     onApplyAction(action)
                                 }
-                                .semantics { contentDescription = "Apply action ${action.name}" }
+                                .semantics { contentDescription = tr("Apply action ${action.name}", "Zastosuj akcję ${action.name}") }
                                 .testTag("apply_action_${action.id}"),
                         ) {
                             Box(
@@ -271,7 +274,7 @@ fun ActionsPanel(
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
                                 Text(
-                                    text = "${steps.size} steps",
+                                    text = tr("${steps.size} steps", "Kroki: ${steps.size}"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.tertiary,
                                     maxLines = 1,
@@ -293,7 +296,7 @@ fun ActionsPanel(
                                 copiedActionId = action.id
                             },
                             modifier = Modifier
-                                .semantics { contentDescription = "Copy action JSON" }
+                                .semantics { contentDescription = tr("Copy action JSON", "Kopiuj JSON akcji") }
                                 .testTag("copy_action_${action.id}"),
                         ) {
                             Icon(
@@ -307,7 +310,7 @@ fun ActionsPanel(
                         IconButton(
                             onClick = { shareActionJson(context, action) },
                             modifier = Modifier
-                                .semantics { contentDescription = "Share action JSON" }
+                                .semantics { contentDescription = tr("Share action JSON", "Udostępnij JSON akcji") }
                                 .testTag("share_action_${action.id}"),
                         ) {
                             Icon(
@@ -324,7 +327,7 @@ fun ActionsPanel(
                                 renameText = action.name
                             },
                             modifier = Modifier
-                                .semantics { contentDescription = "Rename action" }
+                                .semantics { contentDescription = tr("Rename action", "Zmień nazwę akcji") }
                                 .testTag("rename_action_${action.id}"),
                         ) {
                             Icon(
@@ -338,7 +341,7 @@ fun ActionsPanel(
                         IconButton(
                             onClick = { onDeleteAction(action.id) },
                             modifier = Modifier
-                                .semantics { contentDescription = "Delete action" }
+                                .semantics { contentDescription = tr("Delete action", "Usuń akcję") }
                                 .testTag("delete_action_${action.id}"),
                         ) {
                             Icon(
@@ -360,20 +363,20 @@ fun ActionsPanel(
             containerColor = Color(0xFF1A1A22),
             titleContentColor = Color.White,
             textContentColor = Color.White.copy(alpha = 0.86f),
-            title = { Text("Save Studio Action") },
+            title = { Text(tr("Save Studio Action", "Zapisz akcję")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = saveName,
                         onValueChange = { if (it.length <= 40) saveName = it },
-                        label = { Text("Action name") },
+                        label = { Text(tr("Action name", "Nazwa akcji")) },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("action_name_input"),
                     )
                     Text(
-                        text = "Recorded steps (${currentStepPreview.size}):",
+                        text = tr("Recorded steps (${currentStepPreview.size}):", "Zapisane kroki (${currentStepPreview.size}):"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary,
@@ -396,12 +399,12 @@ fun ActionsPanel(
                     enabled = saveName.isNotBlank(),
                     modifier = Modifier.testTag("confirm_save_action_button"),
                 ) {
-                    Text("Save")
+                    Text(tr("Save", "Zapisz"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSaveDialog = false }) {
-                    Text("Cancel")
+                    Text(tr("Cancel", "Anuluj"))
                 }
             },
         )
@@ -413,7 +416,7 @@ fun ActionsPanel(
             containerColor = Color(0xFF1A1A22),
             titleContentColor = Color.White,
             textContentColor = Color.White.copy(alpha = 0.86f),
-            title = { Text("Import Action JSON") },
+            title = { Text(tr("Import Action JSON", "Importuj akcję JSON")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -423,12 +426,12 @@ fun ActionsPanel(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Paste from Clipboard")
+                        Text(tr("Paste from Clipboard", "Wklej ze schowka"))
                     }
                     OutlinedTextField(
                         value = importText,
                         onValueChange = { importText = it },
-                        label = { Text("Action JSON") },
+                        label = { Text(tr("Action JSON", "JSON akcji")) },
                         minLines = 4,
                         maxLines = 8,
                         modifier = Modifier
@@ -447,12 +450,12 @@ fun ActionsPanel(
                     enabled = importText.isNotBlank(),
                     modifier = Modifier.testTag("confirm_import_action_button"),
                 ) {
-                    Text("Import")
+                    Text(tr("Import", "Importuj"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showImportDialog = false }) {
-                    Text("Cancel")
+                    Text(tr("Cancel", "Anuluj"))
                 }
             },
         )
@@ -464,12 +467,12 @@ fun ActionsPanel(
             onDismissRequest = { renamingAction = null },
             containerColor = Color(0xFF1A1A22),
             titleContentColor = Color.White,
-            title = { Text("Rename Action") },
+            title = { Text(tr("Rename Action", "Zmień nazwę akcji")) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { if (it.length <= 40) renameText = it },
-                    label = { Text("New name") },
+                    label = { Text(tr("New name", "Nowa nazwa")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -484,12 +487,12 @@ fun ActionsPanel(
                     },
                     enabled = renameText.isNotBlank(),
                 ) {
-                    Text("Save")
+                    Text(tr("Save", "Zapisz"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { renamingAction = null }) {
-                    Text("Cancel")
+                    Text(tr("Cancel", "Anuluj"))
                 }
             },
         )

@@ -150,6 +150,12 @@ object CreativeStickerRenderer {
             FrameStickerKind.PASSPORT_STAMP -> PointF(s * 0.76f, s * 0.54f)
             FrameStickerKind.AIRMAIL_LABEL -> PointF(s * 0.84f, s * 0.36f)
             FrameStickerKind.BOARDING_STUB -> PointF(s * 0.90f, s * 0.38f)
+            FrameStickerKind.NYE_2027_BADGE -> PointF(s * 0.86f, s * 0.50f)
+            FrameStickerKind.NYE_COUNTDOWN_RIBBON -> PointF(s * 0.94f, s * 0.42f)
+            FrameStickerKind.NYE_MIDNIGHT_CLOCK -> PointF(s * 0.64f, s * 0.64f)
+            FrameStickerKind.NYE_TOAST_FLUTES -> PointF(s * 0.62f, s * 0.72f)
+            FrameStickerKind.NYE_SPARKLER -> PointF(s * 0.78f, s * 0.78f)
+            FrameStickerKind.NYE_GOLD_BALLOONS -> PointF(s * 0.62f, s * 0.70f)
             FrameStickerKind.CUSTOM_STAMP -> {
                 val len = customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }.length.coerceIn(4, 28)
                 val halfW = (s * (0.46f + len * 0.068f)).coerceIn(s * 0.72f, s * 1.75f)
@@ -209,6 +215,12 @@ object CreativeStickerRenderer {
             FrameStickerKind.TICKET_CONCERT,
             FrameStickerKind.AIRMAIL_LABEL,
             FrameStickerKind.BOARDING_STUB -> safeSize * 0.44f
+            FrameStickerKind.NYE_2027_BADGE -> safeSize * 0.46f
+            FrameStickerKind.NYE_COUNTDOWN_RIBBON -> safeSize * 0.43f
+            FrameStickerKind.NYE_MIDNIGHT_CLOCK -> safeSize * 0.56f
+            FrameStickerKind.NYE_TOAST_FLUTES -> safeSize * 0.54f
+            FrameStickerKind.NYE_SPARKLER -> safeSize * 0.50f
+            FrameStickerKind.NYE_GOLD_BALLOONS -> safeSize * 0.54f
             FrameStickerKind.PASSPORT_STAMP -> safeSize * 0.50f
             FrameStickerKind.BRASS_PIN -> safeSize * 0.78f
             else -> safeSize * 0.56f
@@ -310,6 +322,12 @@ object CreativeStickerRenderer {
             FrameStickerKind.PASSPORT_STAMP -> CreativeThemeStickers.drawPassportStamp(context, canvas, s)
             FrameStickerKind.AIRMAIL_LABEL -> CreativeThemeStickers.drawAirmailLabel(context, canvas, s)
             FrameStickerKind.BOARDING_STUB -> CreativeThemeStickers.drawBoardingStub(context, canvas, s)
+            FrameStickerKind.NYE_2027_BADGE -> CreativeNyeStickers.drawNye2027Badge(context, canvas, s)
+            FrameStickerKind.NYE_COUNTDOWN_RIBBON -> CreativeNyeStickers.drawNyeCountdownRibbon(context, canvas, s)
+            FrameStickerKind.NYE_MIDNIGHT_CLOCK -> CreativeNyeStickers.drawNyeMidnightClock(context, canvas, s)
+            FrameStickerKind.NYE_TOAST_FLUTES -> CreativeNyeStickers.drawNyeToastFlutes(canvas, s)
+            FrameStickerKind.NYE_SPARKLER -> CreativeNyeStickers.drawNyeSparkler(canvas, s, seed)
+            FrameStickerKind.NYE_GOLD_BALLOONS -> CreativeNyeStickers.drawNyeGoldBalloons(canvas, s)
             FrameStickerKind.CUSTOM_STAMP -> {
                 val label = customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }
                 drawCustomStampTicket(context, canvas, s, label, seed)

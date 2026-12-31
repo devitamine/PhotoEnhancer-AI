@@ -22,4 +22,6 @@ app/build/
 *.keystore
 *.apk
 *.aab
+*.p12
+release-assets/
 google-services.json

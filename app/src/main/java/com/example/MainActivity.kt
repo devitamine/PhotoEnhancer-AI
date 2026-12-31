@@ -978,6 +978,7 @@ fun PhotoEnhancerScreen(
                             !isSpotHealMode &&
                             !isToneCurveMode,
                         skyHorizonFraction = uiState.skyEnhancer.horizon,
+                        liveGpuLightColorDelta = uiState.liveGpuLightColorDelta,
                         modifier = Modifier
                             .fillMaxSize()
                             .then(if (curveActive) Modifier.statusBarsPadding() else Modifier)
@@ -1229,6 +1230,9 @@ fun PhotoEnhancerScreen(
                             onPortraitBokehChange = { viewModel.setPortraitBokehLevel(it) },
                             onPortraitLensChange = { viewModel.setPortraitLensMm(it) },
                             onSubjectRelightChange = { viewModel.setSubjectRelight(it) },
+                            onExposureChange = { viewModel.setExposure(it) },
+                            onBrightnessChange = { viewModel.setBrightness(it) },
+                            onContrastChange = { viewModel.setContrast(it) },
                             onHighlightsChange = { viewModel.setHighlights(it) },
                             onShadowsChange = { viewModel.setShadows(it) },
                             onBlacksChange = { viewModel.setBlacks(it) },
@@ -1327,6 +1331,9 @@ fun PhotoEnhancerScreen(
                             onResetPortraitBokeh = { viewModel.resetPortraitBokehLevel() },
                             onResetPortraitLens = { viewModel.resetPortraitLensMm() },
                             onResetSubjectRelight = { viewModel.resetSubjectRelight() },
+                            onResetExposure = { viewModel.resetExposure() },
+                            onResetBrightness = { viewModel.resetBrightness() },
+                            onResetContrast = { viewModel.resetContrast() },
                             onResetHighlights = { viewModel.resetHighlights() },
                             onResetShadows = { viewModel.resetShadows() },
                             onResetBlacks = { viewModel.resetBlacks() },
@@ -1484,12 +1491,12 @@ fun PhotoEnhancerScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Colorize,
-                                    contentDescription = "White balance picker",
+                                    contentDescription = tr("White balance picker", "Pipeta balansu bieli"),
                                     tint = MaterialTheme.colorScheme.tertiary,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = "Tap a white or gray area on the photo",
+                                    text = tr("Tap a white or gray area on the photo", "Dotknij białego lub szarego miejsca na zdjęciu"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color.White,
                                 )
@@ -1504,7 +1511,7 @@ fun PhotoEnhancerScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Cancel white balance picker",
+                                        contentDescription = tr("Cancel white balance picker", "Anuluj pipetę balansu bieli"),
                                         tint = Color.White.copy(alpha = 0.85f),
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -1784,7 +1791,7 @@ private fun FloatingTopOverlay(
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
                             Text(
-                                text = "Processing...",
+                                text = tr("Processing...", "Przetwarzanie..."),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.tertiary,
                                 maxLines = 1,
@@ -2187,6 +2194,9 @@ private fun FloatingBottomStudioDock(
     onPortraitBokehChange: (Float) -> Unit,
     onPortraitLensChange: (Float) -> Unit,
     onSubjectRelightChange: (Float) -> Unit,
+    onExposureChange: (Float) -> Unit,
+    onBrightnessChange: (Float) -> Unit,
+    onContrastChange: (Float) -> Unit,
     onHighlightsChange: (Float) -> Unit,
     onShadowsChange: (Float) -> Unit,
     onBlacksChange: (Float) -> Unit,
@@ -2236,6 +2246,9 @@ private fun FloatingBottomStudioDock(
     onResetPortraitBokeh: () -> Unit,
     onResetPortraitLens: () -> Unit,
     onResetSubjectRelight: () -> Unit,
+    onResetExposure: () -> Unit,
+    onResetBrightness: () -> Unit,
+    onResetContrast: () -> Unit,
     onResetHighlights: () -> Unit,
     onResetShadows: () -> Unit,
     onResetBlacks: () -> Unit,
@@ -2347,6 +2360,9 @@ private fun FloatingBottomStudioDock(
                     onPortraitBokehChange = onPortraitBokehChange,
                     onPortraitLensChange = onPortraitLensChange,
                     onSubjectRelightChange = onSubjectRelightChange,
+                    onExposureChange = onExposureChange,
+                    onBrightnessChange = onBrightnessChange,
+                    onContrastChange = onContrastChange,
                     onHighlightsChange = onHighlightsChange,
                     onShadowsChange = onShadowsChange,
                     onBlacksChange = onBlacksChange,
@@ -2391,6 +2407,9 @@ private fun FloatingBottomStudioDock(
                     onResetPortraitLens = onResetPortraitLens,
                     onResetPortraitStyle = { onSelectPortraitStyle(PortraitStyle.NATURAL) },
                     onResetSubjectRelight = onResetSubjectRelight,
+                    onResetExposure = onResetExposure,
+                    onResetBrightness = onResetBrightness,
+                    onResetContrast = onResetContrast,
                     onResetHighlights = onResetHighlights,
                     onResetShadows = onResetShadows,
                     onResetBlacks = onResetBlacks,
@@ -2456,7 +2475,10 @@ private fun FloatingBottomStudioDock(
                             onClick = onToggleScenePicker,
                         )
                         .semantics {
-                            contentDescription = "Scene: ${uiState.scenePreset.label}. Tap to choose mode"
+                            contentDescription = tr(
+                                "Scene: ${uiState.scenePreset.localizedLabel()}. Tap to choose mode",
+                                "Scena: ${uiState.scenePreset.localizedLabel()}. Dotknij, aby wybrać tryb",
+                            )
                         }
                         .testTag("scene_picker_toggle_button"),
                 ) {
@@ -2550,7 +2572,7 @@ private fun FloatingBottomStudioDock(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Filter,
-                                    contentDescription = "Color and B&W looks",
+                                    contentDescription = tr("Color and B&W looks", "Filtry kolorowe i C&B"),
                                     tint = contentTint,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -2624,7 +2646,7 @@ private fun FloatingBottomStudioDock(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Tune,
-                                    contentDescription = "Editing tools",
+                                    contentDescription = tr("Editing tools", "Narzędzia edycji"),
                                     tint = contentTint,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -2757,7 +2779,7 @@ private fun FloatingBottomStudioDock(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Rounded.Download,
-                                        contentDescription = "Save photo at full quality",
+                                        contentDescription = tr("Save photo at full quality", "Zapisz zdjęcie w pełnej jakości"),
                                         tint = tertiaryColor,
                                         modifier = Modifier.size(17.dp),
                                     )
@@ -2797,7 +2819,7 @@ private fun FloatingBottomStudioDock(
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = "Enhance photo",
+                                contentDescription = tr("Enhance photo", "Ulepsz zdjęcie"),
                                 modifier = Modifier.size(17.dp),
                             )
                             Spacer(modifier = Modifier.width(5.dp))

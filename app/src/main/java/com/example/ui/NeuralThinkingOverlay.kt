@@ -185,7 +185,7 @@ fun NeuralThinkingOverlay(
         if (visible) {
             val initial = latestStageTitle.ifBlank { fallbackTitle }
             displayedTitle = initial
-            displayedDetail = latestStageDetail ?: "${activePreset.label} • ${if (photoWidth > 0 && photoHeight > 0) "${photoWidth}×${photoHeight} px" else "Przetwarzanie"}"
+            displayedDetail = latestStageDetail ?: "${activePreset.localizedLabel()} • ${if (photoWidth > 0 && photoHeight > 0) "${photoWidth}×${photoHeight} px" else tr("Processing", "Przetwarzanie")}"
             lastTitleSwitchMs = SystemClock.uptimeMillis()
         }
     }
@@ -519,7 +519,7 @@ fun NeuralThinkingOverlay(
                     }
 
                     Text(
-                        text = displayedDetail?.takeIf { it.isNotBlank() } ?: "Profil: ${activePreset.label}",
+                        text = displayedDetail?.takeIf { it.isNotBlank() } ?: "${tr("Profile", "Profil")}: ${activePreset.localizedLabel()}",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFeatureSettings = "tnum",
                         ),

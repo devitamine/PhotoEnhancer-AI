@@ -126,7 +126,7 @@ fun ColorGradingControl(
                             )
                         }
                         Text(
-                            text = zone.label,
+                            text = tr(zone.label, zone.labelPl),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 fontSize = 11.5.sp,
@@ -147,7 +147,7 @@ fun ColorGradingControl(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Reset Color Grading",
+                    contentDescription = tr("Reset Color Grading", "Resetuj korekcję barwną"),
                     tint = if (colorGrading.isModified) primary else onSurfaceMuted.copy(alpha = 0.35f),
                     modifier = Modifier.size(18.dp),
                 )
@@ -183,13 +183,13 @@ fun ColorGradingControl(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "${activeZone.label} • Tint",
+                        text = "${tr(activeZone.label, activeZone.labelPl)} • ${tr("Tint", "Odcień")}",
                         style = MaterialTheme.typography.labelSmall,
                         color = onSurfaceMuted,
                     )
                     val satPct = (activeShift.saturation * 100f).roundToInt()
                     Text(
-                        text = if (satPct == 0) "Neutral" else "${activeShift.hueDegrees.roundToInt()}° / $satPct%",
+                        text = if (satPct == 0) tr("Neutral", "Neutralny") else "${activeShift.hueDegrees.roundToInt()}° / $satPct%",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = onSurface,
                     )
@@ -202,7 +202,7 @@ fun ColorGradingControl(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Luminance",
+                        text = tr("Luminance", "Luminancja"),
                         style = MaterialTheme.typography.labelSmall,
                         color = onSurfaceMuted,
                     )
@@ -236,7 +236,7 @@ fun ColorGradingControl(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Balance",
+                        text = tr("Balance", "Balans"),
                         style = MaterialTheme.typography.labelSmall,
                         color = onSurfaceMuted,
                     )

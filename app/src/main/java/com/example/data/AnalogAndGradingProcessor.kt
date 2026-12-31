@@ -12,10 +12,10 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-enum class ColorGradingZone(val label: String) {
-    SHADOWS("Shadows"),
-    MIDTONES("Midtones"),
-    HIGHLIGHTS("Highlights"),
+enum class ColorGradingZone(val label: String, val labelPl: String) {
+    SHADOWS("Shadows", "Cienie"),
+    MIDTONES("Midtones", "Półtony"),
+    HIGHLIGHTS("Highlights", "Światła"),
 }
 
 @Immutable

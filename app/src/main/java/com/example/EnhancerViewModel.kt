@@ -44,10 +44,12 @@ import com.example.data.SpotHealStamp
 import com.example.data.StudioAction
 import com.example.data.StudioActionRepository
 import com.example.data.SubjectSegmentationMask
+import com.example.ui.LiveLightColorState
 import com.example.data.ToneCurveChannel
 import com.example.data.ToneCurveState
 import com.example.ui.CropAspectMode
 import com.example.ui.CropRegion
+import com.example.ui.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -112,6 +114,9 @@ data class EnhancerUiState(
     val tint: Float = EnhancerViewModel.DEFAULT_TINT,
     val saturation: Float = EnhancerViewModel.DEFAULT_SATURATION,
     val sharpness: Float = EnhancerViewModel.DEFAULT_SHARPNESS,
+    val exposure: Float = EnhancerViewModel.DEFAULT_EXPOSURE,
+    val brightness: Float = EnhancerViewModel.DEFAULT_BRIGHTNESS,
+    val contrast: Float = EnhancerViewModel.DEFAULT_CONTRAST,
     val highlights: Float = EnhancerViewModel.DEFAULT_HIGHLIGHTS,
     val shadows: Float = EnhancerViewModel.DEFAULT_SHADOWS,
     val blacks: Float = EnhancerViewModel.DEFAULT_BLACKS,
@@ -149,7 +154,22 @@ data class EnhancerUiState(
     val showSavedDialog: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null,
+    val renderedLightColor: LiveLightColorState = LiveLightColorState.ZERO,
 ) {
+    val currentLightColor: LiveLightColorState
+        get() = LiveLightColorState(
+            exposure = exposure,
+            brightness = brightness,
+            contrast = contrast,
+            highlights = highlights,
+            shadows = shadows,
+            blacks = blacks,
+            temperature = temperature,
+            tint = tint,
+            saturation = saturation,
+        )
+    val liveGpuLightColorDelta: LiveLightColorState
+        get() = currentLightColor.deltaFrom(renderedLightColor)
     val cropSourceBitmap: Bitmap? get() = unstraightenedBitmap ?: uncroppedBitmap
     val hasEnhancedResult: Boolean get() = originalBitmap != null && enhancedBitmap != null
     val hasCrop: Boolean get() = cropRegion != null && !cropRegion.isFullFrame
@@ -187,6 +207,12 @@ data class EnhancerUiState(
         get() = kotlin.math.abs(saturation - EnhancerViewModel.DEFAULT_SATURATION) > 0.01f
     val isSharpnessModified: Boolean
         get() = kotlin.math.abs(sharpness - EnhancerViewModel.DEFAULT_SHARPNESS) > 0.01f
+    val isExposureModified: Boolean
+        get() = kotlin.math.abs(exposure - EnhancerViewModel.DEFAULT_EXPOSURE) > 0.01f
+    val isBrightnessModified: Boolean
+        get() = kotlin.math.abs(brightness - EnhancerViewModel.DEFAULT_BRIGHTNESS) > 0.01f
+    val isContrastModified: Boolean
+        get() = kotlin.math.abs(contrast - EnhancerViewModel.DEFAULT_CONTRAST) > 0.01f
     val isHighlightsModified: Boolean
         get() = kotlin.math.abs(highlights - EnhancerViewModel.DEFAULT_HIGHLIGHTS) > 0.01f
     val isShadowsModified: Boolean
@@ -232,6 +258,9 @@ data class EnhancerUiState(
             isTintModified ||
             isSaturationModified ||
             isSharpnessModified ||
+            isExposureModified ||
+            isBrightnessModified ||
+            isContrastModified ||
             isHighlightsModified ||
             isShadowsModified ||
             isBlacksModified ||
@@ -303,6 +332,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         val sharpMilli: Int,
         val highMilli: Int,
         val shadMilli: Int,
+        val expMilli: Int,
+        val briMilli: Int,
+        val conMilli: Int,
         val blkMilli: Int,
         val clarMilli: Int,
         val vigMilli: Int,
@@ -356,7 +388,25 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     private var cachedFullBaseBitmap: Bitmap? = null
     private var cachedProxyBaseKey: BaseLayerCacheKey? = null
     private var cachedProxyBaseBitmap: Bitmap? = null
+    private var cachedFullPreToneKey: PreToneCacheKey? = null
+    private var cachedFullPreToneBitmap: Bitmap? = null
+    private var cachedProxyPreToneKey: PreToneCacheKey? = null
+    private var cachedProxyPreToneBitmap: Bitmap? = null
     private var lastRenderedCrispKey: RenderStateKey? = null
+
+    private data class PreToneCacheKey(
+        val baseRef: Bitmap,
+        val relightMilli: Int,
+        val dehazeMilli: Int,
+        val hslMixer: HslMixerState,
+        val linearMask: LinearMaskState,
+        val radialMask: RadialMaskState,
+        val spotHeals: List<SpotHealStamp>,
+        val skyEnhancer: SkyEnhancerState,
+        val goboLight: GoboLightState,
+    )
+
+    private var liveGpuCommitJob: Job? = null
 
     // Neural reconstruction base cache + bounded LRU preset cache for instant preset/style switching
     private var cachedNeuralBase: NeuralPhotoEnhancer.NeuralBaseCache? = null
@@ -410,7 +460,13 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                         state.isLipsTeethModified)
                 if (rawFull == null && !state.hasProFinishingModifications && !hasActivePortraitMods) {
                     lastRenderedCrispKey = null
-                    _uiState.update { it.copy(enhancedBitmap = null, isAdjusting = false) }
+                    _uiState.update {
+                        it.copy(
+                            enhancedBitmap = null,
+                            renderedLightColor = LiveLightColorState.ZERO,
+                            isAdjusting = false,
+                        )
+                    }
                     refreshHistogramIfVisible(orig)
                     return@collectLatest
                 }
@@ -431,6 +487,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 val tintVal = state.tint
                 val sat = state.saturation
                 val sharp = state.sharpness
+                val expVal = state.exposure
+                val briVal = state.brightness
+                val conVal = state.contrast
                 val high = state.highlights
                 val shad = state.shadows
                 val blk = state.blacks
@@ -473,10 +532,25 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 if (!trigger.immediateFullRes) {
-                    delay(12L)
+                    delay(10L)
                 }
 
-                _uiState.update { it.copy(isAdjusting = true) }
+                val targetLightColor = LiveLightColorState(
+                    exposure = expVal,
+                    brightness = briVal,
+                    contrast = conVal,
+                    highlights = high,
+                    shadows = shad,
+                    blacks = blk,
+                    temperature = temp,
+                    tint = tintVal,
+                    saturation = sat,
+                )
+
+                val showProcessingBadge = trigger.immediateFullRes
+                if (showProcessingBadge) {
+                    _uiState.update { it.copy(isAdjusting = true) }
+                }
 
                 val proxyOrig = proxyOriginalBitmap
                 if (!trigger.immediateFullRes && proxyOrig != null) {
@@ -504,14 +578,31 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             lipsTeethLevel = lipsTeeth,
                             isProxy = true,
                         )
-                        val fastPreview = LocalPhotoEnhancer.applyProFinishing(
+                        val proxyPreTone = getOrBuildPreToneLayer(
                             baseBitmap = proxyBase,
+                            faceBoxesNormalized = faceBoxes,
+                            subjectMask = subjectMask,
+                            subjectRelight = relight,
+                            dehaze = dehazeVal,
+                            hslMixer = hslMixer,
+                            linearMask = linearMask,
+                            radialMask = radialMask,
+                            spotHeals = spotHeals,
+                            skyEnhancer = skyEnhancer,
+                            goboLight = goboLight,
+                            isProxy = true,
+                        )
+                        val fastPreview = LocalPhotoEnhancer.applyProFinishing(
+                            baseBitmap = proxyPreTone,
                             faceBoxesNormalized = faceBoxes,
                             subjectMask = subjectMask,
                             temperature = temp,
                             tint = tintVal,
                             saturation = sat,
                             sharpness = sharp,
+                            exposure = expVal,
+                            brightness = briVal,
+                            contrast = conVal,
                             highlights = high,
                             shadows = shad,
                             blacks = blk,
@@ -531,12 +622,17 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             spotHeals = spotHeals,
                             skyEnhancer = skyEnhancer,
                             goboLight = goboLight,
+                            skipPreToneStages = true,
                         )
                         fastPreview.prepareToDraw()
-                        _uiState.update { it.copy(enhancedBitmap = fastPreview) }
-                        refreshHistogramIfVisible(fastPreview)
+                        _uiState.update {
+                            it.copy(
+                                enhancedBitmap = fastPreview,
+                                renderedLightColor = targetLightColor,
+                            )
+                        }
                     }
-                    delay(85L)
+                    delay(180L)
                 }
 
                 val fullBase = getOrBuildBaseLayer(
@@ -555,14 +651,31 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     lipsTeethLevel = lipsTeeth,
                     isProxy = false,
                 )
-                val crispPreview = LocalPhotoEnhancer.applyProFinishing(
+                val fullPreTone = getOrBuildPreToneLayer(
                     baseBitmap = fullBase,
+                    faceBoxesNormalized = faceBoxes,
+                    subjectMask = subjectMask,
+                    subjectRelight = relight,
+                    dehaze = dehazeVal,
+                    hslMixer = hslMixer,
+                    linearMask = linearMask,
+                    radialMask = radialMask,
+                    spotHeals = spotHeals,
+                    skyEnhancer = skyEnhancer,
+                    goboLight = goboLight,
+                    isProxy = false,
+                )
+                val crispPreview = LocalPhotoEnhancer.applyProFinishing(
+                    baseBitmap = fullPreTone,
                     faceBoxesNormalized = faceBoxes,
                     subjectMask = subjectMask,
                     temperature = temp,
                     tint = tintVal,
                     saturation = sat,
                     sharpness = sharp,
+                    exposure = expVal,
+                    brightness = briVal,
+                    contrast = conVal,
                     highlights = high,
                     shadows = shad,
                     blacks = blk,
@@ -582,17 +695,85 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     spotHeals = spotHeals,
                     skyEnhancer = skyEnhancer,
                     goboLight = goboLight,
+                    skipPreToneStages = true,
                 )
                 crispPreview.prepareToDraw()
                 lastRenderedCrispKey = fullRenderKey
                 _uiState.update {
                     it.copy(
                         enhancedBitmap = crispPreview,
+                        renderedLightColor = targetLightColor,
                         isAdjusting = false,
                     )
                 }
                 refreshHistogramIfVisible(crispPreview)
             }
+        }
+    }
+
+    private suspend fun getOrBuildPreToneLayer(
+        baseBitmap: Bitmap,
+        faceBoxesNormalized: List<android.graphics.RectF>,
+        subjectMask: SubjectSegmentationMask?,
+        subjectRelight: Float,
+        dehaze: Float,
+        hslMixer: HslMixerState,
+        linearMask: LinearMaskState,
+        radialMask: RadialMaskState,
+        spotHeals: List<SpotHealStamp>,
+        skyEnhancer: SkyEnhancerState,
+        goboLight: GoboLightState,
+        isProxy: Boolean,
+    ): Bitmap {
+        val key = PreToneCacheKey(
+            baseRef = baseBitmap,
+            relightMilli = (subjectRelight * 1000f).roundToInt(),
+            dehazeMilli = (dehaze * 1000f).roundToInt(),
+            hslMixer = hslMixer,
+            linearMask = linearMask,
+            radialMask = radialMask,
+            spotHeals = spotHeals,
+            skyEnhancer = skyEnhancer,
+            goboLight = goboLight,
+        )
+        val cachedKey = if (isProxy) cachedProxyPreToneKey else cachedFullPreToneKey
+        val cachedBmp = if (isProxy) cachedProxyPreToneBitmap else cachedFullPreToneBitmap
+        if (cachedKey == key && cachedBmp != null && !cachedBmp.isRecycled) {
+            return cachedBmp
+        }
+        val built = LocalPhotoEnhancer.applyPreToneStages(
+            baseBitmap = baseBitmap,
+            faceBoxesNormalized = faceBoxesNormalized,
+            subjectMask = subjectMask,
+            subjectRelight = subjectRelight,
+            dehaze = dehaze,
+            hslMixer = hslMixer,
+            linearMask = linearMask,
+            radialMask = radialMask,
+            spotHeals = spotHeals,
+            skyEnhancer = skyEnhancer,
+            goboLight = goboLight,
+        )
+        if (isProxy) {
+            cachedProxyPreToneKey = key
+            cachedProxyPreToneBitmap = built
+        } else {
+            cachedFullPreToneKey = key
+            cachedFullPreToneBitmap = built
+        }
+        return built
+    }
+
+    private fun scheduleLiveGpuCommit(isZoneTone: Boolean = false) {
+        if (!LiveLightColorState.supportsFullAgslShader() && isZoneTone) {
+            // API 24-32 cannot emulate highlights/shadows/blacks via ColorMatrix; run fast 540px proxy
+            recomposeLiveOutput(immediateFullRes = false)
+            return
+        }
+        liveGpuCommitJob?.cancel()
+        liveGpuCommitJob = viewModelScope.launch {
+            delay(260L)
+            recomposeLiveOutput(immediateFullRes = true)
         }
     }
 
@@ -663,6 +844,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         sharpMilli = (state.sharpness * 1000f).roundToInt(),
         highMilli = (state.highlights * 1000f).roundToInt(),
         shadMilli = (state.shadows * 1000f).roundToInt(),
+        expMilli = (state.exposure * 1000f).roundToInt(),
+        briMilli = (state.brightness * 1000f).roundToInt(),
+        conMilli = (state.contrast * 1000f).roundToInt(),
         blkMilli = (state.blacks * 1000f).roundToInt(),
         clarMilli = (state.clarity * 1000f).roundToInt(),
         vigMilli = (state.vignette * 1000f).roundToInt(),
@@ -776,6 +960,11 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         cachedFullBaseBitmap = null
         cachedProxyBaseKey = null
         cachedProxyBaseBitmap = null
+        cachedFullPreToneKey = null
+        cachedFullPreToneBitmap = null
+        cachedProxyPreToneKey = null
+        cachedProxyPreToneBitmap = null
+        liveGpuCommitJob?.cancel()
         lastRenderedCrispKey = null
     }
 
@@ -978,13 +1167,13 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     fun setTemperature(value: Float) {
         val clamped = value.coerceIn(-1f, 1f)
         _uiState.update { it.copy(temperature = clamped) }
-        recomposeLiveOutput(immediateFullRes = false)
+        scheduleLiveGpuCommit()
     }
 
     fun setTint(value: Float) {
         val clamped = value.coerceIn(-1f, 1f)
         _uiState.update { it.copy(tint = clamped) }
-        recomposeLiveOutput(immediateFullRes = false)
+        scheduleLiveGpuCommit()
     }
 
     /**
@@ -1009,7 +1198,10 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             it.copy(
                 temperature = estimate.temperature,
                 tint = estimate.tint,
-                statusMessage = "White balance updated (Temp $tempLabel • Tint $tintLabel)",
+                statusMessage = tr(
+                    "White balance updated (Temp $tempLabel • Tint $tintLabel)",
+                    "Zaktualizowano balans bieli (Temp $tempLabel • Tinta $tintLabel)",
+                ),
             )
         }
         persistSessionState()
@@ -1036,7 +1228,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     fun setSaturation(value: Float) {
         val clamped = value.coerceIn(-1f, 1f)
         _uiState.update { it.copy(saturation = clamped) }
-        recomposeLiveOutput(immediateFullRes = false)
+        scheduleLiveGpuCommit()
     }
 
     fun setSharpness(value: Float) {
@@ -1045,22 +1237,40 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         recomposeLiveOutput(immediateFullRes = false)
     }
 
+    fun setExposure(value: Float) {
+        val clamped = value.coerceIn(-1f, 1f)
+        _uiState.update { it.copy(exposure = clamped) }
+        scheduleLiveGpuCommit()
+    }
+
+    fun setBrightness(value: Float) {
+        val clamped = value.coerceIn(-1f, 1f)
+        _uiState.update { it.copy(brightness = clamped) }
+        scheduleLiveGpuCommit()
+    }
+
+    fun setContrast(value: Float) {
+        val clamped = value.coerceIn(-1f, 1f)
+        _uiState.update { it.copy(contrast = clamped) }
+        scheduleLiveGpuCommit()
+    }
+
     fun setHighlights(value: Float) {
         val clamped = value.coerceIn(-1f, 1f)
         _uiState.update { it.copy(highlights = clamped) }
-        recomposeLiveOutput(immediateFullRes = false)
+        scheduleLiveGpuCommit(isZoneTone = true)
     }
 
     fun setShadows(value: Float) {
         val clamped = value.coerceIn(-1f, 1f)
         _uiState.update { it.copy(shadows = clamped) }
-        recomposeLiveOutput(immediateFullRes = false)
+        scheduleLiveGpuCommit(isZoneTone = true)
     }
 
     fun setBlacks(value: Float) {
         val clamped = value.coerceIn(-1f, 1f)
         _uiState.update { it.copy(blacks = clamped) }
-        recomposeLiveOutput(immediateFullRes = false)
+        scheduleLiveGpuCommit(isZoneTone = true)
     }
 
     fun setClarity(value: Float) {
@@ -1178,6 +1388,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun commitLiveAdjustment() {
+        liveGpuCommitJob?.cancel()
         val state = _uiState.value
         if (state.originalBitmap == null) return
 
@@ -1236,10 +1447,23 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 state.isLipsTeethModified)
         val shouldRender = rawFull != null || state.hasProFinishingModifications || hasActivePortraitMods
         if (!shouldRender) {
-            _uiState.update { it.copy(isAdjusting = false) }
+            liveRenderRequests.value = null
+            lastRenderedCrispKey = null
+            _uiState.update {
+                it.copy(
+                    enhancedBitmap = null,
+                    renderedLightColor = LiveLightColorState.ZERO,
+                    isAdjusting = false,
+                )
+            }
+            refreshHistogramIfVisible(orig)
             return
         }
-        if (state.isAdjusting || targetKey != lastRenderedCrispKey || liveRenderRequests.value != null) {
+        if (state.isAdjusting ||
+            targetKey != lastRenderedCrispKey ||
+            liveRenderRequests.value != null ||
+            !state.liveGpuLightColorDelta.isNearlyZero
+        ) {
             recomposeLiveOutput(immediateFullRes = true)
         }
     }
@@ -1333,6 +1557,27 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     fun resetSharpness() {
         if (!_uiState.value.isSharpnessModified) return
         _uiState.update { it.copy(sharpness = DEFAULT_SHARPNESS) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun resetExposure() {
+        if (!_uiState.value.isExposureModified) return
+        _uiState.update { it.copy(exposure = DEFAULT_EXPOSURE) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun resetBrightness() {
+        if (!_uiState.value.isBrightnessModified) return
+        _uiState.update { it.copy(brightness = DEFAULT_BRIGHTNESS) }
+        persistSessionState()
+        recomposeLiveOutput(immediateFullRes = true)
+    }
+
+    fun resetContrast() {
+        if (!_uiState.value.isContrastModified) return
+        _uiState.update { it.copy(contrast = DEFAULT_CONTRAST) }
         persistSessionState()
         recomposeLiveOutput(immediateFullRes = true)
     }
@@ -1575,6 +1820,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             tint = s.tint,
             saturation = s.saturation,
             sharpness = s.sharpness,
+            exposure = s.exposure,
+            brightness = s.brightness,
+            contrast = s.contrast,
             highlights = s.highlights,
             shadows = s.shadows,
             blacks = s.blacks,
@@ -1595,7 +1843,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         _uiState.update {
             it.copy(
                 savedActions = updated,
-                statusMessage = "Saved action \"$name\".",
+                statusMessage = tr("Saved action \"$name\".", "Zapisano akcję „$name”."),
             )
         }
         return action
@@ -1629,6 +1877,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 tint = action.tint,
                 saturation = action.saturation,
                 sharpness = action.sharpness,
+                exposure = action.exposure,
+                brightness = action.brightness,
+                contrast = action.contrast,
                 highlights = action.highlights,
                 shadows = action.shadows,
                 blacks = action.blacks,
@@ -1643,7 +1894,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 hslMixer = action.hslMixer,
                 colorGrading = action.colorGrading,
                 toneCurve = action.toneCurve,
-                statusMessage = "Applied action \"${action.name}\".",
+                statusMessage = tr("Applied action \"${action.name}\".", "Zastosowano akcję „${action.name}”."),
             )
         }
         persistSessionState()
@@ -1671,7 +1922,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         _uiState.update {
             it.copy(
                 savedActions = updated,
-                statusMessage = "Deleted action \"${removed.name}\".",
+                statusMessage = tr("Deleted action \"${removed.name}\".", "Usunięto akcję „${removed.name}”."),
             )
         }
     }
@@ -1679,7 +1930,14 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     fun importActionJson(rawJson: String): Boolean {
         val parsed = StudioAction.fromJsonString(rawJson, generateNewId = true)
         if (parsed == null) {
-            _uiState.update { it.copy(errorMessage = "Could not import action. Check the JSON format.") }
+            _uiState.update {
+                it.copy(
+                    errorMessage = tr(
+                        "Could not import action. Check the JSON format.",
+                        "Nie udało się zaimportować akcji. Sprawdź format JSON.",
+                    )
+                )
+            }
             return false
         }
         val updated = listOf(parsed) + _uiState.value.savedActions
@@ -1687,7 +1945,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         _uiState.update {
             it.copy(
                 savedActions = updated,
-                statusMessage = "Imported action \"${parsed.name}\".",
+                statusMessage = tr("Imported action \"${parsed.name}\".", "Zaimportowano akcję „${parsed.name}”."),
             )
         }
         return true
@@ -1712,6 +1970,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 tint = DEFAULT_TINT,
                 saturation = DEFAULT_SATURATION,
                 sharpness = DEFAULT_SHARPNESS,
+                exposure = DEFAULT_EXPOSURE,
+                brightness = DEFAULT_BRIGHTNESS,
+                contrast = DEFAULT_CONTRAST,
                 highlights = DEFAULT_HIGHLIGHTS,
                 shadows = DEFAULT_SHADOWS,
                 blacks = DEFAULT_BLACKS,
@@ -1807,16 +2068,20 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
 
             val updatedAnalysis = SceneAnalyzer.analyze(croppedOrig)
             val statusText = when {
-                angleChanged && normalized != null ->
-                    "Straightened (${formatSignedDeg(clampedAngle)}) and cropped: ${croppedOrig.width}×${croppedOrig.height}"
-                angleChanged && abs(clampedAngle) > 0.05f ->
-                    "Horizon straightened: ${formatSignedDeg(clampedAngle)}"
-                angleChanged ->
-                    "Reset angle to 0°"
-                normalized != null ->
-                    "Cropped: ${croppedOrig.width}×${croppedOrig.height}"
-                else ->
-                    "Restored full frame"
+                angleChanged && normalized != null -> tr(
+                    "Straightened (${formatSignedDeg(clampedAngle)}) and cropped: ${croppedOrig.width}×${croppedOrig.height}",
+                    "Wyprostowano (${formatSignedDeg(clampedAngle)}) i przycięto: ${croppedOrig.width}×${croppedOrig.height}",
+                )
+                angleChanged && abs(clampedAngle) > 0.05f -> tr(
+                    "Horizon straightened: ${formatSignedDeg(clampedAngle)}",
+                    "Wyprostowano horyzont: ${formatSignedDeg(clampedAngle)}",
+                )
+                angleChanged -> tr("Reset angle to 0°", "Wyzerowano kąt do 0°")
+                normalized != null -> tr(
+                    "Cropped: ${croppedOrig.width}×${croppedOrig.height}",
+                    "Przycięto: ${croppedOrig.width}×${croppedOrig.height}",
+                )
+                else -> tr("Restored full frame", "Przywrócono pełny kadr")
             }
 
             _uiState.update {
@@ -1835,6 +2100,11 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                         it.enhancedBitmap
                     } else {
                         null
+                    },
+                    renderedLightColor = if (croppedRawEnh != null || (!angleChanged && it.hasProFinishingModifications)) {
+                        it.renderedLightColor
+                    } else {
+                        LiveLightColorState.ZERO
                     },
                     statusMessage = statusText,
                 )
@@ -1899,12 +2169,13 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     uncroppedBitmap = rotatedUncropped,
                     originalBitmap = croppedOrig,
                     enhancedBitmap = null,
+                    renderedLightColor = LiveLightColorState.ZERO,
                     cropRegion = rotatedCrop,
                     rotationQuarterTurns = newTurns,
                     sceneAnalysis = updatedAnalysis,
                     appliedPreset = if (wasEnhanced) it.appliedPreset else null,
                     appliedPortraitStyle = if (wasEnhanced) it.appliedPortraitStyle else null,
-                    statusMessage = "Rotated photo 90°",
+                    statusMessage = tr("Rotated photo 90°", "Obrócono zdjęcie o 90°"),
                 )
             }
             persistSessionState(hasEnhanced = wasEnhanced)
@@ -1946,6 +2217,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     uncroppedBitmap = unrotatedOrig,
                     originalBitmap = unrotatedOrig,
                     enhancedBitmap = null,
+                    renderedLightColor = LiveLightColorState.ZERO,
                     cropRegion = null,
                     cropAspectMode = CropAspectMode.FREE,
                     rotationQuarterTurns = 0,
@@ -1970,6 +2242,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     tint = DEFAULT_TINT,
                     saturation = DEFAULT_SATURATION,
                     sharpness = DEFAULT_SHARPNESS,
+                    exposure = DEFAULT_EXPOSURE,
+                    brightness = DEFAULT_BRIGHTNESS,
+                    contrast = DEFAULT_CONTRAST,
                     highlights = DEFAULT_HIGHLIGHTS,
                     shadows = DEFAULT_SHADOWS,
                     blacks = DEFAULT_BLACKS,
@@ -1994,7 +2269,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     lastSavedPhoto = null,
                     showSavedDialog = false,
                     errorMessage = null,
-                    statusMessage = "Restored original photo.",
+                    statusMessage = tr("Restored original photo.", "Przywrócono oryginalne zdjęcie."),
                 )
             }
             persistSessionState(hasEnhanced = false)
@@ -2003,6 +2278,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun recomposeLiveOutput(immediateFullRes: Boolean) {
+        if (immediateFullRes) {
+            liveGpuCommitJob?.cancel()
+        }
         val state = _uiState.value
         val orig = state.originalBitmap ?: return
         val hasActivePortraitMods = state.isPortraitContext &&
@@ -2014,9 +2292,16 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 state.isDeShineModified ||
                 state.isLipsTeethModified)
         if (rawEnhancedBitmap == null && !state.hasProFinishingModifications && !hasActivePortraitMods) {
+            liveGpuCommitJob?.cancel()
             liveRenderRequests.value = null
             lastRenderedCrispKey = null
-            _uiState.update { it.copy(enhancedBitmap = null, isAdjusting = false) }
+            _uiState.update {
+                it.copy(
+                    enhancedBitmap = null,
+                    renderedLightColor = LiveLightColorState.ZERO,
+                    isAdjusting = false,
+                )
+            }
             refreshHistogramIfVisible(orig)
             return
         }
@@ -2051,6 +2336,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     rotationQuarterTurns = 0,
                     straightenDegrees = DEFAULT_STRAIGHTEN_DEGREES,
                     enhancedBitmap = null,
+                    renderedLightColor = LiveLightColorState.ZERO,
                     histogramData = null,
                     sceneAnalysis = null,
                     appliedPreset = null,
@@ -2072,6 +2358,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     tint = DEFAULT_TINT,
                     saturation = DEFAULT_SATURATION,
                     sharpness = DEFAULT_SHARPNESS,
+                    exposure = DEFAULT_EXPOSURE,
+                    brightness = DEFAULT_BRIGHTNESS,
+                    contrast = DEFAULT_CONTRAST,
                     highlights = DEFAULT_HIGHLIGHTS,
                     shadows = DEFAULT_SHADOWS,
                     blacks = DEFAULT_BLACKS,
@@ -2112,6 +2401,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                         uncroppedBitmap = decoded,
                         originalBitmap = decoded,
                         enhancedBitmap = null,
+                        renderedLightColor = LiveLightColorState.ZERO,
                         errorMessage = null,
                     )
                 }
@@ -2126,7 +2416,10 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 clearPersistedSessionFiles()
                 _uiState.update {
                     it.copy(
-                        errorMessage = "Could not load the selected photo. Try another one."
+                        errorMessage = tr(
+                            "Could not load the selected photo. Try another one.",
+                            "Nie udało się wczytać wybranego zdjęcia. Spróbuj innego.",
+                        )
                     )
                 }
             }
@@ -2233,7 +2526,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                                         enhanceProgress = 0f,
                                         enhanceStageTitle = "",
                                         enhanceStageDetail = null,
-                                        errorMessage = err.localizedMessage ?: "Fast DSP enhancement error.",
+                                        errorMessage = err.localizedMessage ?: tr("Fast DSP enhancement error.", "Błąd szybkiego ulepszania DSP."),
                                     )
                                 }
                             },
@@ -2298,7 +2591,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                                         enhanceProgress = 0f,
                                         enhanceStageTitle = "",
                                         enhanceStageDetail = null,
-                                        errorMessage = err.localizedMessage ?: "Neural AI enhancement error.",
+                                        errorMessage = err.localizedMessage ?: tr("Neural AI enhancement error.", "Błąd ulepszania Neural AI."),
                                     )
                                 }
                             },
@@ -2315,7 +2608,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                         enhanceProgress = 0f,
                         enhanceStageTitle = "",
                         enhanceStageDetail = null,
-                        errorMessage = t.localizedMessage ?: "Unexpected processing error.",
+                        errorMessage = t.localizedMessage ?: tr("Unexpected processing error.", "Nieoczekiwany błąd przetwarzania."),
                     )
                 }
             }
@@ -2401,6 +2694,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             tint = latest.tint,
             saturation = latest.saturation,
             sharpness = latest.sharpness,
+            exposure = latest.exposure,
+            brightness = latest.brightness,
+            contrast = latest.contrast,
             highlights = latest.highlights,
             shadows = latest.shadows,
             blacks = latest.blacks,
@@ -2450,6 +2746,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 enhanceStageTitle = "",
                 enhanceStageDetail = null,
                 enhancedBitmap = displayBitmap,
+                renderedLightColor = latest.currentLightColor,
                 sceneAnalysis = analysis,
                 appliedPreset = appliedPreset,
                 appliedPortraitStyle = resolvedStyle,
@@ -2569,6 +2866,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     tint = state.tint,
                     saturation = state.saturation,
                     sharpness = state.sharpness,
+                    exposure = state.exposure,
+                    brightness = state.brightness,
+                    contrast = state.contrast,
                     highlights = state.highlights,
                     shadows = state.shadows,
                     blacks = state.blacks,
@@ -2621,6 +2921,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     tint = state.tint,
                     saturation = state.saturation,
                     sharpness = state.sharpness,
+                    exposure = state.exposure,
+                    brightness = state.brightness,
+                    contrast = state.contrast,
                     highlights = state.highlights,
                     shadows = state.shadows,
                     blacks = state.blacks,
@@ -2741,7 +3044,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             it.copy(
                                 isSaving = false,
                                 saveProgress = 0,
-                                errorMessage = err.localizedMessage ?: "Failed to save photo.",
+                                errorMessage = err.localizedMessage ?: tr("Failed to save photo.", "Nie udało się zapisać zdjęcia."),
                             )
                         }
                     },
@@ -2754,7 +3057,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         isSaving = false,
                         saveProgress = 0,
-                        errorMessage = t.localizedMessage ?: "Failed to save photo.",
+                        errorMessage = t.localizedMessage ?: tr("Failed to save photo.", "Nie udało się zapisać zdjęcia."),
                     )
                 }
             } finally {
@@ -2789,6 +3092,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 uncroppedBitmap = null,
                 originalBitmap = null,
                 enhancedBitmap = null,
+                renderedLightColor = LiveLightColorState.ZERO,
                 cropRegion = null,
                 cropAspectMode = CropAspectMode.FREE,
                 rotationQuarterTurns = 0,
@@ -2814,6 +3118,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 tint = DEFAULT_TINT,
                 saturation = DEFAULT_SATURATION,
                 sharpness = DEFAULT_SHARPNESS,
+                exposure = DEFAULT_EXPOSURE,
+                brightness = DEFAULT_BRIGHTNESS,
+                contrast = DEFAULT_CONTRAST,
                 highlights = DEFAULT_HIGHLIGHTS,
                 shadows = DEFAULT_SHADOWS,
                 blacks = DEFAULT_BLACKS,
@@ -2906,6 +3213,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
             putFloat(KEY_TINT, state.tint)
             putFloat(KEY_SATURATION, state.saturation)
             putFloat(KEY_SHARPNESS, state.sharpness)
+            putFloat(KEY_EXPOSURE, state.exposure)
+            putFloat(KEY_BRIGHTNESS, state.brightness)
+            putFloat(KEY_CONTRAST, state.contrast)
             putFloat(KEY_HIGHLIGHTS, state.highlights)
             putFloat(KEY_SHADOWS, state.shadows)
             putFloat(KEY_BLACKS, state.blacks)
@@ -3070,6 +3380,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                 tint = sessionPrefs.getFloat(KEY_TINT, DEFAULT_TINT),
                 saturation = sessionPrefs.getFloat(KEY_SATURATION, DEFAULT_SATURATION),
                 sharpness = sessionPrefs.getFloat(KEY_SHARPNESS, DEFAULT_SHARPNESS),
+                exposure = sessionPrefs.getFloat(KEY_EXPOSURE, DEFAULT_EXPOSURE),
+                brightness = sessionPrefs.getFloat(KEY_BRIGHTNESS, DEFAULT_BRIGHTNESS),
+                contrast = sessionPrefs.getFloat(KEY_CONTRAST, DEFAULT_CONTRAST),
                 highlights = sessionPrefs.getFloat(KEY_HIGHLIGHTS, DEFAULT_HIGHLIGHTS),
                 shadows = sessionPrefs.getFloat(KEY_SHADOWS, DEFAULT_SHADOWS),
                 blacks = sessionPrefs.getFloat(KEY_BLACKS, DEFAULT_BLACKS),
@@ -3223,7 +3536,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                                     savedH = slideBmp.height
                                 },
                                 onFailure = { err ->
-                                    failedMsg = err.localizedMessage ?: "Failed to save carousel slide."
+                                    failedMsg = err.localizedMessage ?: tr("Failed to save carousel slide.", "Nie udało się zapisać slajdu karuzeli.")
                                 },
                             )
                         }
@@ -3242,7 +3555,10 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                                     height = savedH,
                                 ),
                                 showSavedDialog = true,
-                                statusMessage = "Saved $savedCount seamless carousel slides to Gallery.",
+                                statusMessage = tr(
+                                    "Saved $savedCount seamless carousel slides to Gallery.",
+                                    "Zapisano $savedCount slajdów karuzeli do galerii.",
+                                ),
                                 errorMessage = failedMsg,
                             )
                         }
@@ -3251,7 +3567,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                             it.copy(
                                 isSaving = false,
                                 saveProgress = 0,
-                                errorMessage = failedMsg ?: "Failed to save carousel.",
+                                errorMessage = failedMsg ?: tr("Failed to save carousel.", "Nie udało się zapisać karuzeli."),
                             )
                         }
                     }
@@ -3284,7 +3600,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                                 it.copy(
                                     isSaving = false,
                                     saveProgress = 0,
-                                    errorMessage = err.localizedMessage ?: "Failed to save frame.",
+                                    errorMessage = err.localizedMessage ?: tr("Failed to save frame.", "Nie udało się zapisać ramki."),
                                 )
                             }
                         },
@@ -3298,7 +3614,7 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         isSaving = false,
                         saveProgress = 0,
-                        errorMessage = t.localizedMessage ?: "Failed to save frame.",
+                        errorMessage = t.localizedMessage ?: tr("Failed to save frame.", "Nie udało się zapisać ramki."),
                     )
                 }
             } finally {
@@ -3532,8 +3848,8 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val TAG = "EnhancerViewModel"
-        private const val MAX_PREVIEW_DIMENSION = 2560
-        private const val MAX_LIVE_SCRUB_DIMENSION = 720
+        private const val MAX_PREVIEW_DIMENSION = 1440
+        private const val MAX_LIVE_SCRUB_DIMENSION = 540
         private const val MAX_EXPORT_DIMENSION = 4608
         private const val MAX_EXPORT_DIMENSION_FALLBACK = 3200
         private const val MAX_PRESET_RESULT_CACHE = 2
@@ -3565,6 +3881,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         private const val KEY_TINT = "tint"
         private const val KEY_SATURATION = "saturation"
         private const val KEY_SHARPNESS = "sharpness"
+        private const val KEY_EXPOSURE = "exposure"
+        private const val KEY_BRIGHTNESS = "brightness"
+        private const val KEY_CONTRAST = "contrast"
         private const val KEY_HIGHLIGHTS = "highlights"
         private const val KEY_SHADOWS = "shadows"
         private const val KEY_BLACKS = "blacks"
@@ -3619,6 +3938,9 @@ class EnhancerViewModel(application: Application) : AndroidViewModel(application
         const val DEFAULT_TINT = 0f
         const val DEFAULT_SATURATION = 0f
         const val DEFAULT_SHARPNESS = 0f
+        const val DEFAULT_EXPOSURE = 0f
+        const val DEFAULT_BRIGHTNESS = 0f
+        const val DEFAULT_CONTRAST = 0f
         const val DEFAULT_HIGHLIGHTS = 0f
         const val DEFAULT_SHADOWS = 0f
         const val DEFAULT_BLACKS = 0f

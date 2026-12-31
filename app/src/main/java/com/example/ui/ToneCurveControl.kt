@@ -464,7 +464,7 @@ fun ToneCurveControl(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = preset.label,
+                        text = tr(preset.label, preset.labelPl),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         color = onSurface.copy(alpha = 0.88f),
                         maxLines = 1,
@@ -490,7 +490,7 @@ fun ToneCurveControl(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Reset All",
+                        text = tr("Reset All", "Resetuj"),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = primary,
                         maxLines = 1,

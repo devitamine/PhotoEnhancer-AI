@@ -25,5 +25,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Ensure .env.example exists for Secrets plugin
+        run: test -f .env.example || echo "# Add keys here" > .env.example
+
       - name: Compile debug Kotlin and unit tests
         run: ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --no-daemon

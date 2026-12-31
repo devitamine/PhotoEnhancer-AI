@@ -83,9 +83,9 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-enum class CropAspectMode(val label: String) {
-    FREE("Free"),
-    ORIGINAL("Original"),
+enum class CropAspectMode(val label: String, val labelPl: String = label) {
+    FREE("Free", "Dowolne"),
+    ORIGINAL("Original", "Oryginał"),
     SQUARE("1:1"),
     PORTRAIT_4_5("4:5"),
     STORY_9_16("9:16"),
@@ -300,7 +300,7 @@ fun CropMarqueeOverlay(
             ) {
                 Image(
                     bitmap = sourceImage,
-                    contentDescription = "Photo to crop and straighten",
+                    contentDescription = tr("Photo to crop and straighten", "Zdjęcie do kadrowania i prostowania"),
                     contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .fillMaxSize()
@@ -488,7 +488,7 @@ fun CropMarqueeOverlay(
                         val degStr = String.format(Locale.US, "%+.1f°", straightenDegrees)
                         "${cropOutW}×${cropOutH} • $degStr"
                     } else {
-                        "${cropOutW}×${cropOutH} • ${aspectMode.label}"
+                        "${cropOutW}×${cropOutH} • ${tr(aspectMode.label, aspectMode.labelPl)}"
                     }
                     Text(
                         text = topMeta,
@@ -529,12 +529,12 @@ fun CropMarqueeOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.RestartAlt,
-                                contentDescription = "Reset crop and straighten",
+                                contentDescription = tr("Reset crop and straighten", "Resetuj kadrowanie i prostowanie"),
                                 tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = "Reset",
+                                text = tr("Reset", "Reset"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
@@ -562,12 +562,12 @@ fun CropMarqueeOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Rotate90DegreesCw,
-                            contentDescription = "Rotate 90 degrees",
+                            contentDescription = tr("Rotate 90 degrees", "Obróć o 90 stopni"),
                             tint = Color.White,
                             modifier = Modifier.size(17.dp),
                         )
                         Text(
-                            text = "Rotate 90°",
+                            text = tr("Rotate 90°", "Obróć 90°"),
                             style = MaterialTheme.typography.labelMedium,
                             color = Color.White,
                             maxLines = 1,
@@ -637,7 +637,7 @@ fun CropMarqueeOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Straighten,
-                            contentDescription = "Reset horizon straighten",
+                            contentDescription = tr("Reset horizon straighten", "Wyzeruj prostowanie horyzontu"),
                             tint = if (hasTilt) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.80f),
                             modifier = Modifier.size(16.dp),
                         )
@@ -696,35 +696,35 @@ fun CropMarqueeOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CropAspectChip(
-                    label = CropAspectMode.FREE.label,
+                    label = tr(CropAspectMode.FREE.label, CropAspectMode.FREE.labelPl),
                     icon = Icons.Rounded.CropFree,
                     selected = aspectMode == CropAspectMode.FREE,
                     onClick = { imgRect?.let { applyAspectSnap(CropAspectMode.FREE, it) } },
                     testTag = "crop_aspect_free",
                 )
                 CropAspectChip(
-                    label = CropAspectMode.ORIGINAL.label,
+                    label = tr(CropAspectMode.ORIGINAL.label, CropAspectMode.ORIGINAL.labelPl),
                     icon = Icons.Rounded.AspectRatio,
                     selected = aspectMode == CropAspectMode.ORIGINAL,
                     onClick = { imgRect?.let { applyAspectSnap(CropAspectMode.ORIGINAL, it) } },
                     testTag = "crop_aspect_original",
                 )
                 CropAspectChip(
-                    label = CropAspectMode.SQUARE.label,
+                    label = tr(CropAspectMode.SQUARE.label, CropAspectMode.SQUARE.labelPl),
                     icon = Icons.Rounded.CropSquare,
                     selected = aspectMode == CropAspectMode.SQUARE,
                     onClick = { imgRect?.let { applyAspectSnap(CropAspectMode.SQUARE, it) } },
                     testTag = "crop_aspect_square",
                 )
                 CropAspectChip(
-                    label = "4:5 Portrait",
+                    label = tr("4:5 Portrait", "4:5 Portret"),
                     icon = Icons.Rounded.CropPortrait,
                     selected = aspectMode == CropAspectMode.PORTRAIT_4_5,
                     onClick = { imgRect?.let { applyAspectSnap(CropAspectMode.PORTRAIT_4_5, it) } },
                     testTag = "crop_aspect_4_5",
                 )
                 CropAspectChip(
-                    label = "9:16 Story",
+                    label = tr("9:16 Story", "9:16 Relacja"),
                     icon = Icons.Rounded.StayCurrentPortrait,
                     selected = aspectMode == CropAspectMode.STORY_9_16,
                     onClick = { imgRect?.let { applyAspectSnap(CropAspectMode.STORY_9_16, it) } },
@@ -762,13 +762,13 @@ fun CropMarqueeOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Cancel crop",
+                            contentDescription = tr("Cancel crop", "Anuluj kadrowanie"),
                             tint = Color.White,
                             modifier = Modifier.size(19.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Cancel",
+                            text = tr("Cancel", "Anuluj"),
                             style = MaterialTheme.typography.labelLarge,
                             color = Color.White,
                         )
@@ -798,13 +798,13 @@ fun CropMarqueeOverlay(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = "Apply crop",
+                            contentDescription = tr("Apply crop", "Zastosuj kadrowanie"),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(19.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Apply",
+                            text = tr("Apply", "Zastosuj"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimary,

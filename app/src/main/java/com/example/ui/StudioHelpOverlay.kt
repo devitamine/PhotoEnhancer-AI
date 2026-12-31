@@ -81,13 +81,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-private enum class HelpCategory(val label: String) {
-    ALL("All"),
-    ENGINES("AI Engines"),
-    SCENES("Scenes"),
-    PORTRAIT("Portrait"),
-    LIGHT_COLOR("Light & Color"),
-    DETAIL_TOOLS("Detail & Tools"),
+private enum class HelpCategory(val label: String, val labelPl: String) {
+    ALL("All", "Wszystkie"),
+    ENGINES("AI Engines", "Silniki AI"),
+    SCENES("Scenes", "Sceny"),
+    PORTRAIT("Portrait", "Portret"),
+    LIGHT_COLOR("Light & Color", "Światło i kolor"),
+    DETAIL_TOOLS("Detail & Tools", "Detale i narzędzia"),
 }
 
 private data class HelpItem(
@@ -479,7 +479,7 @@ fun StudioHelpOverlay(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Studio Guide",
+                            text = tr("Studio Guide", "Przewodnik po studiu"),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -487,7 +487,7 @@ fun StudioHelpOverlay(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "What each tool changes and why it matters",
+                            text = tr("What each tool changes and why it matters", "Co zmienia każde narzędzie i dlaczego to ważne"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -509,7 +509,7 @@ fun StudioHelpOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close help",
+                        contentDescription = tr("Close help", "Zamknij pomoc"),
                     )
                 }
             }
@@ -560,7 +560,7 @@ fun StudioHelpOverlay(
                                 modifier = Modifier.padding(horizontal = 14.dp),
                             ) {
                                 Text(
-                                    text = category.label,
+                                    text = tr(category.label, category.labelPl),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) {
@@ -610,14 +610,17 @@ fun StudioHelpOverlay(
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Text(
-                                        text = "Quick workflow for great photos",
+                                        text = tr("Quick workflow for great photos", "Szybki sposób na świetne zdjęcia"),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.tertiary,
                                     )
                                 }
                                 Text(
-                                    text = "1. Pick Fast or Neural AI in Scene → 2. Tap ✨ → 3. Hold the photo to compare Before/After → 4. Refine details in Tune (skin, lens, HDR, color) → 5. Tap Save and share to Stories.",
+                                    text = tr(
+                                        "1. Pick Fast or Neural AI in Scene → 2. Tap ✨ → 3. Hold the photo to compare Before/After → 4. Refine details in Tune (skin, lens, HDR, color) → 5. Tap Save and share to Stories.",
+                                        "1. Wybierz Szybki lub Neural AI w Scenie → 2. Dotknij ✨ → 3. Przytrzymaj zdjęcie, aby porównać Przed/Po → 4. Dopracuj detale w Edycji (skóra, obiektyw, HDR, kolor) → 5. Zapisz i udostępnij.",
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.86f),
                                 )
@@ -712,7 +715,7 @@ private fun HelpFeatureCard(item: HelpItem) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = "Result:",
+                        text = tr("Result:", "Efekt:"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = accent,

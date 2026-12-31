@@ -64,7 +64,7 @@ fun StudioStartScreen(
         // Full-bleed minimalist optical lens backdrop
         Image(
             painter = painterResource(id = R.drawable.img_studio_backdrop_1796667715714),
-            contentDescription = "Minimalist camera lens backdrop",
+            contentDescription = tr("Minimalist camera lens backdrop", "Minimalistyczne tło obiektywu aparatu"),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )

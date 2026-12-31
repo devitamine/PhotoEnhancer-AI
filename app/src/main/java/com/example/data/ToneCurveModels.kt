@@ -19,12 +19,12 @@ data class CurvePoint(
     fun clamped(): CurvePoint = CurvePoint(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
 }
 
-enum class ToneCurvePreset(val label: String) {
-    LINEAR("Linear"),
-    S_CURVE("S-Curve"),
-    MATTE("Matte"),
-    FADE("Fade"),
-    PUNCH("Punch"),
+enum class ToneCurvePreset(val label: String, val labelPl: String) {
+    LINEAR("Linear", "Liniowa"),
+    S_CURVE("S-Curve", "Krzywa S"),
+    MATTE("Matte", "Mat"),
+    FADE("Fade", "Fade"),
+    PUNCH("Punch", "Kontrast"),
 }
 
 /**

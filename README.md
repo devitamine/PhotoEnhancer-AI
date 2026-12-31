@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/images/app-icon.png" alt="PhotoEnhancer AI" width="96" height="96" />
   <h1>PhotoEnhancer AI</h1>
-  <p><strong>Free forever. Zero ads. Zero subscriptions. 100% offline Android photo editor powered by real on-device Neural AI (Real-ESRGAN x4v3 &amp; Zero-DCE HDR), Sky &amp; Clouds Enhancer, 29 pro editing tools, and a Creative Frame &amp; Collage Studio.</strong></p>
+  <p><strong>Free forever. Zero ads. Zero subscriptions. 100% offline Android photo editor powered by real on-device Neural AI (Real-ESRGAN x4v3 &amp; Zero-DCE HDR), real-time GPU live preview, Sky &amp; Clouds Enhancer, 30+ pro editing tools, full English &amp; Polish UI, and a Creative Frame &amp; Collage Studio.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Price-100%25%20Free-22C55E" alt="100% Free" />
@@ -9,6 +9,7 @@
     <img src="https://img.shields.io/badge/No%20INTERNET-Permission-7C9AFF" alt="No INTERNET permission" />
     <img src="https://img.shields.io/badge/Android-7.0%2B%20(SDK%2024%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android SDK 24-36" />
     <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin & Jetpack Compose" />
+    <img src="https://img.shields.io/badge/Languages-EN%20%7C%20PL-F59E0B" alt="English and Polish UI" />
     <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
   </p>
 
@@ -53,8 +54,9 @@ Built specifically for landscapes — **100% offline, halo-free, and compact** s
 
 ---
 
-## 29 Pro Photo Editing Tools
+## Pro Photo Editing Tools (30+)
 
+- **Real-Time GPU Live Preview:** instant Snapseed-style feedback for Exposure, Brightness, Contrast, Saturation, Temperature, Tint, Highlights, Shadows, and Blacks using AGSL shaders (Android 13+) with ColorMatrix fallback (Android 7–12). Changes render at full fidelity on save/export.
 - **6 Scene Profiles:** `Auto`, `DSLR`, `Daylight`, `Night`, `Portrait`, `Landscape`, `Food`.
 - **Portrait Studio (7 AI-guided tools):** `Natural`, `Dramatic`, and `Editorial B&W` styles plus `Skin Smoothing` (frequency separation), `3D Dodge & Burn`, `De-Shine Matte`, `Eye Brighten`, `Lips & Teeth`, `Bokeh f/1.4`, and `Lens Focal Length (24–85 mm)`.
 - **RGB Tone Curve:** full-screen non-blocking curve editor for Master RGB and individual R / G / B channels.
@@ -63,9 +65,9 @@ Built specifically for landscapes — **100% offline, halo-free, and compact** s
 - **White Balance:** `Temp`, `Tint (Green ↔ Magenta)`, and a live **White Balance Eyedropper**.
 - **Linear (ND) & Radial Masks:** selective local adjustments with 2-finger pinch/rotate gestures, invert, and guide toggle.
 - **12 Color & B&W Film Looks:** *Warm Film*, *Editorial*, *Golden*, *Chroma 64*, *Night Neon 800*, *Cinema*, *Vivid Slide*, *Mono*, *Noir*, *Classic 400*, *Platinum*, and *Selenium* with opacity control.
-- **Analog & Detail:** `Halation Glow`, `Film Grain`, `Clarity`, `Dehaze`, `Sharpness`, `Vignette`, `Highlights`, `Shadows`, `Blacks`, and `Subject Relight`.
+- **Light, Analog & Detail:** `Exposure`, `Brightness`, `Contrast`, `Halation Glow`, `Film Grain`, `Clarity`, `Dehaze`, `Sharpness`, `Vignette`, `Highlights`, `Shadows`, `Blacks`, and `Subject Relight`.
 - **Saved Actions (Recipes):** save, rename, reuse, and import/export custom edit recipes as JSON.
-- **Framing & Scopes:** Crop (Free, 1:1, 4:5, 9:16, 16:9), Rotate 90°, Horizon Straighten (±25° auto-fill zoom), live **RGB Histogram**, draggable Before / After split slider, double-tap reset, and up to **4K export**.
+- **Framing, Safety & Scopes:** Crop (Free, 1:1, 4:5, 9:16, 16:9), Rotate 90°, Horizon Straighten (±25° auto-fill zoom), live **RGB Histogram**, draggable Before / After split slider, double-tap reset, exit-confirmation guards against accidental back gestures, bilingual **EN / PL** interface, and up to **4K export**.
 
 ---
 
@@ -75,10 +77,10 @@ Turn edited photos into tactile prints, story slides, and multi-photo carousels:
 
 - **17 Frame & Collage Templates:** Polaroid Classic, Vintage ’78, Instant Black, Instax Wide, Torn Card, Taped Clipping, Kraft Collage, Zine Tear, 35 mm Film, Medium Format 6×6, Passe-Partout, automatic **EXIF Gallery Card**, plus 5 multi-photo collages (*Duo 2×*, *Triptych 3×*, *4-Shot Quad*, *Photo Booth Strip 4×*, *35 mm Contact Sheet 4×*).
 - **Seamless Multi-Photo Carousels:** build **Single (1×)**, **2 Slides (3 frames)**, or **3 Slides (5 frames)** carousels with **independent photo selection per slot** (up to 5 different photos in one layout).
-- **33 Backdrops (29 photorealistic flat-lay & creative textures):** *Milky Way*, *Fruits & Veg*, *Duck Blanket*, *Baby Pink*, *Blue Cars*, *Travel Map*, *Marble*, *Terracotta*, *Old Paper*, *Concrete*, *Emerald Velvet*, *Asphalt*, *Reef Dive*, *Cake*, *Plush Fur*, *Fluid Art*, *Aurora*, *Snow & Pine*, *Winter Knit*, *Autumn Leaves*, *Autumn Table*, *Beach & Wave*, *Green Grass*, *Natural Stone*, *Blue Sky*, *Wildflowers*, *Dark Linen*, *Walnut Wood*, *Kraft Paper*, plus *Auto Match*, *Blurred Photo*, *Deep Black*, and *Gallery White*.
-- **23 Tactile Stickers (drag, pinch & rotate):** including **6 photorealistic overhead macro transparent PNG cutouts** (*Tropical Drink*, *Champagne Coupe*, *Scallop Shell*, *Spiral Conch*, *Cowrie Shell*, *Starfish*) plus *Gold/Rose/Sage Washi Tape*, *Paperclip*, *Binder Clip*, *Photo Corner*, *Brass Pin*, *Wax Seals*, *Botanical Leaf*, *Stamp ’26*, *Gold Star*, *Heart*, *35mm Tag*, *Memory*, *Archive Barcode*, and *Custom Text Stamp*.
+- **42 Backdrops (incl. Custom Photo & New Year's Eve Pack):** upload **your own photo** as a frame backdrop, pick **New Year's Eve** (*Champagne Gold*, *Sparklers Night*, *Midnight Velvet*, *Fireworks*), plus photorealistic flat-lay & creative textures (*Milky Way*, *Fruits & Veg*, *Duck Blanket*, *Baby Pink*, *Blue Cars*, *Travel Map*, *Marble*, *Terracotta*, *Old Paper*, *Concrete*, *Emerald Velvet*, *Asphalt*, *Reef Dive*, *Cake*, *Plush Fur*, *Fluid Art*, *Aurora*, *Snow & Pine*, *Winter Knit*, *Autumn Leaves*, *Autumn Table*, *Beach & Wave*, *Green Grass*, *Natural Stone*, *Blue Sky*, *Wildflowers*, *Dark Linen*, *Walnut Wood*, *Kraft Paper*), *Auto Match*, *Blurred Photo*, *Deep Black*, and *Gallery White*.
+- **46 Tactile Stickers (drag, pinch & rotate):** including the **New Year's Eve Art Deco Pack** (*2027 Medallion*, *Countdown Ticket*, *Midnight Clock 00:00*, *Toast Flutes*, *Sparkler Wand*, *Gold Balloons*), photorealistic macro cutouts (*Tropical Drink*, *Champagne Coupe*, *Scallop Shell*, *Spiral Conch*, *Cowrie Shell*, *Starfish*, *Disco Ball*, *Confetti*), floral/concert/travel sets, *Washi Tape*, *Clips*, *Pins*, *Wax Seals*, *Archive Labels*, and *Custom Text Stamp*.
 - **8 Bundled Fonts:** Handwritten (`Caveat`, `Dancing Script`, `Patrick Hand`), Typewriter (`JetBrains Mono`, `Special Elite`, `Courier Prime`), and Display (`Playfair Display`, `Lobster`) across every template.
-- **Full-Screen Preview Toggle:** hide all menus with one tap to inspect the entire framed graphic edge to edge.
+- **Full-Screen Preview & Exit Protection:** hide all menus with one tap to inspect the entire framed graphic edge to edge, with confirmation dialogs before discarding unsaved edits.
 - **Light Effects:** Leaf Shadow, Sun Flare, Light Leak, Golden Bokeh, and Analog Dust & Grain.
 
 ---

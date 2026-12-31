@@ -128,17 +128,17 @@ data class HslMixerState(
     }
 }
 
-enum class LocalMaskKind(val shortLabel: String, val fullLabel: String) {
-    LINEAR("Linear", "Linear Gradient (ND)"),
-    RADIAL("Radial", "Radial Mask (Oval)"),
+enum class LocalMaskKind(val shortLabel: String, val fullLabel: String, val shortLabelPl: String) {
+    LINEAR("Linear", "Linear Gradient (ND)", "Liniowa"),
+    RADIAL("Radial", "Radial Mask (Oval)", "Radialna"),
 }
 
-enum class LocalMaskParam(val label: String, val shortLabel: String) {
-    EXPOSURE("Exposure", "Exp"),
-    CONTRAST("Contrast", "Contrast"),
-    TEMPERATURE("Temp", "Temp"),
-    SATURATION("Saturation", "Sat"),
-    FEATHER("Feather", "Feather"),
+enum class LocalMaskParam(val label: String, val shortLabel: String, val shortLabelPl: String) {
+    EXPOSURE("Exposure", "Exp", "Eksp."),
+    CONTRAST("Contrast", "Contrast", "Kontrast"),
+    TEMPERATURE("Temp", "Temp", "Temp"),
+    SATURATION("Saturation", "Sat", "Nasyc."),
+    FEATHER("Feather", "Feather", "Wtapianie"),
 }
 
 @Immutable

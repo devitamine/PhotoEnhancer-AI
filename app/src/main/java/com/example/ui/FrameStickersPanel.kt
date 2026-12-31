@@ -82,10 +82,16 @@ fun FrameStickersPanel(
     var draftStampText by remember { mutableStateOf("") }
 
     val filteredKinds = remember(selectedCategory) {
-        if (selectedCategory == FrameStickerCategory.ALL) {
-            FrameStickerKind.entries
-        } else {
-            FrameStickerKind.entries.filter { it.category == selectedCategory }
+        when (selectedCategory) {
+            FrameStickerCategory.ALL -> FrameStickerKind.entries
+            FrameStickerCategory.NEW_YEAR -> FrameStickerKind.entries.filter {
+                it.category == FrameStickerCategory.NEW_YEAR ||
+                    it == FrameStickerKind.CHAMPAGNE_COUPE ||
+                    it == FrameStickerKind.DISCO_BALL ||
+                    it == FrameStickerKind.CONFETTI_CLUSTER ||
+                    it == FrameStickerKind.STARBURST_FLARE
+            }
+            else -> FrameStickerKind.entries.filter { it.category == selectedCategory }
         }
     }
 
@@ -174,12 +180,12 @@ fun FrameStickersPanel(
                 ) {
                     Image(
                         bitmap = thumbBmp.asImageBitmap(),
-                        contentDescription = kind.label,
+                        contentDescription = tr(kind.label, kind.labelPl),
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.size(38.dp),
                     )
                     Text(
-                        text = kind.label,
+                        text = tr(kind.label, kind.labelPl),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                         color = Color.White.copy(alpha = 0.86f),
                         maxLines = 1,
@@ -197,7 +203,7 @@ fun FrameStickersPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "${selected.kind.label}  •  ${tr("Drag on canvas", "Przeciągnij na zdjęciu")}",
+                        text = "${tr(selected.kind.label, selected.kind.labelPl)}  •  ${tr("Drag on canvas", "Przeciągnij na zdjęciu")}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.tertiary,
@@ -210,7 +216,7 @@ fun FrameStickersPanel(
                                     draftStampText = selected.customText.ifBlank { FrameSticker.DEFAULT_CUSTOM_TEXT }
                                     showTextDialog = true
                                 },
-                                modifier = Modifier.semantics { contentDescription = "Edit stamp text" },
+                                modifier = Modifier.semantics { contentDescription = tr("Edit stamp text", "Edytuj tekst pieczątki") },
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Edit,
@@ -223,7 +229,7 @@ fun FrameStickersPanel(
                         IconButton(
                             onClick = { onDuplicateSticker(selected) },
                             enabled = stickers.size < FrameSticker.MAX_STICKERS,
-                            modifier = Modifier.semantics { contentDescription = "Duplicate sticker" },
+                            modifier = Modifier.semantics { contentDescription = tr("Duplicate sticker", "Duplikuj naklejkę") },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ContentCopy,
@@ -235,7 +241,7 @@ fun FrameStickersPanel(
                         IconButton(
                             onClick = { onDeleteSticker(selected.id) },
                             modifier = Modifier
-                                .semantics { contentDescription = "Delete sticker" }
+                                .semantics { contentDescription = tr("Delete sticker", "Usuń naklejkę") }
                                 .testTag("delete_selected_sticker_button"),
                         ) {
                             Icon(
@@ -328,9 +334,15 @@ fun FrameStickersPanel(
             ) {
                 Text(
                     text = if (stickers.isEmpty()) {
-                        "Tap a sticker above to add it, then drag it anywhere."
+                        tr(
+                            "Tap a sticker above to add it, then drag it anywhere.",
+                            "Stuknij naklejkę powyżej, a potem przeciągnij ją na zdjęciu.",
+                        )
                     } else {
-                        "${stickers.size} stickers • Tap one on the canvas to move or resize."
+                        tr(
+                            "${stickers.size} stickers • Tap one on the canvas to move or resize.",
+                            "Naklejki: ${stickers.size} • Stuknij naklejkę na zdjęciu, aby przesunąć lub zmienić rozmiar.",
+                        )
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.68f),
@@ -344,7 +356,7 @@ fun FrameStickersPanel(
                             .size(48.dp)
                             .clip(CircleShape)
                             .clickable(role = Role.Button, onClick = onClearAll)
-                            .semantics { contentDescription = "Clear all stickers" }
+                            .semantics { contentDescription = tr("Clear all stickers", "Usuń wszystkie naklejki") }
                             .testTag("clear_all_stickers_button"),
                     ) {
                         Icon(
@@ -364,12 +376,12 @@ fun FrameStickersPanel(
             onDismissRequest = { showTextDialog = false },
             containerColor = Color(0xFF1A1A22),
             titleContentColor = Color.White,
-            title = { Text("Custom Stamp Text") },
+            title = { Text(tr("Custom Stamp Text", "Własny tekst pieczątki")) },
             text = {
                 OutlinedTextField(
                     value = draftStampText,
                     onValueChange = { if (it.length <= 28) draftStampText = it },
-                    label = { Text("City, date, or note") },
+                    label = { Text(tr("City, date, or note", "Miasto, data lub notatka")) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -389,12 +401,14 @@ fun FrameStickersPanel(
                     },
                     modifier = Modifier.testTag("confirm_custom_stamp_button"),
                 ) {
-                    Text(if (editingExistingCustom) "Update" else "Add")
+                    Text(
+                        if (editingExistingCustom) tr("Update", "Zaktualizuj") else tr("Add", "Dodaj")
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTextDialog = false }) {
-                    Text("Cancel")
+                    Text(tr("Cancel", "Anuluj"))
                 }
             },
         )

@@ -134,13 +134,13 @@ fun SpotHealBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Done healing",
+                            contentDescription = tr("Done healing", "Zakończ retusz"),
                             tint = Color.White,
                             modifier = Modifier.size(15.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Done",
+                            text = tr("Done", "Gotowe"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
@@ -159,7 +159,11 @@ fun SpotHealBar(
                             .padding(horizontal = 10.dp),
                     ) {
                         Text(
-                            text = if (stampCount == 1) "1 spot" else "$stampCount spots",
+                            text = if (stampCount == 1) {
+                                tr("1 spot", "1 punkt")
+                            } else {
+                                tr("$stampCount spots", "$stampCount pkt.")
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
                             color = if (stampCount > 0) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.72f),
@@ -179,7 +183,11 @@ fun SpotHealBar(
                                 onClick = onTogglePins,
                             )
                             .semantics {
-                                contentDescription = if (showPins) "Hide healed spot pins" else "Show healed spot pins"
+                                contentDescription = if (showPins) {
+                                    tr("Hide healed spot pins", "Ukryj znaczniki retuszu")
+                                } else {
+                                    tr("Show healed spot pins", "Pokaż znaczniki retuszu")
+                                }
                             }
                             .testTag("spot_heal_pins_toggle"),
                     ) {
@@ -217,7 +225,7 @@ fun SpotHealBar(
                                 role = Role.Button,
                                 onClick = onUndo,
                             )
-                            .semantics { contentDescription = "Undo last spot heal" }
+                            .semantics { contentDescription = tr("Undo last spot heal", "Cofnij ostatni retusz") }
                             .testTag("spot_heal_undo_button"),
                     ) {
                         Box(
@@ -249,7 +257,7 @@ fun SpotHealBar(
                                     role = Role.Button,
                                     onClick = onClearAll,
                                 )
-                                .semantics { contentDescription = "Clear all spot heals" }
+                                .semantics { contentDescription = tr("Clear all spot heals", "Wyczyść cały retusz punktowy") }
                                 .testTag("spot_heal_clear_button"),
                         ) {
                             Box(
@@ -278,7 +286,10 @@ fun SpotHealBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Brush Size  •  Tap blemishes (pinch to zoom)",
+                        text = tr(
+                            "Brush Size  •  Tap blemishes (pinch to zoom)",
+                            "Rozmiar pędzla  •  Dotknij skaz (szczypnij, aby powiększyć)",
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.72f),
                         maxLines = 1,

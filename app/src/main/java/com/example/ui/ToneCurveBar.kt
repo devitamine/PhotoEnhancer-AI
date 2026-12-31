@@ -97,9 +97,9 @@ fun ToneCurveBar(
                         )
                         Text(
                             text = if (toneCurve.isModified) {
-                                "Curves • ${toneCurve.activeChannelsLabel()}"
+                                "${tr("Curves", "Krzywe")} • ${toneCurve.activeChannelsLabel()}"
                             } else {
-                                "RGB Tone Curve"
+                                tr("RGB Tone Curve", "Krzywa tonalna RGB")
                             },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -157,12 +157,12 @@ fun ToneCurveBar(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Compare,
-                                    contentDescription = "Hold to compare original",
+                                    contentDescription = tr("Hold to compare original", "Przytrzymaj, aby porównać z oryginałem"),
                                     tint = if (isHoldingBefore) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.85f),
                                     modifier = Modifier.size(14.dp),
                                 )
                                 Text(
-                                    text = if (isHoldingBefore) "Original" else "Compare",
+                                    text = if (isHoldingBefore) tr("Original", "Oryginał") else tr("Compare", "Porównaj"),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium,
                                     color = if (isHoldingBefore) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.90f),
@@ -196,7 +196,7 @@ fun ToneCurveBar(
                                 )
                                 Spacer(modifier = Modifier.width(1.dp))
                                 Text(
-                                    text = "Done",
+                                    text = tr("Done", "Gotowe"),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF101012),

@@ -131,7 +131,7 @@ fun MaskEditorBar(
 
     val activeValueLabel = when {
         isFeatherParam -> "${(activeValue * 100f).roundToInt()}%"
-        !isMaskOn && abs(activeValue) < 0.01f -> "Off"
+        !isMaskOn && abs(activeValue) < 0.01f -> tr("Off", "Wył.")
         else -> {
             val pct = (activeValue * 100f).roundToInt()
             if (pct > 0) "+$pct" else "$pct"
@@ -224,13 +224,13 @@ fun MaskEditorBar(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back to editing tools",
+                            contentDescription = tr("Back to editing tools", "Wróć do narzędzi edycji"),
                             tint = Color.White,
                             modifier = Modifier.size(15.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Back",
+                            text = tr("Back", "Wróć"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
@@ -270,7 +270,7 @@ fun MaskEditorBar(
                                 .testTag("local_mask_kind_${kind.name.lowercase()}"),
                         ) {
                             Text(
-                                text = kind.shortLabel,
+                                text = tr(kind.shortLabel, kind.shortLabelPl),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isKindSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isKindSelected) Color(0xFF101012) else Color.White.copy(alpha = 0.88f),
@@ -319,7 +319,7 @@ fun MaskEditorBar(
                                 .testTag("radial_mask_invert_toggle"),
                         ) {
                             Text(
-                                text = "Invert",
+                                text = tr("Invert", "Odwróć"),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isInverted) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isInverted) MaterialTheme.colorScheme.tertiary else Color.White.copy(alpha = 0.84f),
@@ -359,7 +359,7 @@ fun MaskEditorBar(
                             .testTag("local_mask_enabled_toggle"),
                     ) {
                         Text(
-                            text = if (isMaskOn) "On" else "Off",
+                            text = if (isMaskOn) tr("On", "Wł.") else tr("Off", "Wył."),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isMaskOn) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.72f),
@@ -380,9 +380,9 @@ fun MaskEditorBar(
                             )
                             .semantics {
                                 contentDescription = if (hideGuides) {
-                                    "Show mask guides"
+                                    tr("Show mask guides", "Pokaż linie maski")
                                 } else {
-                                    "Hide mask guides"
+                                    tr("Hide mask guides", "Ukryj linie maski")
                                 }
                             }
                             .testTag("mask_hide_guides_button"),
@@ -428,7 +428,7 @@ fun MaskEditorBar(
                                     },
                                 )
                                 .semantics {
-                                    contentDescription = "Reset active mask"
+                                    contentDescription = tr("Reset active mask", "Resetuj aktywną maskę")
                                 }
                                 .testTag("reset_local_mask_button"),
                         ) {
@@ -491,7 +491,7 @@ fun MaskEditorBar(
                                     .testTag("local_mask_param_${param.name.lowercase()}"),
                             ) {
                                 Text(
-                                    text = param.shortLabel,
+                                    text = tr(param.shortLabel, param.shortLabelPl),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isParamSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isParamSelected) Color.White else Color.White.copy(alpha = 0.80f),

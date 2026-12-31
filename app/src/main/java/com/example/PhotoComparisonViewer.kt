@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.ui.tr
+import com.example.ui.liveGpuLightColorShader
 import com.example.data.GoboBrushStroke
 import com.example.data.LinearMaskState
 import com.example.data.LocalMaskKind
@@ -126,6 +127,7 @@ fun PhotoComparisonViewer(
     onCommitGoboStrokes: (List<GoboBrushStroke>) -> Unit = {},
     showSkyHorizonLine: Boolean = false,
     skyHorizonFraction: Float = 0.66f,
+    liveGpuLightColorDelta: com.example.ui.LiveLightColorState = com.example.ui.LiveLightColorState.ZERO,
 ) {
     val originalImage = remember(originalBitmap) {
         originalBitmap.prepareToDraw()
@@ -414,8 +416,13 @@ fun PhotoComparisonViewer(
                 }
             },
     ) {
+        val gpuActive = !isHoldingBefore && !liveGpuLightColorDelta.isNearlyZero
+        val fallbackColorFilter = com.example.ui.rememberLiveGpuFallbackColorFilter(
+            delta = liveGpuLightColorDelta,
+            enabled = gpuActive,
+        )
         if (enhancedImage != null) {
-            // Base layer: Enhanced photo
+            // Base layer: Enhanced photo (receives live GPU delta during slider scrubbing)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -430,7 +437,15 @@ fun PhotoComparisonViewer(
                     bitmap = enhancedImage,
                     contentDescription = "Enhanced photo",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = fallbackColorFilter,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            Modifier.liveGpuLightColorShader(
+                                delta = liveGpuLightColorDelta,
+                                enabled = gpuActive,
+                            )
+                        ),
                 )
             }
 
@@ -552,7 +567,15 @@ fun PhotoComparisonViewer(
                     bitmap = originalImage,
                     contentDescription = "Selected photo preview",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = fallbackColorFilter,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            Modifier.liveGpuLightColorShader(
+                                delta = liveGpuLightColorDelta,
+                                enabled = gpuActive,
+                            )
+                        ),
                 )
             }
         }

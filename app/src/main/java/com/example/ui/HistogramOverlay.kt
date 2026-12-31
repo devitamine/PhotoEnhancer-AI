@@ -47,7 +47,7 @@ fun HistogramOverlay(
             .clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onHide)
             .semantics {
-                contentDescription = "RGB Histogram. Tap to hide."
+                contentDescription = tr("RGB Histogram. Tap to hide.", "Histogram RGB. Dotknij, aby ukryć.")
             }
             .testTag("histogram_overlay"),
     ) {
@@ -74,7 +74,7 @@ fun HistogramOverlay(
                             ),
                     )
                     Text(
-                        text = if (hasCrushedBlacks) "Shadows" else "RGB",
+                        text = if (hasCrushedBlacks) tr("Shadows", "Cienie") else "RGB",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (hasCrushedBlacks) Color(0xFF9ABDFC) else Color.White.copy(alpha = 0.72f),
                     )
@@ -87,7 +87,7 @@ fun HistogramOverlay(
                 ) {
                     if (hasClippedWhites) {
                         Text(
-                            text = "Highlights",
+                            text = tr("Highlights", "Światła"),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFFFF9A8C),
                         )
